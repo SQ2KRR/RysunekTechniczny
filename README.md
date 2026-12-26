@@ -1,5 +1,9 @@
 # TechDraw Studio
 
+<p align="center"><img src="docs/assets/banner.jpg" alt="TechDraw Studio — promotional engineering illustration" width="100%"></p>
+
+*Promotional artwork; real application exports are in the gallery. / Grafika promocyjna; rzeczywiste eksporty programu znajdują się w galerii.*
+
 **From a 3D model to an engineering drawing. / Od modelu 3D do rysunku technicznego.**
 
 An independent FreeCAD add-on for editable workshop drawings, historical illustration and technical posters.
@@ -51,10 +55,6 @@ First public edition, based on the author-approved internal build 1.0.3. / Pierw
 The [RysunekTechniczny](RysunekTechniczny) source tree matches the 1.0.10 preview package. Earlier releases remain in Git history.
 
 </details>
-
-<p align="center"><img src="docs/assets/banner.jpg" alt="TechDraw Studio — promotional engineering illustration" width="100%"></p>
-
-*Promotional artwork; real application exports are in the gallery. / Grafika promocyjna; rzeczywiste eksporty programu znajdują się w galerii.*
 
 ## Start here / Od czego zacząć
 
