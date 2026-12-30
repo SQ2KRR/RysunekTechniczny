@@ -3,6 +3,7 @@
 Wszystkie nowe wymiary są natywne. Propozycje zatwierdza użytkownik; położenia
 ręczne pozostają niezmienione. Nie tworzymy tolerancji na podstawie geometrii.
 """
+from rt_jezyk import tr
 from rt_zgodnosc import arkusz_widoku
 from rt_zgodnosc import krawedzie_rzutu
 import math
@@ -482,12 +483,12 @@ def utworz_wymiary(v,wpisy,polozenia):
     sprawdz_widok(v)
     doc=v.Document; dodano=[]
     if not polozenia: return dodano
-    doc.openTransaction('Wymiarowanie cech')
+    doc.openTransaction(tr('Wymiarowanie cech'))
     try:
         for w,refs,opis in wpisy:
             if w.klucz not in polozenia: continue
             d=doc.addObject('TechDraw::DrawViewDimension','Dimension')
-            d.Label=opis.split(':')[0]; d.Type=w.rodzaj; d.MeasureType='Projected'
+            d.Label=tr(opis.split(':')[0]); d.Type=w.rodzaj; d.MeasureType='Projected'
             d.References2D=[(v, list(refs))]
             if w.format_spec:
                 d.FormatSpec=w.format_spec
@@ -560,52 +561,52 @@ def utworz_wymiary(v,wpisy,polozenia):
 
 class Cechy:
     def GetResources(self):
-        return {'MenuText':'Wymiaruj cechy','ToolTip':'Propozycje Ø/R, wymiarów od bazy, rozstawów osi i wskazanych odcinków', 'Pixmap':os.path.join(KATALOG,'ikona_cechy.svg')}
+        return {'MenuText':tr('Wymiaruj cechy'),'ToolTip':tr('Propozycje Ø/R, wymiarów od bazy, rozstawów osi i wskazanych odcinków'), 'Pixmap':os.path.join(KATALOG,'ikona_cechy.svg')}
     def IsActive(self): return App.ActiveDocument is not None
     def Activated(self):
         try:
             v,pod=wybor_widoku()
-            opcje=Q.QDialog(Gui.getMainWindow()); opcje.setWindowTitle('Wymiaruj cechy'); f=Q.QVBoxLayout(opcje)
-            f.addWidget(Q.QLabel('Zaznaczenie: '+v.Label+' • '+(', '.join(pod) or 'cały widok')))
-            a=Q.QCheckBox('Ø i R widocznych okręgów oraz łuków'); a.setChecked(True); f.addWidget(a)
-            b=Q.QCheckBox('Położenia osi od wskazanego punktu bazowego'); f.addWidget(b)
-            c=Q.QCheckBox('Rozstaw osi dwóch wskazanych okręgów'); f.addWidget(c)
-            d=Q.QCheckBox('Wymiary poziomych i pionowych wskazanych odcinków'); f.addWidget(d)
-            profil=Q.QComboBox(); profil.addItems(['Bez rozpoznawania stopni','Profil obrotowy – oś pozioma','Profil obrotowy – oś pionowa']); f.addWidget(profil)
-            info=Q.QLabel('Wybierz bazę w rzucie jako Vertex, rozstaw jako dwa okręgi. Okręgi nie zawsze oznaczają otwory.'); info.setWordWrap(True); f.addWidget(info)
+            opcje=Q.QDialog(Gui.getMainWindow()); opcje.setWindowTitle(tr('Wymiaruj cechy')); f=Q.QVBoxLayout(opcje)
+            f.addWidget(Q.QLabel(tr('Zaznaczenie: '+v.Label+' • '+(', '.join(pod) or 'cały widok'))))
+            a=Q.QCheckBox(tr('Ø i R widocznych okręgów oraz łuków')); a.setChecked(True); f.addWidget(a)
+            b=Q.QCheckBox(tr('Położenia osi od wskazanego punktu bazowego')); f.addWidget(b)
+            c=Q.QCheckBox(tr('Rozstaw osi dwóch wskazanych okręgów')); f.addWidget(c)
+            d=Q.QCheckBox(tr('Wymiary poziomych i pionowych wskazanych odcinków')); f.addWidget(d)
+            profil=Q.QComboBox(); profil.addItems([tr('Bez rozpoznawania stopni'),tr('Profil obrotowy – oś pozioma'),tr('Profil obrotowy – oś pionowa')]); f.addWidget(profil)
+            info=Q.QLabel(tr('Wybierz bazę w rzucie jako Vertex, rozstaw jako dwa okręgi. Okręgi nie zawsze oznaczają otwory.')); info.setWordWrap(True); f.addWidget(info)
             przyciski=Q.QDialogButtonBox(Q.QDialogButtonBox.Ok|Q.QDialogButtonBox.Cancel); przyciski.accepted.connect(opcje.accept); przyciski.rejected.connect(opcje.reject); f.addWidget(przyciski)
             if not opcje.exec_(): return
             wpisy,uwagi=propozycje(v,pod,b.isChecked(),c.isChecked(),d.isChecked(),None if profil.currentIndex()==0 else profil.currentIndex()-1)
             if not a.isChecked(): wpisy=[x for x in wpisy if x[0].rodzaj not in ('Radius','Diameter')]
-            o=Q.QDialog(Gui.getMainWindow()); o.setWindowTitle('Zatwierdź proponowane wymiary'); o.resize(540,440); f=Q.QVBoxLayout(o)
+            o=Q.QDialog(Gui.getMainWindow()); o.setWindowTitle(tr('Zatwierdź proponowane wymiary')); o.resize(540,440); f=Q.QVBoxLayout(o)
             lista=Q.QListWidget(); f.addWidget(lista)
             for w,refs,opis in wpisy:
                 item=Q.QListWidgetItem(opis+'  ['+', '.join(refs)+']'); item.setFlags(item.flags()|QtCore.Qt.ItemIsUserCheckable); item.setCheckState(QtCore.Qt.Unchecked if w.prefiks else QtCore.Qt.Checked); lista.addItem(item)
             if uwagi:
-                tekst=Q.QPlainTextEdit('\n'.join(uwagi)); tekst.setReadOnly(True); tekst.setMaximumHeight(120); f.addWidget(tekst)
-            f.addWidget(Q.QLabel('Niepotrzebne wymiary odznacz. Istniejące wymiary pozostaną bez zmian.'))
+                tekst=Q.QPlainTextEdit(tr('\n'.join(uwagi))); tekst.setReadOnly(True); tekst.setMaximumHeight(120); f.addWidget(tekst)
+            f.addWidget(Q.QLabel(tr('Niepotrzebne wymiary odznacz. Istniejące wymiary pozostaną bez zmian.')))
             p=Q.QDialogButtonBox(Q.QDialogButtonBox.Ok|Q.QDialogButtonBox.Cancel); p.accepted.connect(o.accept); p.rejected.connect(o.reject); f.addWidget(p)
             if not o.exec_(): return
             wpisy=[x for i,x in enumerate(wpisy) if lista.item(i).checkState()==QtCore.Qt.Checked]
             xy,brak=plan(v,[w for w,_,_ in wpisy]); nowe=utworz_wymiary(v,wpisy,xy)
-            Q.QMessageBox.information(Gui.getMainWindow(),'Wymiarowanie',f'Dodano: {len(nowe)}. Bez miejsca: {len(brak)}.\n'+ '\n'.join(opis for w,_,opis in wpisy if w.klucz in brak))
+            Q.QMessageBox.information(Gui.getMainWindow(),tr('Wymiarowanie'),tr(f'Dodano: {len(nowe)}. Bez miejsca: {len(brak)}.\n'+ '\n'.join(opis for w,_,opis in wpisy if w.klucz in brak)))
         except Exception as e: komunikat('Wymiarowanie cech',e)
 
 
 class Osie:
     def GetResources(self):
-        return {'MenuText':'Osie i środki','ToolTip':'Natywne oznaczenia środków oraz osi wybranego widoku', 'Pixmap':os.path.join(KATALOG,'ikona_osie.svg')}
+        return {'MenuText':tr('Osie i środki'),'ToolTip':tr('Natywne oznaczenia środków oraz osi wybranego widoku'), 'Pixmap':os.path.join(KATALOG,'ikona_osie.svg')}
     def IsActive(self): return App.ActiveDocument is not None
     def Activated(self):
         try:
-            v,_=wybor_widoku(); vp=v.ViewObject; o=Q.QDialog(Gui.getMainWindow()); o.setWindowTitle('Osie i środki'); f=Q.QVBoxLayout(o); pola=[]
+            v,_=wybor_widoku(); vp=v.ViewObject; o=Q.QDialog(Gui.getMainWindow()); o.setWindowTitle(tr('Osie i środki')); f=Q.QVBoxLayout(o); pola=[]
             for nazwa,etykieta in [('ArcCenterMarks','Oznaczenia środków okręgów i łuków'),('HorizCenterLine','Oś pozioma przez środek widoku'),('VertCenterLine','Oś pionowa przez środek widoku')]:
                 if nazwa not in vp.PropertiesList: continue
-                c=Q.QCheckBox(etykieta); c.setChecked(bool(getattr(vp,nazwa))); f.addWidget(c); pola.append((nazwa,c))
-            info=Q.QLabel('Osie przechodzą przez środek widoku, niekoniecznie przez oś wału. Włącz je tylko, gdy odpowiadają geometrii części.'); info.setWordWrap(True); f.addWidget(info)
+                c=Q.QCheckBox(tr(etykieta)); c.setChecked(bool(getattr(vp,nazwa))); f.addWidget(c); pola.append((nazwa,c))
+            info=Q.QLabel(tr('Osie przechodzą przez środek widoku, niekoniecznie przez oś wału. Włącz je tylko, gdy odpowiadają geometrii części.')); info.setWordWrap(True); f.addWidget(info)
             p=Q.QDialogButtonBox(Q.QDialogButtonBox.Ok|Q.QDialogButtonBox.Cancel); p.accepted.connect(o.accept); p.rejected.connect(o.reject); f.addWidget(p)
             if o.exec_():
-                v.Document.openTransaction('Osie i środki')
+                v.Document.openTransaction(tr('Osie i środki'))
                 try:
                     for n,c in pola: setattr(vp,n,c.isChecked())
                     v.Document.commitTransaction()
@@ -615,7 +616,7 @@ class Osie:
 
 class Uporzadkuj:
     def GetResources(self):
-        return {'MenuText':'Uporządkuj wymiary','ToolTip':'Przeplanuj automatyczne, nieprzesunięte wymiary wybranego rzutu', 'Pixmap':os.path.join(KATALOG,'ikona_uklad.svg')}
+        return {'MenuText':tr('Uporządkuj wymiary'),'ToolTip':tr('Przeplanuj automatyczne, nieprzesunięte wymiary wybranego rzutu'), 'Pixmap':os.path.join(KATALOG,'ikona_uklad.svg')}
     def IsActive(self): return App.ActiveDocument is not None
     def Activated(self):
         try:
@@ -653,8 +654,8 @@ class Uporzadkuj:
                 if not brak: break
                 wpisy=[w for w in wpisy if w.klucz not in brak]
             if not wpisy: xy={}
-            if Q.QMessageBox.question(Gui.getMainWindow(),'Uporządkuj wymiary',f'Przestawić {len(xy)} wymiarów? Pozostałe pozostaną na miejscu.',Q.QMessageBox.Yes|Q.QMessageBox.No)!=Q.QMessageBox.Yes: return
-            v.Document.openTransaction('Uporządkowanie wymiarów')
+            if Q.QMessageBox.question(Gui.getMainWindow(),tr('Uporządkuj wymiary'),tr(f'Przestawić {len(xy)} wymiarów? Pozostałe pozostaną na miejscu.'),Q.QMessageBox.Yes|Q.QMessageBox.No)!=Q.QMessageBox.Yes: return
+            v.Document.openTransaction(tr('Uporządkowanie wymiarów'))
             try:
                 for n,p in xy.items(): postaw(ruchome[n],p)
                 v.Document.recompute(); v.Document.commitTransaction()
@@ -719,7 +720,7 @@ def raport_strony(page):
 
 class Kontrola:
     def GetResources(self):
-        return {'MenuText':'Kontrola rysunku','ToolTip':'Raport potencjalnych braków i kolizji bez zmiany arkusza', 'Pixmap':os.path.join(KATALOG,'ikona_kontrola.svg')}
+        return {'MenuText':tr('Kontrola rysunku'),'ToolTip':tr('Raport potencjalnych braków i kolizji bez zmiany arkusza'), 'Pixmap':os.path.join(KATALOG,'ikona_kontrola.svg')}
     def IsActive(self): return App.ActiveDocument is not None
     def Activated(self):
         try:
@@ -727,16 +728,16 @@ class Kontrola:
             if len(zaz)!=1: raise ValueError('Zaznacz arkusz lub jeden rzut.')
             o=zaz[0]; page=o if o.TypeId=='TechDraw::DrawPage' else arkusz_widoku(o) if o.isDerivedFrom('TechDraw::DrawViewPart') else None
             if page is None: raise ValueError('Zaznacz arkusz lub jeden rzut.')
-            tekst=raport_strony(page); okno=Q.QDialog(Gui.getMainWindow()); okno.setWindowTitle('Kontrola rysunku'); okno.resize(690,520); f=Q.QVBoxLayout(okno)
-            ed=Q.QPlainTextEdit(tekst); ed.setReadOnly(True); f.addWidget(ed)
-            b=Q.QPushButton('Kopiuj raport'); b.clicked.connect(lambda: Q.QApplication.clipboard().setText(tekst)); f.addWidget(b)
+            tekst=raport_strony(page); okno=Q.QDialog(Gui.getMainWindow()); okno.setWindowTitle(tr('Kontrola rysunku')); okno.resize(690,520); f=Q.QVBoxLayout(okno)
+            ed=Q.QPlainTextEdit(tr(tekst)); ed.setReadOnly(True); f.addWidget(ed)
+            b=Q.QPushButton(tr('Kopiuj raport')); b.clicked.connect(lambda: Q.QApplication.clipboard().setText(tr(tekst))); f.addWidget(b)
             p=Q.QDialogButtonBox(Q.QDialogButtonBox.Close); p.rejected.connect(okno.reject); f.addWidget(p); okno.exec_()
         except Exception as e: komunikat('Kontrola rysunku',e)
 
 
 class Wymagania:
     def GetResources(self):
-        return {'MenuText':'Wymagania wykonawcze','ToolTip':'Edytuj dane tabliczki lub otwórz natywne ustawienia wybranego wymiaru', 'Pixmap':os.path.join(KATALOG,'ikona_wymagania.svg')}
+        return {'MenuText':tr('Wymagania wykonawcze'),'ToolTip':tr('Edytuj dane tabliczki lub otwórz natywne ustawienia wybranego wymiaru'), 'Pixmap':os.path.join(KATALOG,'ikona_wymagania.svg')}
     def IsActive(self): return App.ActiveDocument is not None
     def Activated(self):
         try:

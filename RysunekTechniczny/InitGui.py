@@ -6,7 +6,7 @@ class RysunekTechnicznyWorkbench(Gui.Workbench):
     # na etapie rejestracji potrzebne są jedynie FreeCADGui i biblioteka standardowa.
     MenuText = 'Rysunek Techniczny'
     ToolTip = 'Automatyczne rysunki wykonawcze na natywnym TechDraw'
-    WersjaStudio = '1.3'
+    WersjaStudio = '1.4'
 
     def __init__(self):
         # FreeCAD kompiluje InitGui.py z pełną ścieżką. Globalne __file__
@@ -33,7 +33,7 @@ class RysunekTechnicznyWorkbench(Gui.Workbench):
             self.appendMenu(tr('Rysunek techniczny'),['RT_Panel'])
         except Exception as e:
             import FreeCAD as App
-            App.Console.PrintWarning('Panel niedostępny; zachowano klasyczne polecenia: '+str(e)+'\n')
+            App.Console.PrintWarning(tr('Panel niedostępny; zachowano klasyczne polecenia: '+str(e)+'\n'))
             skroty=polecenia
         Gui.addCommand('RT_Informacje', PolecenieInformacji())
         self.appendMenu(tr('Rysunek techniczny'), ['RT_Informacje'])
@@ -49,7 +49,8 @@ class RysunekTechnicznyWorkbench(Gui.Workbench):
             rt_panel.pokaz()
         except Exception as e:
             import FreeCAD as App
-            App.Console.PrintWarning('Nie otwarto panelu; użyj menu Rysunek techniczny: '+str(e)+'\n')
+            from rt_jezyk import tr
+            App.Console.PrintWarning(tr('Nie otwarto panelu; użyj menu Rysunek techniczny: '+str(e)+'\n'))
 
     def Deactivated(self):
         # Tryb Ø/R wskazaniem nie może zostać aktywny po zmianie środowiska pracy.
@@ -72,4 +73,5 @@ try:
     rejestruj()
 except Exception as e:
     import FreeCAD as App
-    App.Console.PrintWarning('Brak pisma kreślarskiego STUDIO: '+str(e)+'\n')
+    from rt_jezyk import tr
+    App.Console.PrintWarning(tr('Brak pisma kreślarskiego STUDIO: '+str(e)+'\n'))

@@ -46,21 +46,21 @@ class PlanDokumentacji:
         self.zwarte=zwarte; self.fazy=fazy
     def GetResources(self):
         if self.fazy:
-            return {'MenuText':'Zwarte fazy 45°','ToolTip':'Dodaj natywny wymiar symetrycznej fazy z potwierdzonymi dwiema składowymi.'}
+            return {'MenuText':tr('Zwarte fazy 45°'),'ToolTip':tr('Dodaj natywny wymiar symetrycznej fazy z potwierdzonymi dwiema składowymi.')}
         if self.zwarte:
-            return {'MenuText':'Zwarte rozstawy otworów','ToolTip':'Proponuj nowe natywne oznaczenia potwierdzonych grup kołowych; istniejących wymiarów nie zmieniamy.'}
-        return {'MenuText':'Plan wymiarów kilku arkuszy','ToolTip':'Zaznacz arkusze tej samej dokumentacji. Jeden wspólny plan i kontrola powtórzeń rozpoznanych cech.'}
+            return {'MenuText':tr('Zwarte rozstawy otworów'),'ToolTip':tr('Proponuj nowe natywne oznaczenia potwierdzonych grup kołowych; istniejących wymiarów nie zmieniamy.')}
+        return {'MenuText':tr('Plan wymiarów kilku arkuszy'),'ToolTip':tr('Zaznacz arkusze tej samej dokumentacji. Jeden wspólny plan i kontrola powtórzeń rozpoznanych cech.')}
     def IsActive(self): return App.ActiveDocument is not None
     def Activated(self):
         try:
             strony=list(Gui.Selection.getSelection()); wid,inw,kand,wyb,wpisy,uw=przygotuj(strony,zwarte=self.zwarte,fazy=self.fazy)
             propo=[p for p in wyb.values() if p.stan=='propozycja' and (not (self.zwarte or self.fazy) or (wpisy[p][0].dowod_oznaczenia is not None and wpisy[p][0].dowod_oznaczenia.rodzaj==('faza45' if self.fazy else 'rozstaw')))]
-            dlg=Q.QDialog(Gui.getMainWindow()); dlg.setWindowTitle('Plan wymiarów dokumentacji'); dlg.resize(840,650); lay=Q.QVBoxLayout(dlg)
-            inf=Q.QLabel('Arkusze: '+', '.join(p.Label for p in strony)+'. Istniejące wymiary pozostają bez zmian. Bazy funkcjonalne i wymiary nierozpoznanych cech wymagają kontroli.'); inf.setWordWrap(True); lay.addWidget(inf)
+            dlg=Q.QDialog(Gui.getMainWindow()); dlg.setWindowTitle(tr('Plan wymiarów dokumentacji')); dlg.resize(840,650); lay=Q.QVBoxLayout(dlg)
+            inf=Q.QLabel(tr('Arkusze: '+', '.join(p.Label for p in strony)+'. Istniejące wymiary pozostają bez zmian. Bazy funkcjonalne i wymiary nierozpoznanych cech wymagają kontroli.')); inf.setWordWrap(True); lay.addWidget(inf)
             lista=Q.QListWidget(); lay.addWidget(lista)
             for k in propo:
                 v=wid[k.widok]; it=Q.QListWidgetItem(arkusz_widoku(v).Label+' / '+v.Label+' — '+wpisy[k][2]); it.setFlags(it.flags()|QtCore.Qt.ItemIsUserCheckable); it.setCheckState(QtCore.Qt.Checked); lista.addItem(it)
-            ed=Q.QPlainTextEdit(raport_plan(inw,wyb,uw,kand)); ed.setReadOnly(True); lay.addWidget(ed)
+            ed=Q.QPlainTextEdit(tr(raport_plan(inw,wyb,uw,kand))); ed.setReadOnly(True); lay.addWidget(ed)
             b=Q.QDialogButtonBox(Q.QDialogButtonBox.Ok|Q.QDialogButtonBox.Cancel); b.button(Q.QDialogButtonBox.Ok).setEnabled(bool(propo)); b.accepted.connect(dlg.accept); b.rejected.connect(dlg.reject); lay.addWidget(b)
             if not dlg.exec_(): return
             if App.ActiveDocument is None or App.ActiveDocument.Name!=strony[0].Document.Name: raise ValueError('Zmieniono dokument.')
@@ -68,5 +68,5 @@ class PlanDokumentacji:
             if podpis_plan(wyb,wpisy)!=podpis_plan(wyb2,wpisy2): raise ValueError('Zmieniono geometrię lub wymiary. Ponów plan.')
             wybrane=[wyb2[k.klucz] for i,k in enumerate(propo) if lista.item(i).checkState()==QtCore.Qt.Checked]
             wynik=wykonaj(strony,wid2,wybrane,wpisy2)
-            Q.QMessageBox.information(Gui.getMainWindow(),'Plan dokumentacji','\n'.join(wynik) or 'Nie wybrano wymiarów.')
+            Q.QMessageBox.information(Gui.getMainWindow(),tr('Plan dokumentacji'),tr('\n'.join(wynik) or 'Nie wybrano wymiarów.'))
         except Exception as e: komunikat('Plan dokumentacji',e)

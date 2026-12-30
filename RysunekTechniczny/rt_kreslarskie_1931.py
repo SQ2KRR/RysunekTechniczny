@@ -1,4 +1,5 @@
 """Rejestracja dwóch autorskich krojów w obrębie procesu FreeCAD."""
+from rt_jezyk import tr
 from pathlib import Path
 RODZINY = {
     'STUDIO Kreslarskie 1931': 'STUDIOKreslarskie1931.ttf',
@@ -26,5 +27,5 @@ def rejestruj():
         _ID[rodzina]=ident
     if brakujace:
         import FreeCAD as App
-        App.Console.PrintWarning('Rysunek Techniczny: opcjonalne lokalne kroje niezarejestrowane: '+', '.join(brakujace)+'\n')
+        App.Console.PrintWarning(tr('Rysunek Techniczny: opcjonalne lokalne kroje niezarejestrowane: '+', '.join(brakujace)+'\n'))
     return tuple(_ID)

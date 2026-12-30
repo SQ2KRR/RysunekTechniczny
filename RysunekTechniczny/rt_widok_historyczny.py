@@ -83,8 +83,8 @@ class Plansza(Q.QWidget):
         prawa=Q.QWidget(); prawa.setMaximumWidth(200); v=Q.QVBoxLayout(prawa); v.setContentsMargins(4,4,4,4)
         if wynik is not None and (wynik.legenda or wynik.uwagi):
             # Legenda odnośników: na planszy są tylko litery, opis — tutaj i w metadanych SVG.
-            tekst=''.join(f'<b>{a}</b> — {b}<br>' for a,b in wynik.legenda)
-            if wynik.uwagi: tekst+='<br><i>'+'<br>'.join(wynik.uwagi)+'</i>'
+            tekst=''.join(f'<b>{a}</b> — {tr(b)}<br>' for a,b in wynik.legenda)
+            if wynik.uwagi: tekst+='<br><i>'+'<br>'.join(map(tr,wynik.uwagi))+'</i>'
             l=Q.QLabel(tekst); l.setWordWrap(True); l.setTextInteractionFlags(QtCore.Qt.TextSelectableByMouse); v.addWidget(l)
         v.addStretch(1)
         if self.svg_zrodla:
@@ -108,7 +108,7 @@ class Plansza(Q.QWidget):
             from rt_odbitka_epoki import obraz_qt
             self.img=obraz_qt(self.svg_zrodla,self.styl,100,self.faktura)
             self.plotno.img=self.img; self.plotno.update()
-        except Exception as e: App.Console.PrintWarning('Odbitka: '+str(e)+'\n')
+        except Exception as e: App.Console.PrintWarning(tr('Odbitka: '+str(e)+'\n'))
     def wykonawczy(self):
         if not self.ma_arkusz: return
         try: pokaz_wykonawczy(self.doc,self.nazwa)
@@ -149,7 +149,7 @@ def miniatura(page,svg=None):
         finally: p.end()
         return pix
     except Exception as e:
-        App.Console.PrintWarning('Miniatura arkusza: '+str(e)+'\n')
+        App.Console.PrintWarning(tr('Miniatura arkusza: '+str(e)+'\n'))
         return None
 
 
@@ -248,5 +248,5 @@ class Rysowanie(Q.QWidget):
         QtCore.QCoreApplication.processEvents(QtCore.QEventLoop.ExcludeUserInputEvents)
     @staticmethod
     def etykieta(tekst,rodzina):
-        l=Q.QLabel(tekst); l.setAlignment(QtCore.Qt.AlignCenter); l.setWordWrap(True)
+        l=Q.QLabel(tr(tekst)); l.setAlignment(QtCore.Qt.AlignCenter); l.setWordWrap(True)
         f=QtGui.QFont(rodzina); f.setPointSize(24); l.setFont(f); return l

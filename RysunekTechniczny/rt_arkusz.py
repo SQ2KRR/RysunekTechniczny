@@ -1,4 +1,5 @@
 """Zmiana skali i rozmieszczenia istniejącego arkusza, bez odtwarzania wymiarów."""
+from rt_jezyk import tr
 import os
 import math
 import time
@@ -81,7 +82,7 @@ def zastosuj(page, dane, plan, przenies_reczne=True, limit_s=12, reczne_rzuty=Fa
             auto=nieprzesuniety(d); x,y=float(d.X),float(d.Y)
             xy=(polozenie_po_skali(x,b[0],b[1],m),polozenie_po_skali(y,b[2],b[3],m)) if auto or przenies_reczne else (x,y)
             przed.append((d,wartosc,auto,xy))
-    doc.openTransaction('Skala i rozmieszczenie arkusza')
+    doc.openTransaction(tr('Skala i rozmieszczenie arkusza'))
     try:
         page.Scale=plan['skala']; ustaw_enum(g,'ScaleType','Custom'); g.Scale=plan['skala']
         from rt_uklad import polozenia_rzutow
@@ -144,7 +145,7 @@ def zastosuj(page, dane, plan, przenies_reczne=True, limit_s=12, reczne_rzuty=Fa
 
 class RozmiescArkusz:
     def GetResources(self):
-        return {'MenuText':'Skala i rozmieszczenie arkusza','ToolTip':'Zmień skalę i profil arkusza bez tworzenia rysunku od nowa','Pixmap':os.path.join(KATALOG,'ikona_arkusz.svg')}
+        return {'MenuText':tr('Skala i rozmieszczenie arkusza'),'ToolTip':tr('Zmień skalę i profil arkusza bez tworzenia rysunku od nowa'),'Pixmap':os.path.join(KATALOG,'ikona_arkusz.svg')}
     def IsActive(self): return App.ActiveDocument is not None
     def Activated(self):
         try:
@@ -153,27 +154,27 @@ class RozmiescArkusz:
             page=zaz[0]
             if page.TypeId!='TechDraw::DrawPage': raise ValueError('Zaznacz arkusz w drzewie modelu.')
             dane=dane_arkusza(page); g,s,rozmiary,lewy,gora,przekroj,nazwa=dane
-            ok=Q.QDialog(Gui.getMainWindow()); ok.setWindowTitle('Skala i rozmieszczenie arkusza'); ok.setMinimumWidth(500)
-            f=Q.QFormLayout(ok); format=Q.QComboBox(); format.addItems(['A4','A3','Auto']); format.setCurrentText(nazwa[0]); f.addRow('Format',format)
+            ok=Q.QDialog(Gui.getMainWindow()); ok.setWindowTitle(tr('Skala i rozmieszczenie arkusza')); ok.setMinimumWidth(500)
+            f=Q.QFormLayout(ok); format=Q.QComboBox(); format.addItems(['A4','A3','Auto']); format.setCurrentText(nazwa[0]); f.addRow(tr('Format'),format)
             styl=Q.QComboBox()
             for k,n in NAZWY.items():
-                if k==nazwa[1] or (k not in ('lwow','1955','1980','gost','lwow1931') and nazwa[1] not in ('gost','lwow1931')): styl.addItem(n,k)
-            styl.setCurrentIndex(styl.findData(nazwa[1])); f.addRow('Profil arkusza',styl)
-            pion=Q.QCheckBox('Arkusz pionowy'); pion.setChecked(nazwa[2]=='P'); f.addRow(pion)
-            skala=Q.QComboBox(); skala.addItems(['Auto','Auto – wypełnij arkusz']+[opis_skali(s) for s in skale_stylu(nazwa[1])]); skala.setEditable(True); f.addRow('Podziałka',skala)
-            r=Q.QSpinBox(); r.setRange(14,40); r.setValue(14); r.setSuffix(' mm'); f.addRow('Rezerwa wokół rzutów',r)
-            o=Q.QSpinBox(); o.setRange(22,70); o.setValue(22); o.setSuffix(' mm'); f.addRow('Minimalny odstęp rzutów',o)
-            reczne=Q.QCheckBox('Dostosuj położenia ręcznych wymiarów do nowej skali'); reczne.setChecked(True); f.addRow(reczne)
+                if k==nazwa[1] or (k not in ('lwow','1955','1980','gost','lwow1931') and nazwa[1] not in ('gost','lwow1931')): styl.addItem(tr(n),k)
+            styl.setCurrentIndex(styl.findData(nazwa[1])); f.addRow(tr('Profil arkusza'),styl)
+            pion=Q.QCheckBox(tr('Arkusz pionowy')); pion.setChecked(nazwa[2]=='P'); f.addRow(pion)
+            skala=Q.QComboBox(); skala.addItems(['Auto',tr('Auto – wypełnij arkusz')]+[opis_skali(s) for s in skale_stylu(nazwa[1])]); skala.setEditable(True); f.addRow(tr('Podziałka'),skala)
+            r=Q.QSpinBox(); r.setRange(14,40); r.setValue(14); r.setSuffix(tr(' mm')); f.addRow(tr('Rezerwa wokół rzutów'),r)
+            o=Q.QSpinBox(); o.setRange(22,70); o.setValue(22); o.setSuffix(tr(' mm')); f.addRow(tr('Minimalny odstęp rzutów'),o)
+            reczne=Q.QCheckBox(tr('Dostosuj położenia ręcznych wymiarów do nowej skali')); reczne.setChecked(True); f.addRow(reczne)
             info=Q.QLabel(); info.setWordWrap(True); f.addRow(info)
             b=Q.QDialogButtonBox(Q.QDialogButtonBox.Ok|Q.QDialogButtonBox.Cancel); b.accepted.connect(ok.accept); b.rejected.connect(ok.reject); f.addRow(b)
             def planuj(*_):
                 try:
-                    tekst=skala.currentText().strip(); swobodna=tekst=='Auto – wypełnij arkusz'
-                    manual=None if tekst in ('Auto','Auto – wypełnij arkusz') else skala_z_opisu(tekst)
+                    tekst=skala.currentText().strip(); swobodna=tekst==tr('Auto – wypełnij arkusz')
+                    manual=None if tekst in ('Auto',tr('Auto – wypełnij arkusz')) else skala_z_opisu(tekst)
                     plan=uklad_zwarty(*rozmiary,lewy,gora,przekroj,format.currentText(),styl.currentData(),pion.isChecked(),manual,swobodna,r.value(),o.value(),not swobodna)
                     nietypowa=not any(math.isclose(plan['skala'],x,rel_tol=1e-8) for x in skale_stylu(plan['styl']))
-                    info.setText(f"Proponowany arkusz {plan['format']}, skala {opis_skali(plan['skala'])}. Obwiednia zespołu zajmie {100*plan['wypelnienie']:.0f}% obszaru roboczego.\n"+('Podziałka spoza zalecanej serii. ' if nietypowa else '')+'Sprawdź położenia wszystkich napisów po zmianie.'); b.button(Q.QDialogButtonBox.Ok).setEnabled(True); return plan
-                except Exception as e: info.setText(str(e)); b.button(Q.QDialogButtonBox.Ok).setEnabled(False); return None
+                    info.setText(tr(f"Proponowany arkusz {plan['format']}, skala {opis_skali(plan['skala'])}. Obwiednia zespołu zajmie {100*plan['wypelnienie']:.0f}% obszaru roboczego.\n"+('Podziałka spoza zalecanej serii. ' if nietypowa else '')+'Sprawdź położenia wszystkich napisów po zmianie.')); b.button(Q.QDialogButtonBox.Ok).setEnabled(True); return plan
+                except Exception as e: info.setText(tr(str(e))); b.button(Q.QDialogButtonBox.Ok).setEnabled(False); return None
             for sygnal in (format.currentTextChanged,styl.currentIndexChanged,pion.toggled,skala.currentTextChanged,r.valueChanged,o.valueChanged): sygnal.connect(planuj)
             planuj()
             if not ok.exec_(): return

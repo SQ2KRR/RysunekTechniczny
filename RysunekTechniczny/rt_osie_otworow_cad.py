@@ -5,6 +5,7 @@ Osie są liniami kosmetycznymi TechDraw (cienka kreska–kropka, ISO 128-20 typ 
 więc nie zmieniają modelu. Jedna oś na prostą: współosiowe stopnie, fazy
 i gwinty dzielą jedną linię, a jej długość obejmuje wszystkie te cechy.
 """
+from rt_jezyk import tr
 from math import pi, sqrt
 
 from rt_objasnienia_cad import Uklad, _dot, linie_kosmetyczne, os_w_plaszczyznie, widoczny_okrag
@@ -142,7 +143,7 @@ def osie_arkuszy(strony, obs, rozpoznania):
             if not widoki:
                 continue
             doc = page.Document
-            doc.openTransaction('Osie otworów')
+            doc.openTransaction(tr('Osie otworów'))
             try:
                 n = narysuj_osie(page, widoki, r.cechy)
                 doc.commitTransaction()

@@ -1,6 +1,7 @@
 """Usługa kreatora CAD, bez własnych okien i odczytywania widżetów.
 Wywoływać wyłącznie w głównym wątku FreeCAD. Operacje natywne mogą wymagać GUI.
 """
+from rt_jezyk import tr
 from dataclasses import dataclass
 from hashlib import sha256
 from copy import deepcopy
@@ -171,13 +172,13 @@ def utworz_arkusze(obs,analiza,decyzje,dane,wyglad=None,*,izometria=False,zglos_
         try:
             gotowe(); nazwa=symbol(oznaczenia); oznaczenia.append(nazwa)
             kolejny=utworz(list(obs),dane=dane,numeruj=False,**({'zglos_uwage':zglos_uwage} if zglos_uwage is not None else {}),**dict(param,osie_wlasne=(n,x),symbol_przekroju=nazwa,metoda=wyglad.metoda if wyglad else 'E')); strony.append(kolejny)
-            pokryte.update(cut.cechy); kolejny.Label=f'Przekrój uzupełniający {nazwa} – {nazwa_rysunku(obs,dane.get("Nazwa"))}'
+            pokryte.update(cut.cechy); kolejny.Label=tr(f'Przekrój uzupełniający {nazwa} – {nazwa_rysunku(obs,dane.get("Nazwa"))}')
         except Exception as e:
             bledy.append('Arkusz uzupełniający: '+str(e)); break
     brak=set(pl['wymagane_ciecia'])-set(pierwsze.cechy if pierwsze else ())-pokryte
     if len(strony)>1:
         try:
-            gotowe(); doc.openTransaction('Numeracja arkuszy rysunku')
+            gotowe(); doc.openTransaction(tr('Numeracja arkuszy rysunku'))
             try:
                 for strona_i,strona in enumerate(strony,1):
                     pola=dict(strona.Template.EditableTexts)

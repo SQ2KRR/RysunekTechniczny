@@ -1,4 +1,5 @@
 """Bezpieczne porządkowanie przekrojów i szczegółów bez zmiany ich podziałki."""
+from rt_jezyk import tr
 import math
 import FreeCAD as App
 import FreeCADGui as Gui
@@ -62,7 +63,7 @@ def wykonaj(page,plan,zablokowane=()):
     g,b,p,w,podpis=odczytaj(page,zablokowane)
     if planuj_bloki(g,b,p)!=plan: raise ValueError('Układ zmienił się; ponów propozycję.')
     if not plan or not any(abs(x)+abs(y)>1e-8 for x,y in plan.values()): return 0
-    doc=page.Document; doc.openTransaction('Rozmieść widoki uzupełniające')
+    doc=page.Document; doc.openTransaction(tr('Rozmieść widoki uzupełniające'))
     try:
         for n,(x,y) in plan.items():
             v=w[n]; v.X=float(v.X)+x; v.Y=float(v.Y)+y
@@ -82,7 +83,7 @@ def wykonaj(page,plan,zablokowane=()):
 
 class RozmiescUzupelnienia:
     def GetResources(self):
-        return {'MenuText':'Rozmieść przekroje i szczegóły','ToolTip':'Uporządkuj złożony arkusz bez zmiany skali i rzutów podstawowych.'}
+        return {'MenuText':tr('Rozmieść przekroje i szczegóły'),'ToolTip':tr('Uporządkuj złożony arkusz bez zmiany skali i rzutów podstawowych.')}
     def IsActive(self): return App.ActiveDocument is not None
     def Activated(self):
         try:
@@ -96,7 +97,7 @@ class RozmiescUzupelnienia:
             if plan is None: raise ValueError('Brak bezpiecznej propozycji. Zachowano układ; użyj większego arkusza lub rozmieszczenia ręcznego.')
             ile=sum(abs(x)+abs(y)>1e-8 for x,y in plan.values())
             if not ile:
-                Q.QMessageBox.information(Gui.getMainWindow(),'Układ','Nie ma potrzeby przesuwania widoków.'); return
-            if Q.QMessageBox.question(Gui.getMainWindow(),'Układ',f'Przesunąć {ile} widoków uzupełniających? Rzuty główne, skale i wymiary pozostaną niezmienione.')!=Q.QMessageBox.Yes: return
+                Q.QMessageBox.information(Gui.getMainWindow(),tr('Układ'),tr('Nie ma potrzeby przesuwania widoków.')); return
+            if Q.QMessageBox.question(Gui.getMainWindow(),tr('Układ'),tr(f'Przesunąć {ile} widoków uzupełniających? Rzuty główne, skale i wymiary pozostaną niezmienione.'))!=Q.QMessageBox.Yes: return
             wykonaj(page,plan)
         except Exception as e: komunikat('Rozmieszczanie widoków uzupełniających',e)

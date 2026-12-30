@@ -139,7 +139,7 @@ def wymagane_rozstawy(zs):
         for k,_ in _pary_rozstawu(r,zs):
             dl=_dlugosc_pary(r,k,zs)
             opis={'rozstaw_pcd':'średnica okręgu podziałowego','rozstaw_cieciwa':'cięciwa między sąsiednimi osiami (nie PCD)','rozstaw_liniowy':'rozstaw sąsiednich osi'}[k[0]]
-            wynik[k]=f'{r.zrodlo}: {opis} {dl:.9g} mm (położenie grupy wymaga osobnego sprawdzenia)'
+            wynik[k]=f'{r.zrodlo}: {opis} — {dl:.9g} mm (położenie grupy wymaga osobnego sprawdzenia)'
     return wynik
 
 

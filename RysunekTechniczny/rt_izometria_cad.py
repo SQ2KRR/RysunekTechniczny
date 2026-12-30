@@ -1,4 +1,5 @@
 """Natywna izometria. W razie braku miejsca zachowujemy arkusz wykonawczy."""
+from rt_jezyk import tr
 from rt_zgodnosc import arkusz_widoku
 import time
 from math import isclose
@@ -12,18 +13,26 @@ from rt_uklad import opis_skali
 from rt_wymiary import obwiednia_z_geometrii
 from rt_warsztat import QtCore, geometria_strony, wymiary_widoku
 
+# TechDraw przybliża kontury zaokrągleń, przez co obrys bywa o ułamek procenta większy
+# od wyliczonego z bryły. Kontrola ma wykryć widok nieprzeliczony, a nie tę różnicę.
+ROZNICA_OBRYSU=5e-3
+# Planista zostawia dokładnie 8 mm, więc kontrola musi dopuścić tę samą różnicę.
+ODSTEP_KONTROLI=7.5
+
 
 def _sprawdz(v,oczekiwane,limit=12., *, nazwa='izometrii'):
-    koniec=time.monotonic()+limit
+    koniec=time.monotonic()+limit; powod='FreeCAD nie ukończył obliczeń widoku.'
     while True:
         b=obwiednia_z_geometrii(v)
         if b is not None and not any(k in v.State for k in ('Touched','Invalid','Error')):
-            if all(isclose(b[j+1]-b[j],oczekiwane[i],rel_tol=1e-4,abs_tol=.02) for i,j in enumerate((0,2))):
+            if all(isclose(b[j+1]-b[j],oczekiwane[i],rel_tol=ROZNICA_OBRYSU,abs_tol=.05) for i,j in enumerate((0,2))):
                 try:
                     z,g=geometria_strony(v,rygorystycznie=True)
-                    if g and miesci(powieksz(b,8.),g,[powieksz(r,8.) for _,r in z]): return
-                except (ValueError,RuntimeError): pass
-        if time.monotonic()>=koniec: raise RuntimeError('Nie potwierdzono geometrii lub wolnego miejsca '+nazwa+'.')
+                    if g and miesci(powieksz(b,ODSTEP_KONTROLI),g,[powieksz(r,ODSTEP_KONTROLI) for _,r in z]): return
+                    powod='Izometria nie mieści się obok pozostałych widoków. Wybierz większy arkusz.'
+                except (ValueError,RuntimeError) as e: powod=str(e)
+            else: powod='Rozmiar izometrii nie zgadza się z modelem.'
+        if time.monotonic()>=koniec: raise RuntimeError(powod)
         QtCore.QCoreApplication.processEvents(QtCore.QEventLoop.ExcludeUserInputEvents)
         time.sleep(.025); v.Document.recompute()
 
@@ -44,14 +53,14 @@ def utworz_izometrie(front):
                            glowny=obwiednia_z_geometrii(front))
     if plan is None: raise ValueError('Brak miejsca na czytelną izometrię. Zwiększ format lub zmień układ.')
     s,xy,_=plan; xy=na_arkusz(front,xy)
-    doc.openTransaction('Widok izometryczny')
+    doc.openTransaction(tr('Widok izometryczny'))
     try:
         v=doc.addObject('TechDraw::DrawViewPart','IzometriaRT'); page.addView(v)
         v.Source=obs; v.Direction=nv; v.XDirection=xv
         ustaw_enum(v,'ScaleType','Custom'); v.Scale=s; v.X,v.Y=xy
         v.addProperty('App::PropertyBool','RTIzometria','Rysunek techniczny','Widok pomocniczy, bez automatycznych wymiarów')
         v.RTIzometria=True; v.setEditorMode('RTIzometria',1)
-        v.Label='Izometria ('+opis_skali(s)+')'
+        v.Label=tr('Izometria ('+opis_skali(s)+')')
         if 'HardHidden' in v.PropertiesList: v.HardHidden=False
         doc.recompute(); otworz(page)
         _sprawdz(v,(roz[0]*s,roz[1]*s))

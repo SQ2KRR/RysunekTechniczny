@@ -13,6 +13,8 @@ TOL = 1e-6
 LIMIT_SCIAN = 2000
 LIMIT_KRAWEDZI = 4000
 
+NAZWY = {'zaokraglenie_walcowe': 'zaokrąglenie', 'faza_plaska': 'faza'}
+
 
 @dataclass(frozen=True)
 class Krawedz:
@@ -111,7 +113,7 @@ def wymagane_przejscia(nazwa, przejscia):
     for p in przejscia:
         opis=przejscie(p)
         for i,v in enumerate(p.wartosci):
-            wynik[('przejscie',(nazwa,(p.sciana,)),i)]=f'{nazwa} Face{p.sciana}: {p.rodzaj}, {v:.9g} mm (składowa {i+1})'+(f'; propozycja opisu: {opis}' if opis else '')
+            wynik[('przejscie',(nazwa,(p.sciana,)),i)]=f'{nazwa} Face{p.sciana}: {NAZWY[p.rodzaj]}, {v:.9g} mm (składowa {i+1})'+(f'; propozycja opisu: {opis}' if opis else '')
     return wynik
 
 

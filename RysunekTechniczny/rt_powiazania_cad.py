@@ -1,6 +1,7 @@
 """Adapter 3D–2D dla zwykłego rzutu ortogonalnego TechDraw.
 Bez modyfikacji dokumentu podczas analizy. Nie obsługuje przekrojów/szczegółów.
 """
+from rt_jezyk import tr
 import FreeCAD as App
 import Part
 from math import isfinite, dist
@@ -24,7 +25,7 @@ def kontekst(v, pamiec=None):
     s=float(v.getScale())
     if not isfinite(s) or s<=0: raise ValueError('Nieprawidłowa skala rzutu.')
     shape=ksztalt_globalny(obs[0]); (w,h,_),centrum=obwiednia_rzutu([shape],v.Direction,v.XDirection)
-    obw=obwiednia_z_geometrii(v); ocz=(-w*s/2,w*s/2,-h*s/2,h*s/2)
+    obw=obwiednia_z_geometrii(v,sama_bryla=True); ocz=(-w*s/2,w*s/2,-h*s/2,h*s/2)
     if obw is None or any(abs(a-b)>max(TOL_POZ*s,1e-5) for a,b in zip(obw,ocz)):
         raise ValueError('Nie potwierdzono układu współrzędnych rzutu. Przelicz model i arkusz; nie tworzymy wymiarów.')
     # Geometria źródłowa może zmienić się od ostatniego recompute; odrzucamy
@@ -88,8 +89,8 @@ def zastosuj(v,wpisy,wybrane):
 class Wymiary3D:
     def GetResources(self):
         import os
-        return {'MenuText':'Wymiaruj z modelu 3D',
-                'ToolTip':'Powiąż zweryfikowane średnice 3D z widocznymi okręgami rzutu',
+        return {'MenuText':tr('Wymiaruj z modelu 3D'),
+                'ToolTip':tr('Powiąż zweryfikowane średnice 3D z widocznymi okręgami rzutu'),
                 'Pixmap':os.path.join(os.path.dirname(__file__),'ikona_cechy.svg')}
 
     def IsActive(self):
@@ -102,18 +103,18 @@ class Wymiary3D:
         try:
             v,_=wybor_widoku()
             wpisy,uwagi,istniejace=przygotuj(v)
-            dialog=Q.QDialog(Gui.getMainWindow()); dialog.setWindowTitle('Średnice z modelu 3D'); dialog.resize(640,480)
+            dialog=Q.QDialog(Gui.getMainWindow()); dialog.setWindowTitle(tr('Średnice z modelu 3D')); dialog.resize(640,480)
             layout=Q.QVBoxLayout(dialog)
-            info=Q.QLabel(f'{v.Label}: {len(wpisy)} nowych propozycji, {istniejace} pominiętych z istniejącym Ø/R. Dopasowanie geometryczne, nie oznaczenie gwintu.'); info.setWordWrap(True); layout.addWidget(info)
+            info=Q.QLabel(tr(f'{v.Label}: {len(wpisy)} nowych propozycji, {istniejace} pominiętych z istniejącym Ø/R. Dopasowanie geometryczne, nie oznaczenie gwintu.')); info.setWordWrap(True); layout.addWidget(info)
             lista=Q.QListWidget(); layout.addWidget(lista)
             for w,refs,opis in wpisy:
                 item=Q.QListWidgetItem(opis+' ['+', '.join(refs)+']'); item.setFlags(item.flags()|QtCore.Qt.ItemIsUserCheckable); item.setCheckState(QtCore.Qt.Checked); lista.addItem(item)
             if uwagi:
-                ed=Q.QPlainTextEdit('\n'.join(uwagi)); ed.setReadOnly(True); layout.addWidget(ed)
+                ed=Q.QPlainTextEdit(tr('\n'.join(uwagi))); ed.setReadOnly(True); layout.addWidget(ed)
             b=Q.QDialogButtonBox(Q.QDialogButtonBox.Ok|Q.QDialogButtonBox.Cancel); b.button(Q.QDialogButtonBox.Ok).setEnabled(bool(wpisy)); b.accepted.connect(dialog.accept); b.rejected.connect(dialog.reject); layout.addWidget(b)
             if not dialog.exec_(): return
             if App.ActiveDocument is None or App.ActiveDocument.Name!=v.Document.Name: raise ValueError('Zmieniono dokument.')
             wybrane={w.klucz for i,(w,_,_) in enumerate(wpisy) if lista.item(i).checkState()==QtCore.Qt.Checked}
             dodano,brak=zastosuj(v,wpisy,wybrane)
-            Q.QMessageBox.information(Gui.getMainWindow(),'Wymiarowanie z modelu 3D',f'Dodano: {len(dodano)}. Bez miejsca: {len(brak)}.\n'+ '\n'.join(opis for w,_,opis in wpisy if w.klucz in brak))
+            Q.QMessageBox.information(Gui.getMainWindow(),tr('Wymiarowanie z modelu 3D'),tr(f'Dodano: {len(dodano)}. Bez miejsca: {len(brak)}.\n'+ '\n'.join(opis for w,_,opis in wpisy if w.klucz in brak)))
         except Exception as e: komunikat('Wymiarowanie z modelu 3D',e)

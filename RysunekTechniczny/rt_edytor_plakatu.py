@@ -46,7 +46,7 @@ class Edytor(Q.QDialog):
         self.form.addRow(self.zakladki)
         for nr in '123':
             strona=Q.QWidget()
-            self.zakladki.addTab(strona,tr('Pole ')+nr)
+            self.zakladki.addTab(strona,tr(tr('Pole ')+nr))
             pion=Q.QVBoxLayout(strona)
             t=Q.QLineEdit()
             t.setPlaceholderText(tr('Nagłówek'))
@@ -92,7 +92,7 @@ class Edytor(Q.QDialog):
         a,b,_=ZAKRESY[k]
         pole=Q.QSpinBox()
         pole.setRange(a,b)
-        pole.setSuffix('°' if k in ('kat','wysokosc') else ' %')
+        pole.setSuffix(tr('°' if k in ('kat','wysokosc') else ' %'))
         suwak=Q.QSlider(QtCore.Qt.Horizontal)
         suwak.setRange(a,b)
         pole.valueChanged.connect(suwak.setValue)

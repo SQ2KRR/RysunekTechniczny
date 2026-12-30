@@ -1,4 +1,5 @@
 """Opis walca z danych Wzory Powierzchni, bez przypisywania klasy ISO."""
+from rt_jezyk import tr
 import json
 from math import dist, isfinite
 from rt_bryla import ten_sam, zrodlo
@@ -83,10 +84,10 @@ def sprawdz(o):
 
 def wstaw(page, r, baza, xy, granice=None, zajete=()):
     doc = page.Document
-    doc.openTransaction('Opis moletowania')
+    doc.openTransaction(tr('Opis moletowania'))
     try:
         o = doc.addObject('TechDraw::DrawViewAnnotation','MoletowanieRT')
-        o.Label = 'Moletowanie – '+r.Label
+        o.Label = tr('Moletowanie – '+r.Label)
         o.Text = opis(r)
         o.TextSize = 3.5
         for nazwa, typ, wartosc in [('RTRelief','Link',r), ('RTBaza','Link',baza),

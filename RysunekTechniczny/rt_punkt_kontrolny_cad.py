@@ -1,4 +1,5 @@
 """Punkt kontrolny zapisany w natywnym obiekcie DrawPage, razem z FCStd."""
+from rt_jezyk import tr
 from hashlib import sha256
 from rt_punkt_kontrolny import WERSJA_PUNKTU, liczba, punkt, katalog, mozliwe, zapis, odczyt, porownaj, raport, kontrola_pomiaru
 
@@ -157,7 +158,7 @@ def utrwal(page,oczekiwany):
     if teraz!=oczekiwany: raise ValueError('Arkusz zmienił się przed zapisem punktu kontrolnego.')
     if any(w['blad'] for w in teraz['wymiary'].values()): raise ValueError('Nie zapisano punktu: wykryto błędny pomiar.')
     tekst=zapis(teraz); doc=page.Document
-    doc.openTransaction('Zapis punktu kontrolnego rewizji')
+    doc.openTransaction(tr('Zapis punktu kontrolnego rewizji'))
     try:
         if POLE not in page.PropertiesList:
             page.addProperty('App::PropertyString',POLE,'Rysunek techniczny','Punkt odniesienia rewizji rysunku (JSON)')
@@ -171,7 +172,7 @@ def utrwal(page,oczekiwany):
 
 class PunktKontrolny:
     def GetResources(self):
-        return {'MenuText':'Zapisz punkt kontrolny rewizji','ToolTip':'Zapisz aktualne odniesienia w FCStd po sprawdzeniu rysunku. Kolejne zmiany wykryje kontrola.'}
+        return {'MenuText':tr('Zapisz punkt kontrolny rewizji'),'ToolTip':tr('Zapisz aktualne odniesienia w FCStd po sprawdzeniu rysunku. Kolejne zmiany wykryje kontrola.')}
     def IsActive(self):
         import FreeCAD as App
         return App.ActiveDocument is not None
@@ -187,6 +188,6 @@ class PunktKontrolny:
             gotowy(page); dane,_=migawka(page)
             braki=sum(bool(w['uwaga']) for w in dane['wymiary'].values())
             opis=raport_strony(page)+f'\n\nZapisać nowy punkt odniesienia? Wymiary: {len(dane["wymiary"])}, bez pełnego dowodu: {braki}. Poprzedni punkt zastąpi nowy. Nie oznacza zatwierdzenia do produkcji.'
-            if Q.QMessageBox.question(Gui.getMainWindow(),'Punkt kontrolny rewizji',opis,Q.QMessageBox.Yes|Q.QMessageBox.No,Q.QMessageBox.No)==Q.QMessageBox.Yes:
+            if Q.QMessageBox.question(Gui.getMainWindow(),tr('Punkt kontrolny rewizji'),tr(opis),Q.QMessageBox.Yes|Q.QMessageBox.No,Q.QMessageBox.No)==Q.QMessageBox.Yes:
                 utrwal(page,dane)
         except Exception as e: komunikat('Punkt kontrolny rewizji',e)

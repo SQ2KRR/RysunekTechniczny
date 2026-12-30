@@ -1,7 +1,7 @@
 <!-- Ten plik tworzy SQ2KRR/standard/zbuduj.py. Zmieniaj dane w SQ2KRR/standard/projekty/RysunekTechniczny.json. -->
 <p align="center"><img src="grafiki/naglowek.webp" width="100%" alt="Rysunek Techniczny"></p>
 
-# Rysunek Techniczny 1.3
+# Rysunek Techniczny 1.4
 
 [Polski](README.md) · **English** · [Русский](README.ru.md)
 
@@ -11,9 +11,9 @@ Select a solid and a style, and the add-on proposes views, sections and dimensio
 
 | Version | Status | Requires | Licence |
 |:---:|:---:|:---:|:---:|
-| 1.3 | for testing | FreeCAD 1.0+, TechDraw | [MIT](LICENSE) |
+| 1.4 | for testing | FreeCAD 1.0+, TechDraw | [MIT](LICENSE) |
 
-### [⬇ Download version 1.3](https://github.com/SQ2KRR/RysunekTechniczny/raw/main/docs/downloads/RysunekTechniczny-1.3.zip)
+### [⬇ Download version 1.4](https://github.com/SQ2KRR/RysunekTechniczny/raw/main/docs/downloads/RysunekTechniczny-1.4.zip)
 
 <table>
 <tr>
@@ -51,7 +51,7 @@ Select a solid and a style, and the add-on proposes views, sections and dimensio
 ## Before you use it
 
 - Check the views, dimensions and tolerances before making a part.
-- Version 1.3 was checked in FreeCAD 26.3 on Linux with seven parts. A reported Windows issue with a flange and fully modelled thread remains open.
+- Version 1.4 was checked in FreeCAD 26.3 on Linux with four parts, in English and Polish. A reported Windows issue with a flange and fully modelled thread remains open.
 - The historical plates are modern interpretations, not patent documents.
 
 ## Documentation

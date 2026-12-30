@@ -1,7 +1,9 @@
 """Natywne wymiary TechDraw: gabaryty, rozpoznawanie wskazanej krawędzi i ustawienia wymiarowania."""
+from rt_jezyk import tr
 from rt_zgodnosc import arkusz_widoku
 from rt_zgodnosc import krawedzie_rzutu
 import math
+from math import dist
 import os
 import Part
 from rt_zgodnosc import raport_bledu
@@ -21,6 +23,7 @@ KATALOG = os.path.dirname(__file__)
 PREF = 'User parameter:BaseApp/Preferences/Mod/TechDraw/'
 # Pozycje wymiarów porównujemy z dokładnością do setnej milimetra arkusza.
 TOLERANCJA_POZYCJI = 0.01
+TOL_OSI_MM = 1e-3
 
 
 def parametry_pisma():
@@ -29,9 +32,24 @@ def parametry_pisma():
     return p.GetFloat('FontSize', 5.0), p.GetFloat('ArrowSize', 3.5)
 
 
-def obwiednia_z_geometrii(v):
+def krawedzie_modelu(v):
+    """Widoczne krawędzie bez linii kosmetycznych.
+
+    TechDraw podaje osie otworów razem z krawędziami bryły, a oś wystaje poza zarys.
+    """
+    s = float(v.getScale())
+    osie = [((c.Start.x * s, c.Start.y * s), (c.End.x * s, c.End.y * s)) for c in getattr(v, 'CosmeticEdges', None) or []]
+
+    def kosmetyczna(e):
+        konce = [(p.X, p.Y) for p in e.Vertexes]
+        return len(konce) == 2 and any(max(dist(konce[0], a), dist(konce[1], b)) < TOL_OSI_MM
+                                       for p, q in osie for a, b in ((p, q), (q, p)))
+    return [e for e in krawedzie_rzutu(v.getVisibleEdges) if not (osie and kosmetyczna(e))]
+
+
+def obwiednia_z_geometrii(v, *, sama_bryla=False):
     """Obwiednia widocznych krawędzi (mm arkusza, Y w górę) albo None przed końcem HLR."""
-    krawedzie = krawedzie_rzutu(v.getVisibleEdges)
+    krawedzie = krawedzie_modelu(v) if sama_bryla else krawedzie_rzutu(v.getVisibleEdges)
     if not krawedzie:
         return None
     b = krawedzie[0].BoundBox
@@ -139,7 +157,7 @@ def nowy_gabaryt(doc, v, k, nazwa):
     wym.References2D = [(v, [''])]
     page.addView(wym)
     wym.recompute()
-    wym.Label = nazwa
+    wym.Label = tr(nazwa)
     wym.addProperty('App::PropertyString', 'RTGabaryt', 'Rysunek techniczny')
     wym.RTGabaryt = f'{v.Name}:{k}'
     wym.setEditorMode('RTGabaryt', 1)
@@ -223,7 +241,7 @@ def gabaryty(doc, front, drugi=None, kierunek=1, *, rzuty_zapasowe=()):
         raise RuntimeError('Dokument nie jest aktywny.')
     wyniki = {'dodano': 0, 'przestawiono': 0, 'zachowano': 0, 'pominieto': 0}
     bledy = []
-    doc.openTransaction('Gabaryty')
+    doc.openTransaction(tr('Gabaryty'))
     try:
         for v, k, nazwa, xy in plan_gabarytow(front, drugi, kierunek, rzuty_zapasowe=rzuty_zapasowe):
             try:
@@ -268,10 +286,10 @@ def widoki_do_gabarytow(ob):
 
 class Gabaryty:
     def GetResources(self):
-        return {'MenuText': 'Gabaryty całego modelu',
-                'ToolTip': 'Zaznacz arkusz, grupę lub dowolny jej rzut. Dodaje brakującą szerokość, '
+        return {'MenuText': tr('Gabaryty całego modelu'),
+                'ToolTip': tr('Zaznacz arkusz, grupę lub dowolny jej rzut. Dodaje brakującą szerokość, '
                            'wysokość i głębokość; nieprzesunięte gabaryty ustawia ponownie, '
-                           'przesunięte ręcznie zostawia.',
+                           'przesunięte ręcznie zostawia.'),
                 'Pixmap': os.path.join(KATALOG, 'ikona_gabaryty.svg')}
 
     def IsActive(self):
@@ -285,16 +303,16 @@ class Gabaryty:
             front, drugi, k = widoki_do_gabarytow(wybrane[0])
             w = gabaryty(App.ActiveDocument, front, drugi, k)
             App.Console.PrintMessage(
-                f'Gabaryty: dodano {w["dodano"]}, ustawiono ponownie {w["przestawiono"]}, '
+                tr(f'Gabaryty: dodano {w["dodano"]}, ustawiono ponownie {w["przestawiono"]}, '
                 f'pozostawiono przesunięte ręcznie {w["zachowano"]}, '
-                f'pominięto istniejące natywne {w["pominieto"]}.\n')
+                f'pominięto istniejące natywne {w["pominieto"]}.\n'))
         except Exception as e:
             komunikat('Gabaryty', e)
 
 
 def komunikat(tytul, e):
-    App.Console.PrintWarning(raport_bledu(tytul, e, App.Version()))
-    Q.QMessageBox.warning(Gui.getMainWindow(), tytul, f'{e}\n\nSzczegóły: widok raportu FreeCAD.')
+    App.Console.PrintWarning(tr(raport_bledu(tytul, e, App.Version())))
+    Q.QMessageBox.warning(Gui.getMainWindow(), tr(tytul), tr(f'{e}\n\nSzczegóły: widok raportu FreeCAD.'))
 
 
 POLECENIA = [
@@ -410,7 +428,7 @@ def sugestia(zaz):
             luk = next((x for x in luki_widoku(v) if x['indeks'] == indeks), None)
             return rozpoznaj_krawedz(e, luk['rozpietosc_okregu'] if luk else None)
         except Exception as e:
-            App.Console.PrintWarning(f'Rozpoznawanie krawędzi: {e}\n')
+            App.Console.PrintWarning(tr(f'Rozpoznawanie krawędzi: {e}\n'))
     elif len(pod) == 2 and all(x.startswith('Vertex') for x in pod):
         try:
             punkty = [v.getVertexBySelection(n).Point for n in pod]
@@ -434,9 +452,9 @@ def wykonaj_natywne(polecenie):
 
 class Wskaznik:
     def GetResources(self):
-        return {'MenuText': 'Wymiaruj zaznaczenie',
-                'ToolTip': 'Zaznacz krawędź lub dwa punkty: program rozpozna okrąg, półokrąg, łuk lub '
-                           'odcinek i zaproponuje rodzaj wymiaru. Bez zaznaczenia – natywne wymiarowanie.',
+        return {'MenuText': tr('Wymiaruj zaznaczenie'),
+                'ToolTip': tr('Zaznacz krawędź lub dwa punkty: program rozpozna okrąg, półokrąg, łuk lub '
+                           'odcinek i zaproponuje rodzaj wymiaru. Bez zaznaczenia – natywne wymiarowanie.'),
                 'Pixmap': os.path.join(KATALOG, 'ikona_wymiar.svg')}
 
     def IsActive(self):
@@ -447,13 +465,13 @@ class Wskaznik:
             if not Gui.Selection.getSelection():
                 wykonaj_natywne('TechDraw_Dimension')
                 return
-            dostepne = [(n, p) for n, p in POLECENIA if p in Gui.listCommands()]
+            dostepne = [(tr(n), p) for n, p in POLECENIA if p in Gui.listCommands()]
             from rt_bezpieczny_wymiar import sprawdz_zaznaczenie
             sprawdz_zaznaczenie(Gui.Selection.getSelection())
             s, opis = sugestia(Gui.Selection.getSelectionEx())
             indeks = next((i for i, (_, p) in enumerate(dostepne) if p == s), 0)
             etykieta = (f'Wykryto: {opis}\n' if opis else '') + 'Rodzaj wymiaru:'
-            n, ok = Q.QInputDialog.getItem(Gui.getMainWindow(), 'Wymiaruj zaznaczenie', etykieta,
+            n, ok = Q.QInputDialog.getItem(Gui.getMainWindow(), tr('Wymiaruj zaznaczenie'), tr(etykieta),
                                            [n for n, p in dostepne], indeks, False)
             if ok:
                 wykonaj_natywne(dict(dostepne)[n])
@@ -469,9 +487,9 @@ class UstawieniaWskaznika:
     a EdgeFuzz działa dopiero po wyłączeniu trybu ekranowego.
     """
     def GetResources(self):
-        return {'MenuText': 'Ustawienia wymiarowania',
-                'ToolTip': 'Trafianie krawędzi (tryb ekranowy, obszar trafienia), Ø lub R dla łuków '
-                           'i wysokość pisma wymiarów – preferencje natywnego TechDraw',
+        return {'MenuText': tr('Ustawienia wymiarowania'),
+                'ToolTip': tr('Trafianie krawędzi (tryb ekranowy, obszar trafienia), Ø lub R dla łuków '
+                           'i wysokość pisma wymiarów – preferencje natywnego TechDraw'),
                 'Pixmap': os.path.join(KATALOG, 'ikona_czulosc.svg')}
 
     def IsActive(self):
@@ -483,18 +501,18 @@ class UstawieniaWskaznika:
         wy = App.ParamGet(PREF + 'Dimensions')
         wd = App.ParamGet(PREF + 'View')
         o = Q.QDialog(Gui.getMainWindow())
-        o.setWindowTitle('Ustawienia wymiarowania')
+        o.setWindowTitle(tr('Ustawienia wymiarowania'))
         f = Q.QFormLayout(o)
-        ekran = Q.QCheckBox('Tryb ekranowy TechDraw (stała grubość linii na ekranie)')
+        ekran = Q.QCheckBox(tr('Tryb ekranowy TechDraw (stała grubość linii na ekranie)'))
         ekran.setChecked(wd.GetBool('ScreenMode', True)); f.addRow(ekran)
         fuzz = Q.QDoubleSpinBox(); fuzz.setRange(1, 30); fuzz.setDecimals(1)
-        fuzz.setValue(og.GetFloat('EdgeFuzz', 10.0)); f.addRow('Obszar trafienia krawędzi (×0,1 mm)', fuzz)
+        fuzz.setValue(og.GetFloat('EdgeFuzz', 10.0)); f.addRow(tr('Obszar trafienia krawędzi (×0,1 mm)'), fuzz)
         tryb = Q.QComboBox()
-        tryb.addItems(['Automatyczny (łuk R, okrąg Ø)', 'Średnica Ø także dla łuków', 'Promień R'])
+        tryb.addItems([tr('Automatyczny (łuk R, okrąg Ø)'), tr('Średnica Ø także dla łuków'), tr('Promień R')])
         r = dm.GetBool('DimensioningRadius', True); d = dm.GetBool('DimensioningDiameter', True)
-        tryb.setCurrentIndex(0 if r == d else (1 if d else 2)); f.addRow('Okręgi i łuki', tryb)
-        pismo = Q.QDoubleSpinBox(); pismo.setRange(1.8, 10); pismo.setDecimals(1); pismo.setSuffix(' mm')
-        pismo.setValue(wy.GetFloat('FontSize', 5.0)); f.addRow('Wysokość pisma nowych wymiarów', pismo)
+        tryb.setCurrentIndex(0 if r == d else (1 if d else 2)); f.addRow(tr('Okręgi i łuki'), tryb)
+        pismo = Q.QDoubleSpinBox(); pismo.setRange(1.8, 10); pismo.setDecimals(1); pismo.setSuffix(tr(' mm'))
+        pismo.setValue(wy.GetFloat('FontSize', 5.0)); f.addRow(tr('Wysokość pisma nowych wymiarów'), pismo)
         info = Q.QLabel('W trybie ekranowym (domyślnym w FreeCAD 26.3) krawędź łapie się tylko w obrębie jej '
                         'szerokości na ekranie (ok. 2 px), a „obszar trafienia” nie działa – wyłącz tryb ekranowy, '
                         'aby łatwiej wskazywać krawędzie. Zmiany obowiązują po ponownym otwarciu arkusza.\n'
@@ -502,7 +520,7 @@ class UstawieniaWskaznika:
                         'Pismo istniejących wymiarów zmienia się we właściwości „Fontsize”. '
                         'Do okręgów i półokręgów służy też „Ø/R wskazaniem”, niezależne od tych ustawień.')
         info.setWordWrap(True); f.addRow(info)
-        zalecane = Q.QPushButton('Zalecane: bez trybu ekranowego, obszar 15, średnica, pismo 3,5 mm')
+        zalecane = Q.QPushButton(tr('Zalecane: bez trybu ekranowego, obszar 15, średnica, pismo 3,5 mm'))
         zalecane.clicked.connect(lambda: (ekran.setChecked(False), fuzz.setValue(15), tryb.setCurrentIndex(1),
                                           pismo.setValue(3.5)))
         f.addRow(zalecane)
@@ -514,4 +532,4 @@ class UstawieniaWskaznika:
             dm.SetBool('DimensioningRadius', tryb.currentIndex() != 1)
             dm.SetBool('DimensioningDiameter', tryb.currentIndex() != 2)
             wy.SetFloat('FontSize', pismo.value())
-            App.Console.PrintMessage('Zmieniono preferencje wymiarowania TechDraw.\n')
+            App.Console.PrintMessage(tr('Zmieniono preferencje wymiarowania TechDraw.\n'))

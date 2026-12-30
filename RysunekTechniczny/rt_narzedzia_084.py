@@ -1,4 +1,5 @@
 """Jawnie uruchamiane narzędzia diagnostyczne. Nie zmieniają układu automatu."""
+from rt_jezyk import tr
 from rt_zgodnosc import arkusz_widoku
 import json
 
@@ -6,15 +7,15 @@ import json
 def _dialog(tytul,dane):
     import FreeCADGui as Gui
     from rt_warsztat import Q
-    dlg=Q.QDialog(Gui.getMainWindow()); dlg.setWindowTitle(tytul); dlg.resize(740,520)
-    lay=Q.QVBoxLayout(dlg); tekst=Q.QPlainTextEdit(json.dumps(dane,ensure_ascii=False,indent=2)); tekst.setReadOnly(True); lay.addWidget(tekst)
-    b=Q.QPushButton('Zapisz JSON'); lay.addWidget(b)
+    dlg=Q.QDialog(Gui.getMainWindow()); dlg.setWindowTitle(tr(tytul)); dlg.resize(740,520)
+    lay=Q.QVBoxLayout(dlg); tekst=Q.QPlainTextEdit(tr(json.dumps(dane,ensure_ascii=False,indent=2))); tekst.setReadOnly(True); lay.addWidget(tekst)
+    b=Q.QPushButton(tr('Zapisz JSON')); lay.addWidget(b)
     def zapis():
         from rt_rejestr_dowodow import zapisz
-        sciezka,_=Q.QFileDialog.getSaveFileName(dlg,'Zapisz diagnostykę','TechDraw-diagnostyka.json','JSON (*.json)')
+        sciezka,_=Q.QFileDialog.getSaveFileName(dlg,tr('Zapisz diagnostykę'),'TechDraw-diagnostyka.json','JSON (*.json)')
         if sciezka:
             try: zapisz(sciezka,dane)
-            except Exception as e: Q.QMessageBox.warning(dlg,'Zapis',str(e))
+            except Exception as e: Q.QMessageBox.warning(dlg,tr('Zapis'),tr(str(e)))
     b.clicked.connect(zapis); zamknij=Q.QDialogButtonBox(Q.QDialogButtonBox.Close); zamknij.rejected.connect(dlg.reject); lay.addWidget(zamknij); dlg.exec_()
 
 
@@ -93,7 +94,7 @@ class Narzedzie:
            'cechy':('Rozpoznanie dodatkowych cech','Diagnostyka sześciokątów BREP, obrysów siatki oraz metadanych reliefu.'),
            'zapis':('Sprawdź zapis FCStd na kopii','Otwiera tymczasową kopię ostatnio zapisanego dokumentu i porównuje migawki.'),
            'proxy':('Uproszczona ilustracja SVG','Wyłącznie prezentacja: bryła bazowa reliefu lub jawnie wskazane ściany do pominięcia.')}
-        a,b=t[self.tryb]; return dict(MenuText=a,ToolTip=b)
+        a,b=t[self.tryb]; return dict(MenuText=tr(a),ToolTip=tr(b))
     def IsActive(self):
         import FreeCAD as App
         return App.ActiveDocument is not None
@@ -110,7 +111,7 @@ class Narzedzie:
                 from rt_warsztat import Q
                 from rt_proxy_rysunkowe import z_wyboru
                 from pathlib import Path
-                if Q.QMessageBox.question(Gui.getMainWindow(),t,'Ilustracja celowo pomija wybrane cechy. Nie używaj jej do produkcji. Operacje OCCT mogą chwilowo blokować interfejs. Kontynuować?',Q.QMessageBox.Yes|Q.QMessageBox.No,Q.QMessageBox.No)!=Q.QMessageBox.Yes: return
+                if Q.QMessageBox.question(Gui.getMainWindow(),tr(t),tr('Ilustracja celowo pomija wybrane cechy. Nie używaj jej do produkcji. Operacje OCCT mogą chwilowo blokować interfejs. Kontynuować?'),Q.QMessageBox.Yes|Q.QMessageBox.No,Q.QMessageBox.No)!=Q.QMessageBox.Yes: return
                 svg,d=z_wyboru(Gui.Selection.getSelectionEx())
                 sciezka,_=Q.QFileDialog.getSaveFileName(Gui.getMainWindow(),t,'Uproszczona-ilustracja.svg','SVG (*.svg)')
                 if not sciezka: return
@@ -119,7 +120,7 @@ class Narzedzie:
                 from rt_warsztat import Q
                 from rt_audyt_zapisu import sprawdz_kopie
                 p=_arkusze(zaz)
-                if Q.QMessageBox.question(Gui.getMainWindow(),t,'Czy otworzyć kopię zapisanego, zaufanego dokumentu? Oryginał nie będzie zapisywany. Sprawdzenie może potrwać.',Q.QMessageBox.Yes|Q.QMessageBox.No,Q.QMessageBox.No)!=Q.QMessageBox.Yes: return
+                if Q.QMessageBox.question(Gui.getMainWindow(),tr(t),tr('Czy otworzyć kopię zapisanego, zaufanego dokumentu? Oryginał nie będzie zapisywany. Sprawdzenie może potrwać.'),Q.QMessageBox.Yes|Q.QMessageBox.No,Q.QMessageBox.No)!=Q.QMessageBox.Yes: return
                 d=sprawdz_kopie(p[0].Document,[o.Name for o in p])
             _dialog(t,d)
         except Exception as e: komunikat(t,e)

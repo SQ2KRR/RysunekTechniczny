@@ -1,9 +1,13 @@
 """Lokalizacja prezentacji, niezależna od danych i identyfikatorów CAD."""
 import json
+import re
 from functools import lru_cache
 from pathlib import Path
 
 JEZYKI = {'pl': 'Polski', 'en': 'English'}
+LACZNIKI = ('\n', '; ', '. ', ' — ', ': ', ' / ', ', ', ' • ')
+# Stan pozycji raportu przed opisem, np. „DO UZUPEŁNIENIA: …” albo „ISTNIEJE — Przekroj: …”.
+STAN = re.compile(r'([A-ZĄĆĘŁŃÓŚŹŻ]{2,}(?: [A-ZĄĆĘŁŃÓŚŹŻ]+)*)(?: — ([^:]+))?: (.+)', re.S)
 KLUCZ = 'JezykInterfejsuV1'
 PREF = 'User parameter:BaseApp/Preferences/Mod/RysunekTechniczny'
 
@@ -38,16 +42,83 @@ def katalog(kod):
     try:
         with Path(__file__).with_name('jezyki').joinpath(kod + '.json').open(encoding='utf-8') as plik:
             dane = json.load(plik)
-        return dane if isinstance(dane, dict) else {}
+        # Odstępy na brzegach należą do składanego zdania, nie do treści komunikatu.
+        return {k.strip(): v.strip() for k, v in dane.items()} if isinstance(dane, dict) else {}
     except (OSError, ValueError):
         return {}  # Brak katalogu nie blokuje dodatku; pozostaje język źródłowy.
 
+@lru_cache(maxsize=2)
+def _szablony(kod):
+    """[(najdłuższy stały fragment, wyrażenie, tłumaczenie)] dla wpisów z {}; najdokładniejsze pierwsze."""
+    wynik = []
+    for wzor, cel in katalog(kod).items():
+        czesci = wzor.split('{}')
+        if len(czesci) < 2 or len(re.findall(r'[^\W\d_]', wzor)) < 4:
+            continue  # bez {} albo same znaki przestankowe — pasowałoby do wszystkiego
+        wyrazenie = re.compile('(.*?)'.join(map(re.escape, czesci)), re.S)
+        wynik.append((max(czesci, key=len), wyrazenie, cel, sum(map(len, czesci))))
+    wynik.sort(key=lambda w: -w[3])
+    return [w[:3] for w in wynik]
+
+
+def _polyka_liste(trafienie):
+    """Czy wartość po znaku przylegającym, np. Ø{}, objęła dalsze pozycje listy „a; b”."""
+    return any('; ' in (w or '') and trafienie.string[p - 1:p].strip()
+               for w, p in zip(trafienie.groups(), (trafienie.start(i + 1) for i in range(trafienie.re.groups))))
+
+
+def _z_szablonu(tekst, kod):
+    wiele = '\n' in tekst
+    for staly, wyrazenie, cel in _szablony(kod):
+        if wiele and '\n' not in cel:
+            continue  # szablon jednego wiersza nie może połknąć całego raportu
+        trafienie = wyrazenie.fullmatch(tekst) if staly in tekst else None
+        if trafienie and not _polyka_liste(trafienie):
+            return cel.format(*(_przetlumacz(w or '', kod) for w in trafienie.groups()))
+    return None
+
+
+@lru_cache(maxsize=4096)
+def _przetlumacz(tekst, kod):
+    """Cały tekst, szablon z {}, a na końcu części złożone przez program z osobnych komunikatów."""
+    wpisy = katalog(kod)
+    if not tekst or tekst in wpisy:
+        return wpisy.get(tekst, tekst)
+    rdzen = tekst.strip()
+    if rdzen != tekst:
+        return tekst.replace(rdzen, _przetlumacz(rdzen, kod), 1) if rdzen else tekst
+    stan = STAN.fullmatch(tekst)
+    if stan and stan[1] in wpisy:
+        reszta = _przetlumacz(stan[3], kod)
+        if reszta != stan[3] or _z_szablonu(tekst, kod) is None:
+            return wpisy[stan[1]] + (' — ' + _przetlumacz(stan[2], kod) if stan[2] else '') + ': ' + reszta
+    gotowe = _z_szablonu(tekst, kod)
+    if gotowe is not None:
+        return gotowe
+    if tekst.endswith(':'):
+        return _przetlumacz(tekst[:-1], kod) + ':'
+    for lacznik in LACZNIKI:
+        if lacznik in tekst:
+            return lacznik.join(_przetlumacz(c, kod) for c in tekst.split(lacznik))
+    return tekst
+
+
 def tr(tekst, kod=None):
-    """Tłumacz wyłącznie jawnie przekazaną etykietę; nie zmieniaj danych użytkownika."""
-    if not isinstance(tekst, str):
-        return tekst
+    """Tłumacz wyłącznie komunikaty dodatku; nie przekazuj tu danych użytkownika.
+
+    Komunikaty powstają po polsku także głęboko w kodzie geometrii, razem z wartościami.
+    Dlatego katalog przyjmuje szablony z {}, a tłumaczymy dopiero przy wyświetlaniu.
+    """
     kod = kod or jezyk_sesji()
-    return katalog(kod).get(tekst, tekst)
+    if not isinstance(tekst, str) or not katalog(kod):
+        return tekst
+    return _przetlumacz(tekst, kod)
+
+
+def przecinek():
+    """Znak dziesiętny zgodny z językiem, taki sam jak w wymiarach TechDraw."""
+    return ',' if jezyk_sesji() == 'pl' else '.'
+
 
 def ustaw(pref, kod, zapisz):
     if kod not in ('auto', *JEZYKI):

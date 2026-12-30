@@ -1,6 +1,7 @@
 """Skalowanie istniejącej grupy i przekrojów. Szczegóły zachowują własną skalę.
 Transakcja obejmuje układ i podziałkę, bez odtwarzania obiektów i wymiarów.
 """
+from rt_jezyk import tr
 import math
 import time
 
@@ -89,7 +90,7 @@ def zastosuj(page,skala,odstep=22.):
     from rt_izometria import pomocnicza
     if any(float(d.getScale())<=skala for d in det if not pomocnicza(d)): raise ValueError('Skala główna musi pozostać mniejsza od niezależnych skal szczegółów.')
     stare_pola=dict(page.Template.EditableTexts)
-    doc=page.Document; doc.openTransaction('Skaluj złożony arkusz')
+    doc=page.Document; doc.openTransaction(tr('Skaluj złożony arkusz'))
     try:
         page.Scale=skala; ustaw_enum(g,'ScaleType','Custom'); g.Scale=skala
         g.AutoDistribute=True; g.spacingX=odstep; g.spacingY=odstep

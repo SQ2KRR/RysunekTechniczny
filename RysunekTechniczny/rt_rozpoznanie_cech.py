@@ -6,6 +6,7 @@ kierunku patrzenia. Gwint i moletowanie pochodzą z jawnych danych modelu
 Średnica otworu pod gwint bez takich danych trafia do raportu jako podpowiedź,
 nigdy na rysunek.
 """
+from rt_jezyk import przecinek, tr
 from dataclasses import dataclass, field
 from math import atan2, degrees, isfinite, pi, sqrt
 
@@ -26,7 +27,7 @@ NAZWY_MOLETU = {'RAA': 'prosty', 'RBL': 'skośny lewy', 'RBR': 'skośny prawy', 
 def liczba(v, miejsca=2):
     """Zapis polski bez zbędnych zer: 2.50 → 2,5; 20.0 → 20."""
     t = f'{v:.{miejsca}f}'.rstrip('0').rstrip('.') if miejsca else f'{v:.0f}'
-    return t.replace('.', ',') if t not in ('-0', '') else '0'
+    return t.replace('.', przecinek()) if t not in ('-0', '') else '0'
 
 
 @dataclass(frozen=True)
@@ -286,13 +287,13 @@ class Rozpoznanie:
         rodz = 'otwór przelotowy' if ce.dane.get('przelotowy') else 'otwór nieprzelotowy'
         if ce.dane.get('piasta'):
             return (f'wybranie pierścieniowe Ø{liczba(ce.srednica)}/Ø{liczba(ce.dane["piasta"])}'
-                    + ('' if ce.dane.get('przelotowy') else f', gł. {liczba(dl)}'))
+                    + ('' if ce.dane.get('przelotowy') else tr(', gł. ') + liczba(dl)))
         if ce.dane.get('osiowy'):
             duzy = ce.dane.get('d_glowna') and ce.srednica >= .3 * ce.dane['d_glowna']
             rodz = 'wytoczenie' if duzy else 'otwór osiowy nieprzelotowy'
             if ce.dane.get('przelotowy'):
                 rodz = 'otwór osiowy przelotowy'
-        return f'{rodz} Ø{liczba(ce.srednica)}' + ('' if ce.dane.get('przelotowy') else f', gł. {liczba(dl)}')
+        return f'{rodz} Ø{liczba(ce.srednica)}' + ('' if ce.dane.get('przelotowy') else tr(', gł. ') + liczba(dl))
 
     # -- czopy zewnętrzne części obrotowej
     def _czopy(self, glowna):
@@ -508,7 +509,7 @@ def napis_gwintu(g, glebokosc=None, *, klasa=True):
     if klasa and g.klasa:
         t += ' – ' + g.klasa
     if glebokosc:
-        t += ', gł. ' + liczba(glebokosc)
+        t += tr(', gł. ') + liczba(glebokosc)
     return t
 
 
@@ -530,7 +531,7 @@ def napis_moletu(dane, srednica=None, *, krotki=False):
     if kod and p:
         din = any(abs(p - q) <= 1e-6 for q in PODZIALKI_DIN82)
         # Zapis podziałki jak w DIN 82: zawsze z miejscem dziesiętnym (RGE 1,0).
-        pz = f'{p:.1f}'.replace('.', ',') if abs(p * 10 - round(p * 10)) <= 1e-9 else liczba(p)
+        pz = f'{p:.1f}'.replace('.', przecinek()) if abs(p * 10 - round(p * 10)) <= 1e-9 else liczba(p)
         if krotki:
             return f'{kod} {pz}' + (' DIN 82' if din else '')
         t = f'Moletowanie {kod} {pz}' + (' DIN 82' if din else f' (p = {liczba(p)} mm, poza szeregiem DIN 82)')

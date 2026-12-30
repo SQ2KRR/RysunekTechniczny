@@ -65,7 +65,7 @@ class Panel(Q.QDockWidget):
         self._podglad_obraz=None; self._obserwator=None
         self._zmiany_danych=set(); self._wczytywanie_danych=False; self._litery_plansz={}
         self._pochodzenie_nazwy=None
-        self._diag=[]; self._etap=''; self._cel_modelu=None; self._ustawienia_ostatnie=None
+        self._diag=[]; self._raport_krotki=''; self._etap=''; self._cel_modelu=None; self._ustawienia_ostatnie=None
         self.zbuduj()
         try: wczytany=Wyglad.odczytaj(self.pref.GetString('WygladJSON','')); wczytany=wczytany if wczytany.styl==self.styl else domyslny(self.styl)
         except (ValueError,TypeError): wczytany=domyslny(self.styl)
@@ -307,7 +307,7 @@ class Panel(Q.QDockWidget):
             svg=f'<svg xmlns="http://www.w3.org/2000/svg" width="{szer*4:.0f}" height="48" viewBox="0 0 {szer:.2f} 12">{w.svg}</svg>'
             self.obraz_svg(svg,self.probka,300,40)
         except Exception as e:
-            self.probka.setText(tr('Próbka niedostępna: ')+str(e)[:80])
+            self.probka.setText(tr(tr('Próbka niedostępna: ')+str(e)[:80]))
 
     def krok_rzuty(self):
         k=S.Krok('','Rzuty i przekroje',self.pref.GetBool('RozwinRzutyV10',False)); self.uklad.addWidget(k); self.krok3=k
@@ -401,7 +401,7 @@ class Panel(Q.QDockWidget):
         f.addRow(tr('Tabliczka'),self.tabliczka)
         self.jezyk_tabliczki=Q.QComboBox()
         for kod,nazwa in (('pl','Polski'),('en','English')): self.jezyk_tabliczki.addItem(nazwa,kod)
-        self.jezyk_tabliczki.setCurrentIndex(max(0,self.jezyk_tabliczki.findData(self.pref.GetString('JezykTabliczkiV1','pl'))))
+        self.jezyk_tabliczki.setCurrentIndex(max(0,self.jezyk_tabliczki.findData(self.pref.GetString('JezykTabliczkiV1',jezyk_sesji()))))
         self.jezyk_tabliczki.setToolTip(tr('Język nagłówków nowej tabliczki ISO lub warsztatowej. Nie tłumaczy danych użytkownika. Osobny arkusz PN-EN pozostaje polski.'))
         f.addRow(tr('Język tabliczki'),self.jezyk_tabliczki)
         self.jezyk_tabliczki.currentIndexChanged.connect(self.zmien_jezyk_tabliczki)
@@ -499,7 +499,7 @@ class Panel(Q.QDockWidget):
                           ('data_leonarda','Data Leonarda','Zastępuje datę w notatkach.'),
                           *((f'fig{i}',tr('Podpis figury {i}').format(i=i),'Własny podpis danej figury po usunięciu powtórzeń.') for i in range(1,13))):
             ed=Q.QLineEdit(self.pref.GetString('PlanszaTekst_'+kk,'')); ed.setClearButtonEnabled(True)
-            ed.setToolTip(tr(opis)+' '+tr('Puste pole — wartość domyślna (szara). Wpisz „-”, aby ukryć.'))
+            ed.setToolTip(tr(tr(opis)+' '+tr('Puste pole — wartość domyślna (szara). Wpisz „-”, aby ukryć.')))
             ed.textEdited.connect(lambda v,kk=kk:self.pref.SetString('PlanszaTekst_'+kk,v))
             ed.editingFinished.connect(self.zaplanuj_podglad)
             self.pola_planszy[kk]=ed; f2.addRow(tr(n),ed)
@@ -561,8 +561,8 @@ class Panel(Q.QDockWidget):
         f=Q.QFormLayout(); u.addLayout(f)
         # Format Auto wybiera wyłącznie rozmiar, nie orientację papieru.
         self.pref.SetBool('AutoPapierV7',False)
-        self.rezerwa=Q.QSpinBox(); self.rezerwa.setRange(14,40); self.rezerwa.setValue(self.pref.GetInt('RezerwaWymiarow',22)); self.rezerwa.setSuffix(' mm'); self.rezerwa.setToolTip(tr('Wolne pole wokół rzutów na wymiary. Uwzględniane przy doborze podziałki i formatu: większa rezerwa — więcej wymiarów mieści się bez kolizji.')); f.addRow(tr('Rezerwa'),self.rezerwa)
-        self.odstep=Q.QSpinBox(); self.odstep.setRange(22,70); self.odstep.setValue(self.pref.GetInt('Odstep',22)); self.odstep.setSuffix(' mm'); self.odstep.setToolTip(tr('Najmniejszy odstęp między rzutami.')); f.addRow(tr('Odstęp'),self.odstep)
+        self.rezerwa=Q.QSpinBox(); self.rezerwa.setRange(14,40); self.rezerwa.setValue(self.pref.GetInt('RezerwaWymiarow',22)); self.rezerwa.setSuffix(tr(' mm')); self.rezerwa.setToolTip(tr('Wolne pole wokół rzutów na wymiary. Uwzględniane przy doborze podziałki i formatu: większa rezerwa — więcej wymiarów mieści się bez kolizji.')); f.addRow(tr('Rezerwa'),self.rezerwa)
+        self.odstep=Q.QSpinBox(); self.odstep.setRange(22,70); self.odstep.setValue(self.pref.GetInt('Odstep',22)); self.odstep.setSuffix(tr(' mm')); self.odstep.setToolTip(tr('Najmniejszy odstęp między rzutami.')); f.addRow(tr('Odstęp'),self.odstep)
         self.na_zywo=S.przelacznik('Skaluj zaznaczony arkusz na żywo',False,'Po krótkiej przerwie w przesuwaniu suwaka podziałki. Każda udana zmiana jest odwracalna (Cofnij).'); f.addRow(self.na_zywo)
         self.na_zywo.toggled.connect(self.polacz_skale)
         self.timer_skali=QtCore.QTimer(self); self.timer_skali.setSingleShot(True); self.timer_skali.setInterval(450); self.timer_skali.timeout.connect(self.skala_na_zywo)
@@ -779,13 +779,13 @@ class Panel(Q.QDockWidget):
                 nazwa=self.wskazany_arkusz(zaz,App.ActiveDocument)
                 if nazwa: strony=[App.ActiveDocument.getObject(nazwa)]
             if strony:
-                self.opis_modelu.setText(tr('Arkusz: ')+strony[0].Label+tr(' — użyj głównego przycisku, aby wygenerować planszę.' if self.styl in STYLE_PLANSZ else ' — opracuj w wybranym stylu albo edytuj istniejącą tabliczkę.'))
+                self.opis_modelu.setText(tr(tr('Arkusz: ')+strony[0].Label+tr(' — użyj głównego przycisku, aby wygenerować planszę.' if self.styl in STYLE_PLANSZ else ' — opracuj w wybranym stylu albo edytuj istniejącą tabliczkę.')))
                 self.krok1.streszczenie.setText(strony[0].Label)
             else:
                 if self.styl in STYLE_PLANSZ and not zaz:
                     page=self.ostatni_w_biezacym_dokumencie()
                     if page is not None:
-                        self.opis_modelu.setText(tr('Ostatni model planszy: ')+page.Label+tr('. Zmiana tekstów nie wymaga zaznaczania bryły.'))
+                        self.opis_modelu.setText(tr(tr('Ostatni model planszy: ')+page.Label+tr('. Zmiana tekstów nie wymaga zaznaczania bryły.')))
                         self.krok1.streszczenie.setText(page.Label); return
                 obs=(self.modele_planszy() if zaz else []) if self.styl in STYLE_PLANSZ else (self.zrodla_wykonawcze() if App.ActiveDocument is not None else [])
                 if obs:
@@ -804,7 +804,7 @@ class Panel(Q.QDockWidget):
                     self.krok1.streszczenie.setText(tr('brak zaznaczenia'))
             self.zaplanuj_podglad()
         except Exception as e:
-            self.opis_modelu.setText(tr('Zaznaczenie: ')+str(e))
+            self.opis_modelu.setText(tr(tr('Zaznaczenie: ')+str(e)))
 
     POLA_MODELU=('tytul','notatki','legenda','data_leonarda',*(f'fig{i}' for i in range(1,13)))
 
@@ -876,7 +876,7 @@ class Panel(Q.QDockWidget):
         uklad=self.opisy_planszy.layout()
         for kk,ed in self.pola_planszy.items():
             leonardo=('wynalazca','slogan','notatki','legenda','data_leonarda')
-            ed.setPlaceholderText(dom[kk] or ('Automatycznie z modelu' if kk in leonardo[2:] else '—'))
+            ed.setPlaceholderText(tr(dom[kk] or ('Automatycznie z modelu' if kk in leonardo[2:] else '—')))
             plakat=('wynalazca','tytul','slogan','notatki')
             widoczne=(kk in leonardo if self.styl=='leonardo' else kk in plakat if self.styl=='plakat' else kk not in ('notatki','legenda','data_leonarda'))
             ed.setVisible(widoczne)
@@ -930,13 +930,13 @@ class Panel(Q.QDockWidget):
                     from dataclasses import replace
                     wynik=podglad_epoki(obs,n,x,self.styl,ust,dane,replace(self.opcje_planszy(),podglad=True),self.postep)
                     self._podglad_obraz=S.svg_na_obraz(wynik.svg,1400)
-                    self.info.setText(f'Plansza: {wynik.figury} figur, odnośniki: '+(', '.join(f'{a} — {b}' for a,b in wynik.legenda) or 'brak')+'.')
+                    self.info.setText(tr(f'Plansza: {wynik.figury} figur, odnośniki: '+(', '.join(f'{a} — {b}' for a,b in wynik.legenda) or 'brak')+'.'))
                 else:
                     from rt_plansza_cad import podglad_arkusza
                     p=self.parametry(); self.obwiednia,_=self.R.rozmiary(obs,App.Vector(*n),App.Vector(*x)); plan=planuj(self.obwiednia,p)
                     svg=podglad_arkusza(obs,n,x,p,plan,self.wyglad_wykonawczy(),dict(ukryte=self.ukryte.isChecked(),ciecie=self.ciecie.value()))
                     self._podglad_obraz=S.svg_na_obraz(svg,1400)
-                    self.info.setText(plan['format']+(' pionowo' if p['pion'] else ' poziomo')+', podziałka '+opis_skali(plan['skala'])+'. Rzeczywiste rzuty, bez wymiarów — wymiary powstaną przy opracowaniu.')
+                    self.info.setText(tr(plan['format']+(' pionowo' if p['pion'] else ' poziomo')+', podziałka '+opis_skali(plan['skala'])+'. Rzeczywiste rzuty, bez wymiarów — wymiary powstaną przy opracowaniu.'))
             finally:
                 QtGui.QGuiApplication.restoreOverrideCursor()
             self.podglad.ustaw_obraz(self._podglad_obraz)
@@ -1063,15 +1063,15 @@ class Panel(Q.QDockWidget):
             if k<4.5 and w.styl not in STYLE_PLANSZ:
                 self.status.ustaw(f'Uwaga: niski kontrast atramentu i papieru ({k:.1f}:1).','ostrzezenie')
         except Exception as e:
-            self.opis_stylu.setText('Błąd stylu: '+str(e))
+            self.opis_stylu.setText(tr('Błąd stylu: '+str(e)))
         try:
             p=self.parametry(); plan=planuj(self.obwiednia,p)
             page=self.ostatni_w_biezacym_dokumencie()
             if page is not None and self.styl not in STYLE_PLANSZ:
                 from rt_szablony import rozpoznaj_szablon
                 fmt,_,ori,_=rozpoznaj_szablon(page.Template.Template)
-                self.krok4.streszczenie.setText('Arkusz: '+fmt+', '+opis_skali(float(page.Scale)))
-            else: self.krok4.streszczenie.setText('Plan: '+plan['format']+', '+opis_skali(plan['skala']))
+                self.krok4.streszczenie.setText(tr('Arkusz: '+fmt+', '+opis_skali(float(page.Scale))))
+            else: self.krok4.streszczenie.setText(tr('Plan: '+plan['format']+', '+opis_skali(plan['skala'])))
         except Exception as e:
             self.krok4.streszczenie.setText(tr('—'))
         przekroj=self.przekroj.currentText()
@@ -1089,7 +1089,7 @@ class Panel(Q.QDockWidget):
                 Gui.Selection.addObserver(obserwator)
                 self._obserwator = obserwator
             except Exception as blad:
-                App.Console.PrintWarning('Panel bez obserwatora zaznaczenia. '+str(blad)+'\n')
+                App.Console.PrintWarning(tr('Panel bez obserwatora zaznaczenia. '+str(blad)+'\n'))
         self.zaznaczenie_zmienione()
 
     def closeEvent(self,zdarzenie):
@@ -1116,7 +1116,7 @@ class Panel(Q.QDockWidget):
 
     def suwak_mm(self,f,nazwa,minimum,maksimum,dzielnik,cyfry):
         suwak=S.Suwak(QtCore.Qt.Horizontal); suwak.setRange(minimum,maksimum)
-        pole=Q.QDoubleSpinBox(); pole.setDecimals(cyfry); pole.setRange(minimum/dzielnik,maksimum/dzielnik); pole.setSingleStep(1/dzielnik); pole.setSuffix(' mm')
+        pole=Q.QDoubleSpinBox(); pole.setDecimals(cyfry); pole.setRange(minimum/dzielnik,maksimum/dzielnik); pole.setSingleStep(1/dzielnik); pole.setSuffix(tr(' mm'))
         suwak.valueChanged.connect(lambda v:pole.setValue(v/dzielnik)); pole.valueChanged.connect(lambda v:suwak.setValue(round(v*dzielnik)))
         w=Q.QWidget(); u=Q.QHBoxLayout(w); u.setContentsMargins(0,0,0,0); u.addWidget(suwak,1); u.addWidget(pole); f.addRow(tr(nazwa),w)
         return pole
@@ -1309,9 +1309,9 @@ class Panel(Q.QDockWidget):
                 self.zaznacz_styl(self.styl)
                 self.ustaw_wyglad(Wyglad.odczytaj(page.RTWyglad) if getattr(page,'RTWyglad','') else domyslny(self.styl))
             finally: self.wczytywanie=False
-            self.cel_skali=(page.Document.Name,page.Name); self.status.setText('Skala na żywo: '+page.Label); self.odloz()
+            self.cel_skali=(page.Document.Name,page.Name); self.status.setText(tr('Skala na żywo: '+page.Label)); self.odloz()
         except Exception as e:
-            self.na_zywo.setChecked(False); self.status.setText('Skala na żywo: '+str(e))
+            self.na_zywo.setChecked(False); self.status.setText(tr('Skala na żywo: '+str(e)))
 
     def zaplanuj_skale(self,*_):
         if self.cel_skali and not self.wczytywanie and not self.zajety: self.timer_skali.start()
@@ -1388,7 +1388,7 @@ class Panel(Q.QDockWidget):
         # Procent dotyczy bieżącej mierzalnej fazy, nie fikcyjnego czasu całej operacji.
         if not self.zajety: return
         self._etap=opis
-        self.opis_postepu.setText(f'{tr("PRACUJE")} • {tr(opis)} • {monotonic()-self._poczatek:.1f} s')
+        self.opis_postepu.setText(tr(f'{tr("PRACUJE")} • {tr(opis)} • {monotonic()-self._poczatek:.1f} s'))
         # W natywnych motywach Qt tekst wewnątrz paska bywa niewidoczny.
         # Liczymy ukończone elementy bieżącej fazy, bez szacowania czasu.
         if razem:
@@ -1405,7 +1405,7 @@ class Panel(Q.QDockWidget):
         self.opis_postepu.repaint()
         okno=getattr(self,'_anulowanie_planszy',None)
         if okno is not None:
-            okno.setLabelText(tr(opis)+'  '+stan+'\n'+tr('Można przerwać między etapami obliczeń.'))
+            okno.setLabelText(tr(tr(opis)+'  '+stan+'\n'+tr('Można przerwać między etapami obliczeń.')))
             okno.setRange(0, razem)
             if razem and not okno.wasCanceled():
                 okno.setValue(n)
@@ -1424,7 +1424,7 @@ class Panel(Q.QDockWidget):
         self.obszar_ustawien.setEnabled(False); self.pasek.setEnabled(False); self.naglowek.setEnabled(False)
         poprzednia_karta=getattr(self,'_karta_epoki',None)
         self._karta_epoki=None; nakladka=None
-        self._diag=[]; self._etap='przygotowanie'; self.szczegoly_diag.hide()
+        self._diag=[]; self._raport_krotki=''; self._etap='przygotowanie'; self.szczegoly_diag.hide()
         self._anulowanie_planszy=None
         try:
             if self.styl in STYLE_PLANSZ:
@@ -1437,7 +1437,7 @@ class Panel(Q.QDockWidget):
             if operacja in ('Analiza modelu','Utworzenie arkusza','Plansza epoki','Plansza historyczna','Odbitka epoki') and (self.styl in PROFILY or self.styl in PLANSZE_HISTORYCZNE):
                 from rt_widok_historyczny import Rysowanie
                 try: nakladka=Rysowanie(self.styl,None if self.styl in ('edison','1989') else self.typografia_historyczna())
-                except Exception as e: App.Console.PrintWarning('Ekran opracowania: '+str(e)+'\n')
+                except Exception as e: App.Console.PrintWarning(tr('Ekran opracowania: '+str(e)+'\n'))
             wynik=fn()
             opis=wynik if isinstance(wynik,str) else 'Zakończono. Sprawdź rysunek.'
             if 'anulowano' in opis.lower() or 'przerwano' in opis.lower(): self._stan_operacji='przerwano'
@@ -1488,9 +1488,13 @@ class Panel(Q.QDockWidget):
     def pokaz_diagnoze(self,*_):
         if not self._diag: return
         d=Q.QDialog(self); d.setWindowTitle(tr('Szczegóły ostatniej operacji')); d.resize(780,520)
-        u=Q.QVBoxLayout(d); tekst='\n\n'.join(self._diag)
-        ed=Q.QPlainTextEdit(tekst); ed.setReadOnly(True); u.addWidget(ed)
-        b=Q.QPushButton(tr('Kopiuj całą diagnozę')); b.clicked.connect(lambda:Q.QApplication.clipboard().setText(tekst)); u.addWidget(b)
+        u=Q.QVBoxLayout(d); pelny=tr('\n\n'.join(self._diag))
+        ed=Q.QPlainTextEdit(self._raport_krotki or pelny); ed.setReadOnly(True); u.addWidget(ed)
+        if self._raport_krotki:
+            p=Q.QCheckBox(tr('Pokaż pełny raport techniczny')); p.setToolTip(tr('Opis każdej ściany w każdym rzucie. Przydaje się przy zgłaszaniu błędu.'))
+            p.toggled.connect(lambda tak:ed.setPlainText(pelny if tak else self._raport_krotki)); u.addWidget(p)
+        b=Q.QPushButton(tr('Kopiuj całą diagnozę')); b.setToolTip(tr('Kopiuje krótki i pełny raport. Wklej je do zgłoszenia na GitHubie.'))
+        b.clicked.connect(lambda:Q.QApplication.clipboard().setText('\n\n'.join(filter(None,(self._raport_krotki,pelny))))); u.addWidget(b)
         b=Q.QDialogButtonBox(Q.QDialogButtonBox.Close); b.rejected.connect(d.reject); u.addWidget(b); d.exec_()
 
     def ostatni_w_biezacym_dokumencie(self):
@@ -1770,9 +1774,9 @@ class Panel(Q.QDockWidget):
             else:
                 dialog=Q.QDialog(self); dialog.setWindowTitle(tr('Plan rysunku — analiza 3D')); dialog.resize(720,580)
                 u=Q.QVBoxLayout(dialog)
-                etykieta=Q.QLabel(opis(pl)); etykieta.setWordWrap(True); u.addWidget(etykieta)
+                etykieta=Q.QLabel(tr(opis(pl))); etykieta.setWordWrap(True); u.addWidget(etykieta)
                 rzuty=Q.QCheckBox(tr('Użyj proponowanego zestawu rzutów')); rzuty.setChecked(True); u.addWidget(rzuty)
-                ed=Q.QPlainTextEdit(analiza.raport); ed.setReadOnly(True); u.addWidget(ed)
+                ed=Q.QPlainTextEdit(tr(analiza.raport)); ed.setReadOnly(True); u.addWidget(ed)
                 u.addWidget(Q.QLabel(tr('Przekrój (wybierz proponowane cięcie lub zachowaj ustawienia panelu):')))
                 ciecie=Q.QComboBox(); ciecie.addItem(tr('Według ustawień panelu'),None)
                 for c in pl['ciecia'][:32]:
@@ -1792,11 +1796,11 @@ class Panel(Q.QDockWidget):
                     try:
                         plan,c=zastosuj_decyzje(pl,p0,decyzja_dialogu()); uz,brak=uzupelnienia(plan,c)
                         dodatkowe_ciecia.setEnabled(bool(uz)); na_glownym.setEnabled(bool(uz or brak))
-                        informacja.setText(f'Możliwe arkusze uzupełniające bez dodatkowych cięć na głównym: {len(uz)}. Zespoły niepokryte: {len(brak)}.')
+                        informacja.setText(tr(f'Możliwe arkusze uzupełniające bez dodatkowych cięć na głównym: {len(uz)}. Zespoły niepokryte: {len(brak)}.'))
                         zatwierdz.setEnabled(True)
                     except ValueError as e:
                         informacja.setText(str(e)); zatwierdz.setEnabled(False)
-                b=Q.QDialogButtonBox(Q.QDialogButtonBox.Cancel); zatwierdz=b.addButton('Utwórz według propozycji',Q.QDialogButtonBox.AcceptRole); b.accepted.connect(dialog.accept); b.rejected.connect(dialog.reject); u.addWidget(b)
+                b=Q.QDialogButtonBox(Q.QDialogButtonBox.Cancel); zatwierdz=b.addButton(tr('Utwórz według propozycji'),Q.QDialogButtonBox.AcceptRole); b.accepted.connect(dialog.accept); b.rejected.connect(dialog.reject); u.addWidget(b)
                 ciecie.currentIndexChanged.connect(aktualizuj); rzuty.toggled.connect(aktualizuj); aktualizuj()
                 if not dialog.exec_(): return 'Anulowano bez zmian.'
                 d=decyzja_dialogu()
@@ -1829,7 +1833,7 @@ class Panel(Q.QDockWidget):
                     if rt_pn.czy_pn(strona):
                         strona.Label=rt_pn.STATUS+' • '+strona.Label
                     else:
-                        strona.Label='BŁĄD SZABLONU • '+strona.Label
+                        strona.Label=tr('BŁĄD SZABLONU • '+strona.Label)
                         bledy.append('Nie zastosowano szablonu PN-EN na stronie '+strona.Name)
             else:
                 self.zapamietaj(p0)
@@ -1974,6 +1978,8 @@ class Panel(Q.QDockWidget):
                 raport_koncowy(strony,wynik,[msg,*bledy],self,odlozony=epoka or tryb=='auto')
                 if tryb=='auto' and not epoka:
                     self._diag.append('\n'.join([msg,*bledy,wynik.raport]))
+                    from rt_raport import krotki
+                    self._raport_krotki=krotki(msg,[*bledy,wynik.raport],tr)
                     if pn or wynik.pozostale is None or wynik.pozostale>0 or arkusze.bledy: self._stan_operacji='uwagi'
                 if strony and not wynik.przerwano:
                     msg+=self.podglad_po_opracowaniu(strony[0])
@@ -2032,7 +2038,7 @@ class Panel(Q.QDockWidget):
         if len(strony)==1: return strony[0]
         if not strony: raise ValueError('Najpierw opracuj rysunek.')
         nazwy=[p.Label+' ['+p.Name+']' for p in strony]
-        nazwa,ok=Q.QInputDialog.getItem(self,'Plansza epoki','Wybierz arkusz:',nazwy,0,False)
+        nazwa,ok=Q.QInputDialog.getItem(self,tr('Plansza epoki'),tr('Wybierz arkusz:'),nazwy,0,False)
         return strony[nazwy.index(nazwa)] if ok else None
 
     def podglad_po_opracowaniu(self,page):
@@ -2045,7 +2051,7 @@ class Panel(Q.QDockWidget):
             wynik=(self.plansza_historyczna(page=page) if self.styl in (*PLANSZE_HISTORYCZNE,*STYLE_PLANSZ) else self.odbitka_historyczna(page=page))
             return ' '+wynik
         except Exception as e:
-            App.Console.PrintError(raport_bledu('Podgląd epoki',e,App.Version()))
+            App.Console.PrintError(tr(raport_bledu('Podgląd epoki',e,App.Version())))
             return ' Rysunek zachowano. Błąd podglądu epoki: '+str(e)
 
     def rzuty_wykonawcze(self,*_):
@@ -2204,7 +2210,7 @@ class Panel(Q.QDockWidget):
             d=Q.QDialog(self); d.setWindowTitle(tr('Kolorowa odbitka — '+page.Label)); d.resize(950,700)
             u=Q.QVBoxLayout(d); l=Q.QLabel(); l.setAlignment(QtCore.Qt.AlignCenter)
             l.setPixmap(QtGui.QPixmap.fromImage(img.scaled(850,550,QtCore.Qt.KeepAspectRatio,QtCore.Qt.SmoothTransformation))); u.addWidget(l,1)
-            b=Q.QDialogButtonBox(Q.QDialogButtonBox.Close); zapis=b.addButton('Zapisz PNG 300 dpi…',Q.QDialogButtonBox.ActionRole); b.rejected.connect(d.reject); u.addWidget(b)
+            b=Q.QDialogButtonBox(Q.QDialogButtonBox.Close); zapis=b.addButton(tr('Zapisz PNG 300 dpi…'),Q.QDialogButtonBox.ActionRole); b.rejected.connect(d.reject); u.addWidget(b)
             def zapisz():
                 cel,_=Q.QFileDialog.getSaveFileName(d,tr('Odbitka PNG'),page.Name+'_'+profil+'.png','PNG (*.png)')
                 if not cel: return

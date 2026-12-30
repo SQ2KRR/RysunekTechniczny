@@ -69,7 +69,7 @@ def zapisz_dane(page, zmiany):
     t=page.Template; wartosci=dict(t.EditableTexts)
     nowe=aktualizuj(wartosci,zmiany)
     if nowe==wartosci: return False
-    doc=page.Document; doc.openTransaction('Edycja tabliczki rysunkowej')
+    doc=page.Document; doc.openTransaction(tr('Edycja tabliczki rysunkowej'))
     try:
         t.EditableTexts=nowe; doc.recompute()
         if dict(t.EditableTexts)!=nowe: raise RuntimeError('Nie potwierdzono zapisu tabliczki.')

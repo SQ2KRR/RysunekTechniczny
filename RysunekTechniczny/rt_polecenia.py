@@ -1,4 +1,5 @@
 """Nowy arkusz: wybór źródeł, orientacja, rzuty, przekrój, okno dialogowe i rejestracja poleceń."""
+from rt_jezyk import tr
 import os
 from datetime import date
 import FreeCAD as App
@@ -109,7 +110,7 @@ def sekcja(doc,page,baza,obs,normalna,poziom,pozycja,symbol,x,y,skala):
     s.SectionNormal=normalna; s.XDirection=poziom; s.SectionOrigin=pozycja
     if 'SectionDirection' in s.PropertiesList:
         ustaw_enum(s, 'SectionDirection', 'Aligned')
-    s.SectionSymbol=symbol; s.Label=etykieta_bez_numeru(doc,'Przekrój '+symbol+'–'+symbol)
+    s.SectionSymbol=symbol; s.Label=etykieta_bez_numeru(doc,tr('Przekrój '+symbol+'–'+symbol))
     ustaw_enum(s, 'ScaleType', 'Custom'); s.Scale=skala; s.X=x; s.Y=y
     if 'CutSurfaceDisplay' in s.PropertiesList: ustaw_enum(s, 'CutSurfaceDisplay', 'SvgHatch')
     return s
@@ -164,9 +165,9 @@ def utworz(obs,tryb,format_arkusza,lewy,gora,przekroj,ukryte,procent, styl="wars
     dane = dict(dane or {})
     if numeruj:
         dane['Numer'] = numer_do_rysunku(pref, dane.get('Numer'))
-    doc.openTransaction('Rysunek techniczny')
+    doc.openTransaction(tr('Rysunek techniczny'))
     try:
-        page=doc.addObject('TechDraw::DrawPage','ArkuszRT'); page.Label='Rysunek – '+nazwa_rysunku(obs,(dane or {}).get('Nazwa'))
+        page=doc.addObject('TechDraw::DrawPage','ArkuszRT'); page.Label=tr('Rysunek – '+nazwa_rysunku(obs,(dane or {}).get('Nazwa')))
         t=doc.addObject('TechDraw::DrawSVGTemplate','SzablonRT')
         if metoda=='A':
             from dataclasses import replace
@@ -187,12 +188,12 @@ def utworz(obs,tryb,format_arkusza,lewy,gora,przekroj,ukryte,procent, styl="wars
         # addProjection zwraca nowe opakowanie Pythona; bierzemy obiekt z dokumentu,
         # aby porównania i powiązania dotyczyły tego samego obiektu co we właściwościach.
         front=doc.getObject(g.addProjection('Front').Name); front.Direction=n; front.XDirection=x
-        front.Label='Przód'
+        front.Label=tr('Przód')
         gorny=boczny=None
         if gora:
-            gorny=doc.getObject(g.addProjection('Top').Name); gorny.Label='Góra'
+            gorny=doc.getObject(g.addProjection('Top').Name); gorny.Label=tr('Góra')
         if lewy:
-            boczny=doc.getObject(g.addProjection('Left').Name); boczny.Label='Lewy'
+            boczny=doc.getObject(g.addProjection('Left').Name); boczny.Label=tr('Lewy')
         from rt_uklad import polozenia_rzutow
         g.AutoDistribute=False; g.spacingX=plan.get('odstep_x',plan['odstep']); g.spacingY=plan.get('odstep_y',plan['odstep']); g.X=plan['x']; g.Y=plan['y']
         xy=polozenia_rzutow(plan,(w,h,d),metoda)
@@ -219,7 +220,7 @@ def utworz(obs,tryb,format_arkusza,lewy,gora,przekroj,ukryte,procent, styl="wars
             from rt_kontrola_rzutow_cad import dopasuj_przekroj
             dopasuj_przekroj(s)
         except Exception as e:
-            App.Console.PrintWarning('Rysunek Techniczny: nie potwierdzono położenia przekroju: '+str(e)+'\n')
+            App.Console.PrintWarning(tr('Rysunek Techniczny: nie potwierdzono położenia przekroju: '+str(e)+'\n'))
             if zglos_uwage is not None: zglos_uwage('Położenie przekroju',e)
     if auto_wymiary:
         from rt_proces_cad import ponow_puste_rzuty
@@ -233,9 +234,9 @@ def utworz(obs,tryb,format_arkusza,lewy,gora,przekroj,ukryte,procent, styl="wars
             gabaryty(doc, front, *rzut_glebokosci(boczny, gorny, s if przekroj else None, przekroj),
                       rzuty_zapasowe=tuple(g.Views))
         except Exception as e:
-            App.Console.PrintWarning(raport_bledu('Gabaryty po utworzeniu arkusza', e, App.Version()))
+            App.Console.PrintWarning(tr(raport_bledu('Gabaryty po utworzeniu arkusza', e, App.Version())))
             if zglos_uwage is not None: zglos_uwage('Gabaryty arkusza pomocniczego',e)
-            else: Q.QMessageBox.warning(Gui.getMainWindow(),'Rysunek utworzony','Rysunek zachowano. Nie wszystkie automatyczne gabaryty zostały dodane.\n'+str(e))
+            else: Q.QMessageBox.warning(Gui.getMainWindow(),tr('Rysunek utworzony'),tr('Rysunek zachowano. Nie wszystkie automatyczne gabaryty zostały dodane.\n'+str(e)))
     return page
 
 
@@ -244,46 +245,46 @@ class Okno(Q.QDialog):
     def __init__(self, nazwa=""):
         super().__init__(Gui.getMainWindow())
         p = App.ParamGet(USTAWIENIA)
-        self.setWindowTitle(f'Rysunek techniczny {WERSJA} — nowy arkusz'); self.setMinimumWidth(440)
+        self.setWindowTitle(tr(f'Rysunek techniczny {WERSJA} — nowy arkusz')); self.setMinimumWidth(440)
         f=Q.QFormLayout(self)
         self.orient=Q.QComboBox()
-        self.orient.addItem(f'Aktualny widok ({opis_kamery()})', 'Aktualny widok')
-        self.orient.addItem('Zaznaczona płaszczyzna', 'Zaznaczona płaszczyzna')
+        self.orient.addItem(tr(f'Aktualny widok ({opis_kamery()})'), 'Aktualny widok')
+        self.orient.addItem(tr('Zaznaczona płaszczyzna'), 'Zaznaczona płaszczyzna')
         for k in KIERUNKI:
-            self.orient.addItem(k, k)
-        self.orient.setCurrentIndex(p.GetInt('Orientacja', 0)); f.addRow('Widok główny',self.orient)
+            self.orient.addItem(tr(k), k)
+        self.orient.setCurrentIndex(p.GetInt('Orientacja', 0)); f.addRow(tr('Widok główny'),self.orient)
         self.format=Q.QComboBox(); self.format.addItems(['Auto','A4','A3'])
-        self.format.setCurrentText(p.GetString('Format', 'Auto')); f.addRow('Format arkusza',self.format)
-        self.skala=Q.QComboBox(); self.skala.addItems(['Auto', 'Auto – wypełnij arkusz'] + [opis_skali(s) for s in SKALE]); self.skala.setEditable(True)
-        self.skala.setCurrentText(p.GetString('Skala', 'Auto')); f.addRow('Skala',self.skala)
-        self.rezerwa=Q.QSpinBox(); self.rezerwa.setRange(14,40); self.rezerwa.setValue(p.GetInt('RezerwaWymiarow',22)); self.rezerwa.setSuffix(' mm'); f.addRow('Rezerwa wokół rzutów',self.rezerwa)
-        self.odstep=Q.QSpinBox(); self.odstep.setRange(22,70); self.odstep.setValue(p.GetInt('Odstep',22)); self.odstep.setSuffix(' mm'); f.addRow('Minimalny odstęp rzutów',self.odstep)
-        self.pion=Q.QCheckBox('Arkusz pionowy'); self.pion.setChecked(p.GetBool('Pion', False)); f.addRow(self.pion)
+        self.format.setCurrentText(p.GetString('Format', 'Auto')); f.addRow(tr('Format arkusza'),self.format)
+        self.skala=Q.QComboBox(); self.skala.addItems(['Auto', tr('Auto – wypełnij arkusz')] + [opis_skali(s) for s in SKALE]); self.skala.setEditable(True)
+        self.skala.setCurrentText(p.GetString('Skala', 'Auto')); f.addRow(tr('Skala'),self.skala)
+        self.rezerwa=Q.QSpinBox(); self.rezerwa.setRange(14,40); self.rezerwa.setValue(p.GetInt('RezerwaWymiarow',22)); self.rezerwa.setSuffix(tr(' mm')); f.addRow(tr('Rezerwa wokół rzutów'),self.rezerwa)
+        self.odstep=Q.QSpinBox(); self.odstep.setRange(22,70); self.odstep.setValue(p.GetInt('Odstep',22)); self.odstep.setSuffix(tr(' mm')); f.addRow(tr('Minimalny odstęp rzutów'),self.odstep)
+        self.pion=Q.QCheckBox(tr('Arkusz pionowy')); self.pion.setChecked(p.GetBool('Pion', False)); f.addRow(self.pion)
         self.styl=Q.QComboBox()
         for k,n in NAZWY.items():
-            if k not in ('lwow','1955','1980'): self.styl.addItem(n,k)
+            if k not in ('lwow','1955','1980'): self.styl.addItem(tr(n),k)
         zapisany=p.GetString('Styl', 'warsztat')
         indeks=self.styl.findData('lwow1931' if zapisany=='lwow' else zapisany)
         self.styl.setCurrentIndex(indeks if indeks>=0 else self.styl.findData('iso'))
-        f.addRow('Profil arkusza',self.styl)
+        f.addRow(tr('Profil arkusza'),self.styl)
         def odswiez_podzialki(*_):
             wartosc=self.skala.currentText()
-            self.skala.clear(); self.skala.addItems(['Auto','Auto – wypełnij arkusz']+[opis_skali(q) for q in skale_stylu(self.styl.currentData())])
+            self.skala.clear(); self.skala.addItems(['Auto',tr('Auto – wypełnij arkusz')]+[opis_skali(q) for q in skale_stylu(self.styl.currentData())])
             self.skala.setCurrentText(wartosc)  # nie kasujemy jawnej skali ręcznej
         self.styl.currentIndexChanged.connect(odswiez_podzialki); odswiez_podzialki()
-        profil_info=Q.QLabel('Auto: podziałki zalecane dla wybranego profilu. Wypełnienie: dopuszcza dowolną podziałkę.'); profil_info.setWordWrap(True); f.addRow(profil_info)
-        self.lewy=Q.QCheckBox('Widok z lewej'); self.lewy.setChecked(p.GetBool('Lewy', True)); f.addRow(self.lewy)
-        self.gora=Q.QCheckBox('Widok z góry'); self.gora.setChecked(p.GetBool('Gora', True)); f.addRow(self.gora)
-        self.ukryte=Q.QCheckBox('Krawędzie niewidoczne'); self.ukryte.setChecked(p.GetBool('Ukryte', False)); f.addRow(self.ukryte)
-        self.przekroj=Q.QComboBox(); self.przekroj.addItems(['Brak','Pionowy','Poziomy'])
-        self.przekroj.setCurrentIndex(p.GetInt('Przekroj', 0)); f.addRow('Przekrój',self.przekroj)
-        self.polozenie=Q.QSpinBox(); self.polozenie.setRange(1,99); self.polozenie.setValue(50); self.polozenie.setSuffix(' %'); f.addRow('Położenie cięcia',self.polozenie)
-        self.auto_wymiary=Q.QCheckBox('Automatyczne wymiary gabarytowe'); self.auto_wymiary.setChecked(p.GetBool('AutoWymiary', True)); f.addRow(self.auto_wymiary)
+        profil_info=Q.QLabel(tr('Auto: podziałki zalecane dla wybranego profilu. Wypełnienie: dopuszcza dowolną podziałkę.')); profil_info.setWordWrap(True); f.addRow(profil_info)
+        self.lewy=Q.QCheckBox(tr('Widok z lewej')); self.lewy.setChecked(p.GetBool('Lewy', True)); f.addRow(self.lewy)
+        self.gora=Q.QCheckBox(tr('Widok z góry')); self.gora.setChecked(p.GetBool('Gora', True)); f.addRow(self.gora)
+        self.ukryte=Q.QCheckBox(tr('Krawędzie niewidoczne')); self.ukryte.setChecked(p.GetBool('Ukryte', False)); f.addRow(self.ukryte)
+        self.przekroj=Q.QComboBox(); self.przekroj.addItems([tr('Brak'),tr('Pionowy'),tr('Poziomy')])
+        self.przekroj.setCurrentIndex(p.GetInt('Przekroj', 0)); f.addRow(tr('Przekrój'),self.przekroj)
+        self.polozenie=Q.QSpinBox(); self.polozenie.setRange(1,99); self.polozenie.setValue(50); self.polozenie.setSuffix(' %'); f.addRow(tr('Położenie cięcia'),self.polozenie)
+        self.auto_wymiary=Q.QCheckBox(tr('Automatyczne wymiary gabarytowe')); self.auto_wymiary.setChecked(p.GetBool('AutoWymiary', True)); f.addRow(self.auto_wymiary)
         from rt_numeracja import nastepny
         self.dane={}
         for k,etykieta,domyslna in [('Nazwa','Nazwa części',nazwa),('Numer','Numer rysunku',nastepny(p)),('Material','Materiał / gatunek',''),('Autor','Opracował',p.GetString('Autor', '')),('Data','Data',date.today().isoformat()),('Rewizja','Rewizja',''),('Tolerancje','Tolerancje ogólne',''),('Technologia','Technologia','')]:
-            ed=Q.QLineEdit(domyslna); self.dane[k]=ed; f.addRow(etykieta,ed)
-        f.addRow(Q.QLabel('Metoda europejska (pierwszego kąta) • mm'))
+            ed=Q.QLineEdit(domyslna); self.dane[k]=ed; f.addRow(tr(etykieta),ed)
+        f.addRow(Q.QLabel(tr('Metoda europejska (pierwszego kąta) • mm')))
         b=Q.QDialogButtonBox(Q.QDialogButtonBox.Ok|Q.QDialogButtonBox.Cancel); b.accepted.connect(self.accept); b.rejected.connect(self.reject); f.addRow(b)
 
     def zapamietaj(self):
@@ -297,26 +298,26 @@ class Okno(Q.QDialog):
 
     def parametry(self):
         tekst_skali=self.skala.currentText().strip()
-        skala = None if tekst_skali in ('Auto','Auto – wypełnij arkusz') else skala_z_opisu(tekst_skali)
+        skala = None if tekst_skali in ('Auto',tr('Auto – wypełnij arkusz')) else skala_z_opisu(tekst_skali)
         return dict(tryb=self.orient.currentData(), format_arkusza=self.format.currentText(),
                     lewy=self.lewy.isChecked(), gora=self.gora.isChecked(),
-                    przekroj=None if self.przekroj.currentIndex() == 0 else self.przekroj.currentText(),
+                    przekroj=(None, 'Pionowy', 'Poziomy')[self.przekroj.currentIndex()],
                     ukryte=self.ukryte.isChecked(), procent=self.polozenie.value(), styl=self.styl.currentData(),
                     pion=self.pion.isChecked(), dane={k: ed.text().strip() for k, ed in self.dane.items()},
                     auto_wymiary=self.auto_wymiary.isChecked(), skala=skala, zwarty=True,
-                    wypelnij=tekst_skali=='Auto – wypełnij arkusz', rezerwa=self.rezerwa.value(), odstep_min=self.odstep.value())
+                    wypelnij=tekst_skali==tr('Auto – wypełnij arkusz'), rezerwa=self.rezerwa.value(), odstep_min=self.odstep.value())
 
 
 class Polecenie:
     def GetResources(self):
-        return {'MenuText':'Nowy rysunek automatyczny','ToolTip':'Utwórz rzuty, opcjonalny przekrój i gabaryty','Pixmap':os.path.join(KATALOG,'ikona.svg')}
+        return {'MenuText':tr('Nowy rysunek automatyczny'),'ToolTip':tr('Utwórz rzuty, opcjonalny przekrój i gabaryty'),'Pixmap':os.path.join(KATALOG,'ikona.svg')}
     def IsActive(self): return App.ActiveDocument is not None
     def Activated(self):
         try: obs=modele()
         except ValueError as e:
-            Q.QMessageBox.information(Gui.getMainWindow(),'Rysunek techniczny',str(e)); return
+            Q.QMessageBox.information(Gui.getMainWindow(),tr('Rysunek techniczny'),tr(str(e))); return
         if not obs:
-            Q.QMessageBox.information(Gui.getMainWindow(),'Rysunek techniczny','Zaznacz bryłę lub kilka obiektów w drzewie modelu.'); return
+            Q.QMessageBox.information(Gui.getMainWindow(),tr('Rysunek techniczny'),tr('Zaznacz bryłę lub kilka obiektów w drzewie modelu.')); return
         o=Okno(nazwa_modelu(obs))
         if not o.exec_(): return
         try:
@@ -327,8 +328,8 @@ class Polecenie:
                 from rt_wyglad_cad import zastosuj_wyglad
                 zastosuj_wyglad(page,domyslny(parametry['styl']))
         except Exception as e:
-            App.Console.PrintError(raport_bledu('Nowy rysunek', e, App.Version()))
-            Q.QMessageBox.critical(Gui.getMainWindow(),'Nie utworzono rysunku',f'{e}\n\n{opis_srodowiska(App.Version())}\nSzczegóły: widok raportu FreeCAD.')
+            App.Console.PrintError(tr(raport_bledu('Nowy rysunek', e, App.Version())))
+            Q.QMessageBox.critical(Gui.getMainWindow(),tr('Nie utworzono rysunku'),tr(f'{e}\n\n{opis_srodowiska(App.Version())}\nSzczegóły: widok raportu FreeCAD.'))
 
 
 def rejestruj():
@@ -350,45 +351,45 @@ def rejestruj():
         from rt_szczegoly import Szczegol
         Gui.addCommand('RT_Szczegol', Szczegol()); lista.append('RT_Szczegol')
     except Exception as e:
-        App.Console.PrintWarning(raport_bledu('Narzędzie szczegółów',e,App.Version()))
+        App.Console.PrintWarning(tr(raport_bledu('Narzędzie szczegółów',e,App.Version())))
     try:
         from rt_dodatkowe_cad import DodatkoweWidoki
         for id,rodzaj in (("RT_AutoSzczegoly","szczegoly"),("RT_AutoPrzekroje","przekroje")):
             Gui.addCommand(id,DodatkoweWidoki(rodzaj)); lista.append(id)
     except Exception as e:
-        App.Console.PrintWarning(raport_bledu("Widoki uzupełniające",e,App.Version()))
+        App.Console.PrintWarning(tr(raport_bledu("Widoki uzupełniające",e,App.Version())))
     try:
         from rt_powiazania_cad import Wymiary3D
         Gui.addCommand('RT_Wymiary3D', Wymiary3D()); lista.append('RT_Wymiary3D')
     except Exception as e:
-        App.Console.PrintWarning(raport_bledu('Wymiary z modelu 3D',e,App.Version()))
+        App.Console.PrintWarning(tr(raport_bledu('Wymiary z modelu 3D',e,App.Version())))
     try:
         from rt_plan_calego_cad import PlanArkusza
         Gui.addCommand('RT_PlanArkusza', PlanArkusza()); lista.append('RT_PlanArkusza')
     except Exception as e:
-        App.Console.PrintWarning(raport_bledu('Plan wymiarów arkusza',e,App.Version()))
+        App.Console.PrintWarning(tr(raport_bledu('Plan wymiarów arkusza',e,App.Version())))
     try:
         from rt_plan_dokumentacji_cad import PlanDokumentacji
         Gui.addCommand("RT_PlanDokumentacji", PlanDokumentacji()); lista.append("RT_PlanDokumentacji")
         Gui.addCommand("RT_ZwarteRozstawy", PlanDokumentacji(zwarte=True)); lista.append("RT_ZwarteRozstawy")
         Gui.addCommand("RT_ZwarteFazy", PlanDokumentacji(fazy=True)); lista.append("RT_ZwarteFazy")
     except Exception as e:
-        App.Console.PrintWarning(raport_bledu("Plan dokumentacji",e,App.Version()))
+        App.Console.PrintWarning(tr(raport_bledu("Plan dokumentacji",e,App.Version())))
     try:
         from rt_rozmieszczenie_cad import RozmiescUzupelnienia
         Gui.addCommand('RT_RozmiescUzupelnienia', RozmiescUzupelnienia()); lista.append('RT_RozmiescUzupelnienia')
     except Exception as e:
-        App.Console.PrintWarning(raport_bledu('Układ widoków uzupełniających',e,App.Version()))
+        App.Console.PrintWarning(tr(raport_bledu('Układ widoków uzupełniających',e,App.Version())))
     try:
         from rt_katy_cad import Katy
         Gui.addCommand('RT_Katy', Katy()); lista.append('RT_Katy')
     except Exception as e:
-        App.Console.PrintWarning(raport_bledu('Wymiary kątowe',e,App.Version()))
+        App.Console.PrintWarning(tr(raport_bledu('Wymiary kątowe',e,App.Version())))
     try:
         from rt_proces_cad import OpracujArkusze
         Gui.addCommand('RT_OpracujArkusze', OpracujArkusze()); lista.append('RT_OpracujArkusze')
     except Exception as e:
-        App.Console.PrintWarning(raport_bledu('Opracowanie istniejących arkuszy',e,App.Version()))
+        App.Console.PrintWarning(tr(raport_bledu('Opracowanie istniejących arkuszy',e,App.Version())))
     from rt_korekta_ukladu_cad import KorektaKolizji
     Gui.addCommand('RT_KorektaKolizji', KorektaKolizji()); lista.append('RT_KorektaKolizji')
     from rt_baza_zapisana_cad import BazaPolozenia

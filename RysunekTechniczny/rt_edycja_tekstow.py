@@ -5,7 +5,7 @@ from PySide import QtCore, QtWidgets as Q
 
 def edytuj(rodzic, styl, wynik, opcje):
     dialog=Q.QDialog(rodzic)
-    dialog.setWindowTitle(tr('Teksty planszy — ')+styl.capitalize())
+    dialog.setWindowTitle(tr(tr('Teksty planszy — ')+styl.capitalize()))
     dialog.resize(640, 590)
     u=Q.QVBoxLayout(dialog)
     info=Q.QLabel(tr('Edytujesz treść bieżącej planszy. Puste pole przywraca wartość automatyczną, „-” ukrywa napis. Wymiary i geometria arkusza wykonawczego pozostają bez zmian.'))
@@ -20,7 +20,7 @@ def edytuj(rodzic, styl, wynik, opcje):
             wartosc=wynik.teksty.get(klucz,'')
             if not wartosc and opcje.teksty.get(klucz) in ('-','—','–'): wartosc='-'
             if wielowiersz:
-                ed=Q.QPlainTextEdit(wartosc); ed.setMaximumHeight(150)
+                ed=Q.QPlainTextEdit(tr(wartosc)); ed.setMaximumHeight(150)
             else:
                 ed=Q.QLineEdit(wartosc); ed.setClearButtonEnabled(True)
             pola[klucz]=(ed,wielowiersz); pierwotne[klucz]=wartosc; f.addRow(tr(etykieta),ed)
@@ -40,7 +40,7 @@ def edytuj(rodzic, styl, wynik, opcje):
     if wynik.legenda:
         f=karta('Odnośniki', [])
         for litera, opis in wynik.legenda:
-            f.addRow(tr(litera),Q.QLabel(opis))
+            f.addRow(tr(litera),Q.QLabel(tr(opis)))
         if not (styl=='plakat' and opcje.kolor_modelu=='rozstrzelony'):
             litery=Q.QLineEdit(' '.join(a for a,_ in wynik.legenda))
             litery.setToolTip(tr('Po jednym znaku A–Z, a–z lub 0–9 dla każdej cechy, oddzielone spacjami. Puste — automatycznie.'))

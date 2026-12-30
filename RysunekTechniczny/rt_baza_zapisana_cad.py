@@ -1,4 +1,5 @@
 """Trwała baza geometryczna arkusza; żadnego automatycznego remapowania."""
+from rt_jezyk import tr
 from rt_zgodnosc import arkusz_widoku
 from rt_zgodnosc import krawedzie_rzutu
 from hashlib import sha256
@@ -40,7 +41,7 @@ def odczytaj(page):
 def utrwal(page,v,ref,oczekiwana):
     if migawka(page,v,ref)!=oczekiwana: raise ValueError('Geometria zmieniła się przed zapisem bazy.')
     doc=page.Document; tekst=oczekiwana.zapis()
-    doc.openTransaction('Zapis bazy wymiarowej')
+    doc.openTransaction(tr('Zapis bazy wymiarowej'))
     try:
         if POLE not in page.PropertiesList:
             page.addProperty('App::PropertyString',POLE,'Rysunek techniczny','Potwierdzony wierzchołek geometrycznej bazy położeń (JSON)')
@@ -54,7 +55,7 @@ def utrwal(page,v,ref,oczekiwana):
 
 def usun(page):
     if not getattr(page,POLE,''): return
-    doc=page.Document; doc.openTransaction('Usuń bazę wymiarową')
+    doc=page.Document; doc.openTransaction(tr('Usuń bazę wymiarową'))
     try:
         setattr(page,POLE,''); doc.recompute()
         if getattr(page,POLE)!='': raise ValueError('Nie usunięto bazy.')
@@ -65,7 +66,7 @@ def usun(page):
 
 class BazaPolozenia:
     def GetResources(self):
-        return {'MenuText':'Baza wymiarowa cech','ToolTip':'Zaznacz wierzchołek zwykłego rzutu, aby zapisać bazę, lub arkusz, aby ją odczytać/usunąć.'}
+        return {'MenuText':tr('Baza wymiarowa cech'),'ToolTip':tr('Zaznacz wierzchołek zwykłego rzutu, aby zapisać bazę, lub arkusz, aby ją odczytać/usunąć.')}
     def IsActive(self):
         import FreeCAD as App
         return App.ActiveDocument is not None
@@ -81,18 +82,18 @@ class BazaPolozenia:
             o=zaz[0].Object; rr=list(zaz[0].SubElementNames); rodzic=Gui.getMainWindow()
             if o.TypeId=='TechDraw::DrawPage' and not rr:
                 page=o
-                if not getattr(page,POLE,''): Q.QMessageBox.information(rodzic,'Baza wymiarowa','Nie zapisano bazy. Wskaż wierzchołek na rzucie.'); return
+                if not getattr(page,POLE,''): Q.QMessageBox.information(rodzic,tr('Baza wymiarowa'),tr('Nie zapisano bazy. Wskaż wierzchołek na rzucie.')); return
                 try:
                     v,ref=odczytaj(page); opis=f'Aktualna baza: {v.Label} / {ref}.'
                 except ValueError as e: opis=str(e)
-                if Q.QMessageBox.question(rodzic,'Baza wymiarowa',opis+'\nUsunąć zapis bazy? Istniejące wymiary pozostaną bez zmian.',Q.QMessageBox.Yes|Q.QMessageBox.No,Q.QMessageBox.No)==Q.QMessageBox.Yes:
+                if Q.QMessageBox.question(rodzic,tr('Baza wymiarowa'),tr(opis+'\nUsunąć zapis bazy? Istniejące wymiary pozostaną bez zmian.'),Q.QMessageBox.Yes|Q.QMessageBox.No,Q.QMessageBox.No)==Q.QMessageBox.Yes:
                     if not ten_sam(App.ActiveDocument.getObject(page.Name),page): raise ValueError('Zmieniono dokument.')
                     usun(page)
                 return
             if len(rr)!=1 or not rr[0].startswith('Vertex') or not o.isDerivedFrom('TechDraw::DrawViewPart'):
                 raise ValueError('Wskaż jeden rzeczywisty wierzchołek rzutu.')
             page=arkusz_widoku(o); przed=migawka(page,o,rr[0])
-            if Q.QMessageBox.question(rodzic,'Baza wymiarowa',f'Zapisać {o.Label} / {rr[0]} jako bazę geometryczną położeń?\nNie jest to automatycznie baza funkcjonalna. Poprzedni zapis zostanie zastąpiony, istniejące wymiary nie zmienią się.',Q.QMessageBox.Yes|Q.QMessageBox.No,Q.QMessageBox.No)==Q.QMessageBox.Yes:
+            if Q.QMessageBox.question(rodzic,tr('Baza wymiarowa'),tr(f'Zapisać {o.Label} / {rr[0]} jako bazę geometryczną położeń?\nNie jest to automatycznie baza funkcjonalna. Poprzedni zapis zostanie zastąpiony, istniejące wymiary nie zmienią się.'),Q.QMessageBox.Yes|Q.QMessageBox.No,Q.QMessageBox.No)==Q.QMessageBox.Yes:
                 if not ten_sam(App.ActiveDocument.getObject(page.Name),page): raise ValueError('Zmieniono dokument.')
                 utrwal(page,o,rr[0],przed)
         except Exception as e: komunikat('Baza wymiarowa',e)

@@ -1,8 +1,10 @@
 """Neutralne wartości początkowe; żadnych zgadywanych wymagań wykonawczych."""
+from rt_jezyk import tr
+
 KLUCZE_PREFERENCJI={'Material':'PoleMaterialV7','Autor':'Autor','Rewizja':'PoleRewizjaV7','Tolerancje':'PoleTolerancjeV7','Technologia':'PoleTechnologiaV7', **{k:'Pole'+k+'V8' for k in ('Masa','Litera','Jednostka','Sprawdzil','Zatwierdzil')}}
 
 def domyslne(nazwa,data):
-    return dict(Nazwa=nazwa,Numer='001',Material='Nie ustalono',Autor='Do uzupełnienia',Data=data,Rewizja='A',Tolerancje='Nie ustalono',Technologia='Nie ustalono',Masa='—',Litera='—',Jednostka='Warsztat',Sprawdzil='—',Zatwierdzil='—')
+    return dict(Nazwa=nazwa,Numer='001',Material=tr('Nie ustalono'),Autor=tr('Do uzupełnienia'),Data=data,Rewizja='A',Tolerancje=tr('Nie ustalono'),Technologia=tr('Nie ustalono'),Masa='—',Litera='—',Jednostka=tr('Warsztat'),Sprawdzil='—',Zatwierdzil='—')
 
 
 def brak_danych(wartosc):

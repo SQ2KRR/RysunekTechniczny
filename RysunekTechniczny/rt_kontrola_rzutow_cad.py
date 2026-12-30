@@ -1,6 +1,7 @@
 """Sprawdzenie rzeczywistych obwiedni przekrojów w scenie TechDraw.
 Nie zmieniamy skali, kierunku patrzenia ani grupy rzutów ortogonalnych.
 """
+from rt_jezyk import tr
 from rt_zgodnosc import arkusz_widoku
 from rt_dodatkowe_widoki import miejsce, miesci, powieksz
 
@@ -27,7 +28,7 @@ def dopasuj_przekroj(v, *, transakcja=True):
                ((b[0]+b[1])/2,(b[2]+b[3])/2))
     if xy is None: raise ValueError('Brak wolnego miejsca na przekrój przy tej podziałce.')
     dx=xy[0]-(b[0]+b[1])/2; dy=xy[1]-(b[2]+b[3])/2
-    if transakcja: doc.openTransaction('Rozmieść przekrój bez kolizji')
+    if transakcja: doc.openTransaction(tr('Rozmieść przekrój bez kolizji'))
     try:
         v.X=float(v.X)+dx; v.Y=float(v.Y)+dy
         doc.recompute(); otworz(page)
@@ -53,11 +54,14 @@ def uwagi_koncowe(page):
         wynik=diagnostyka(page)
     except Exception as e:
         return ['Nie potwierdzono końcowej kontroli układu: '+str(e)]
-    kol=wynik['kolizje']
+    # Przecięcia linii pomocniczych są na rysunku dozwolone; liczą się zasłonięte napisy.
+    from rt_odbior_wykonawczy import istotna_kolizja
+    nazwy={o.Name:o.Label for o in page.Document.Objects}
+    kol=[(k,nazwy.get(a,a),nazwy.get(b,b)) for k,a,b in wynik['kolizje'] if istotna_kolizja(k,b)]
     uwagi=[]
     if kol:
-        uwagi.append(f'Kontrola układu: {len(kol)} potencjalnych kolizji; '+
-                     '; '.join(f'{k}: {a} / {b}' for k,a,b in kol[:12]))
+        pary=list(dict.fromkeys(f'{a} / {b}' for _,a,b in kol))
+        uwagi.append(f'Kontrola układu: {len(pary)} miejsc, w których napis może być zasłonięty; '+'; '.join(pary[:6]))
     if wynik['bez_linii']:
-        uwagi.append(f'Kontrola układu: nie odczytano przebiegu linii {len(wynik["bez_linii"])} wymiarów.')
+        uwagi.append(f'Kontrola układu: nie sprawdzono linii {len(wynik["bez_linii"])} wymiarów.')
     return uwagi

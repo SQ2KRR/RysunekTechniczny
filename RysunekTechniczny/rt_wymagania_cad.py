@@ -1,4 +1,5 @@
 """Jawny rejestr decyzji w FCStd, niezależny od wyglądu arkusza."""
+from rt_jezyk import tr
 from hashlib import sha256
 import json
 from rt_wymagania import POLE, POLA, STANY, POCHODZENIA, OBOWIAZKOWE, Decyzja, puste, odczyt, zapis, tekst_do_rysunku
@@ -48,7 +49,7 @@ def utrwal_zestaw(strony,oczekiwane,decyzje):
     strony=sprawdz_zestaw(strony)
     if odczytaj_zestaw(strony)!=oczekiwane: raise ValueError('Arkusz lub wymagania zmieniły się podczas edycji.')
     tekst=zapis(oczekiwane[0][0],decyzje); doc=strony[0].Document
-    doc.openTransaction('Zapis decyzji technologicznych')
+    doc.openTransaction(tr('Zapis decyzji technologicznych'))
     try:
         for page in strony:
             if POLE not in page.PropertiesList:
@@ -67,7 +68,7 @@ def utrwal(page,oczekiwane,decyzje):
 
 class DecyzjeTechnologiczne:
     def GetResources(self):
-        return {'MenuText':'Decyzje technologiczne','ToolTip':'Zapisz jawne wymagania części i uzasadnij pozycje, które nie dotyczą rysunku.'}
+        return {'MenuText':tr('Decyzje technologiczne'),'ToolTip':tr('Zapisz jawne wymagania części i uzasadnij pozycje, które nie dotyczą rysunku.')}
     def IsActive(self):
         import FreeCAD as App
         return App.ActiveDocument is not None
@@ -86,31 +87,31 @@ class DecyzjeTechnologiczne:
                     stary,decyzje=odczyt(tekst)
                     if stary!=przed[0][0]: opis='Zmieniono część lub tabliczkę. Przejrzyj i ponownie potwierdź wszystkie decyzje.'
                 except ValueError as e:
-                    if Q.QMessageBox.question(Gui.getMainWindow(),'Uszkodzony zapis',str(e)+'\nRozpocząć edycję pustego rejestru? Dotychczasowy zapis zostanie zastąpiony dopiero po zapisaniu.',Q.QMessageBox.Yes|Q.QMessageBox.No,Q.QMessageBox.No)!=Q.QMessageBox.Yes: return
+                    if Q.QMessageBox.question(Gui.getMainWindow(),tr('Uszkodzony zapis'),tr(str(e)+'\nRozpocząć edycję pustego rejestru? Dotychczasowy zapis zostanie zastąpiony dopiero po zapisaniu.'),Q.QMessageBox.Yes|Q.QMessageBox.No,Q.QMessageBox.No)!=Q.QMessageBox.Yes: return
             opis+=f' Zapis obejmie {len(strony)} ark. Zmiany wymagają jawnego zatwierdzenia.'
-            dlg=Q.QDialog(Gui.getMainWindow()); dlg.setWindowTitle('Decyzje technologiczne'); dlg.resize(760,590)
-            lay=Q.QVBoxLayout(dlg); info=Q.QLabel(opis); info.setWordWrap(True); lay.addWidget(info)
+            dlg=Q.QDialog(Gui.getMainWindow()); dlg.setWindowTitle(tr('Decyzje technologiczne')); dlg.resize(760,590)
+            lay=Q.QVBoxLayout(dlg); info=Q.QLabel(tr(opis)); info.setWordWrap(True); lay.addWidget(info)
             scroll=Q.QScrollArea(); scroll.setWidgetResizable(True); zaw=Q.QWidget(); f=Q.QFormLayout(zaw); scroll.setWidget(zaw); lay.addWidget(scroll)
             ed={}
             for k,n in POLA:
                 w=Q.QWidget(); h=Q.QVBoxLayout(w); h.setContentsMargins(0,0,0,0)
                 stan=Q.QComboBox()
                 for s,t in zip(STANY,('Nieustalone','Określono','Nie dotyczy','Propozycja','Konflikt')):
-                    if s!='nie_dotyczy' or k not in OBOWIAZKOWE: stan.addItem(t,s)
+                    if s!='nie_dotyczy' or k not in OBOWIAZKOWE: stan.addItem(tr(t),s)
                 stan.setCurrentIndex(max(0,stan.findData(decyzje[k].stan)))
-                pole=Q.QLineEdit(decyzje[k].tresc); pole.setMaxLength(1000); pole.setPlaceholderText('Treść wymagania lub uzasadnienie')
+                pole=Q.QLineEdit(decyzje[k].tresc); pole.setMaxLength(1000); pole.setPlaceholderText(tr('Treść wymagania lub uzasadnienie'))
                 pochodzenie=Q.QComboBox()
                 for klucz,etykieta in zip(POCHODZENIA,('Konstruktor','PMI (jawny odczyt)','Profil zatwierdzany','Heurystyka','Sprzeczne źródła')):
-                    pochodzenie.addItem(etykieta,klucz)
+                    pochodzenie.addItem(tr(etykieta),klucz)
                 pochodzenie.setCurrentIndex(pochodzenie.findData(decyzje[k].pochodzenie))
-                ref=Q.QLineEdit(decyzje[k].odniesienie); ref.setMaxLength(500); ref.setPlaceholderText('Identyfikator źródła / wersja profilu / konflikt')
-                norma=Q.QLineEdit(decyzje[k].norma); norma.setMaxLength(160); norma.setPlaceholderText('Wydanie normy (jeśli właściwe)')
+                ref=Q.QLineEdit(decyzje[k].odniesienie); ref.setMaxLength(500); ref.setPlaceholderText(tr('Identyfikator źródła / wersja profilu / konflikt'))
+                norma=Q.QLineEdit(decyzje[k].norma); norma.setMaxLength(160); norma.setPlaceholderText(tr('Wydanie normy (jeśli właściwe)'))
                 h.addWidget(stan); h.addWidget(pole)
                 # Podstawowa decyzja pozostaje na wierzchu; źródła i normy
                 # ujawniamy na żądanie albo gdy już zapisano takie dane.
                 szczegoly=Q.QWidget(); kol=Q.QFormLayout(szczegoly); kol.setContentsMargins(0,0,0,0)
-                kol.addRow('Pochodzenie',pochodzenie); kol.addRow('Odniesienie',ref); kol.addRow('Norma',norma)
-                przycisk=Q.QToolButton(); przycisk.setText('Źródło i norma'); przycisk.setCheckable(True)
+                kol.addRow(tr('Pochodzenie'),pochodzenie); kol.addRow(tr('Odniesienie'),ref); kol.addRow(tr('Norma'),norma)
+                przycisk=Q.QToolButton(); przycisk.setText(tr('Źródło i norma')); przycisk.setCheckable(True)
                 otwarte=(decyzje[k].pochodzenie!='konstruktor' or bool(decyzje[k].odniesienie or decyzje[k].norma) or decyzje[k].stan in ('propozycja','konflikt'))
                 przycisk.setChecked(otwarte); szczegoly.setVisible(otwarte)
                 przycisk.toggled.connect(szczegoly.setVisible)
@@ -118,7 +119,7 @@ class DecyzjeTechnologiczne:
                 h.addWidget(przycisk); h.addWidget(szczegoly)
                 for nazwa, widget in zip(('stan','tresc','pochodzenie','odniesienie','norma'), (stan,pole,pochodzenie,ref,norma)):
                     widget.setObjectName('RTDecyzja_'+k+'_'+nazwa)
-                f.addRow(n,w); ed[k]=(stan,pole,pochodzenie,ref,norma)
+                f.addRow(tr(n),w); ed[k]=(stan,pole,pochodzenie,ref,norma)
             from rt_profile_technologiczne import dodaj_przyciski, sprawdz_zmiany_zrodla
             def odczyt_zapisanych_profili():
                 if App.ActiveDocument is None or any(not ten_sam(App.ActiveDocument.getObject(p.Name),p) for p in strony):
@@ -128,15 +129,15 @@ class DecyzjeTechnologiczne:
                 tekst_zestawu(strony)
                 return odczyt(przed[0][1])[1]
             sprawdz_profile=dodaj_przyciski(Q, dlg, lay, ed, odczyt_zapisanych_profili, komunikat)
-            kopiuj=Q.QPushButton('Kopiuj zapisane wymagania do adnotacji')
-            kopiuj.setToolTip('Kopiuje tekst aktualnego, kompletnego zapisu, nie niezapisane zmiany. Wstaw i sprawdź adnotację samodzielnie.')
+            kopiuj=Q.QPushButton(tr('Kopiuj zapisane wymagania do adnotacji'))
+            kopiuj.setToolTip(tr('Kopiuje tekst aktualnego, kompletnego zapisu, nie niezapisane zmiany. Wstaw i sprawdź adnotację samodzielnie.'))
             lay.addWidget(kopiuj)
             def kopiuj_zapisane():
                 try:
                     if App.ActiveDocument is None or any(not ten_sam(App.ActiveDocument.getObject(p.Name),p) for p in strony): raise ValueError('Zmieniono dokument.')
                     if odczytaj_zestaw(strony)!=przed: raise ValueError('Zapis zmienił się podczas edycji. Otwórz rejestr ponownie.')
                     Q.QApplication.clipboard().setText(tekst_zestawu(strony))
-                    info.setText('Skopiowano zapisane wymagania. Wstaw i zweryfikuj adnotację na rysunku; rejestr nie potwierdza jej obecności.')
+                    info.setText(tr('Skopiowano zapisane wymagania. Wstaw i zweryfikuj adnotację na rysunku; rejestr nie potwierdza jej obecności.'))
                 except Exception as e: komunikat('Kopiowanie wymagań',e)
             kopiuj.clicked.connect(kopiuj_zapisane)
             b=Q.QDialogButtonBox(Q.QDialogButtonBox.Save|Q.QDialogButtonBox.Cancel); b.rejected.connect(dlg.reject); lay.addWidget(b)

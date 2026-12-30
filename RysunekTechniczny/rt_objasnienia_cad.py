@@ -10,6 +10,7 @@ makeCosmeticLine przyjmują milimetry modelu (przed skalą widoku) względem
 środka geometrycznego rzutu, oś Y w górę. getVisibleEdges zwraca te same
 wartości pomnożone przez skalę, z osią Y w dół.
 """
+from rt_jezyk import tr
 from math import cos, dist, isfinite, radians, sin, sqrt
 
 import FreeCAD as App
@@ -209,7 +210,7 @@ def odnosnik(page, v, kotwica, tekst, cel_arkusza, rodzaj, grot='Filled arrow'):
     b = doc.addObject('TechDraw::DrawViewBalloon', 'ObjasnienieRT')
     from rt_zgodnosc import ustaw_enum
     try:
-        b.Label = {'gwint': 'Gwint ', 'moletowanie': 'Moletowanie ', 'faza': 'Faza '}.get(rodzaj, '') + tekst
+        b.Label = tr({'gwint': 'Gwint ', 'moletowanie': 'Moletowanie ', 'faza': 'Faza '}.get(rodzaj, '') + tekst)
         b.SourceView = v
         b.Text = tekst
         b.BubbleShape = 'Line'
@@ -705,7 +706,7 @@ def objasnij_grupe(lista, src, strony, nowe, zespol):
                 ostatnie = [f'{page.Label}: nie odczytano układu arkusza ({e}); objaśnienie {c.opis} pominięto.']
                 continue
             doc = page.Document
-            doc.openTransaction('Objaśnienie ' + c.rodzaj)
+            doc.openTransaction(tr('Objaśnienie ' + c.rodzaj))
             try:
                 if c.rodzaj == 'gwint':
                     wynik = objasnij_gwint(page, c, gr, zajete, widoki, nowe)

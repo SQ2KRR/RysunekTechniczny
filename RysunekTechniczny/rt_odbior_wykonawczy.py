@@ -186,6 +186,7 @@ def ocen(arkusze, migawki, rewizje, plan, problemy=(), uklady=None, wymagania=No
 
 
 def raport(d):
+    from rt_podsumowanie import nazwa_obiektu
     return '\n'.join(['ODBIÓR WYKONAWCZY — pomoc dla konstruktora, nie dopuszczenie do produkcji.',
                       'Stan: '+d['stan'], ', '.join(f'{k}: {v}' for k,v in d['liczniki'].items()), '',
-                      *(f"{p['stan'].upper()}: {p['obiekt']} {p['opis']}" for p in d['pozycje'])])
+                      *(f"{p['stan'].upper()}: "+' — '.join(filter(None,(nazwa_obiektu(p),p['opis']))) for p in d['pozycje'])])

@@ -6,6 +6,7 @@ jego wartość. Kliknięcie tworzy natywny wymiar TechDraw z tekstem obok klikni
 już wymiar Ø lub R, nie dostaje drugiego (Ctrl+klik wymusza). Esc albo prawy przycisk kończy tryb. Krawędzie gwintu, linie i elipsy nie są
 kandydatami, więc gęsty rysunek nie przeszkadza w trafieniu otworu.
 """
+from rt_jezyk import tr
 from rt_zgodnosc import arkusz_widoku
 import math
 import os
@@ -125,7 +126,7 @@ def wymiar_okregu(v, indeks, rodzaj, xy):
     from rt_bezpieczny_wymiar import sprawdz_widok
     sprawdz_widok(v)
     doc = v.Document
-    doc.openTransaction('Ø/R wskazaniem')
+    doc.openTransaction(tr('Ø/R wskazaniem'))
     try:
         d = doc.addObject('TechDraw::DrawViewDimension', 'Dimension')
         d.translateLabel('DrawViewDimension', 'Dimension', d.Name)
@@ -160,7 +161,7 @@ class Tryb(QtCore.QObject):
         self.stan('Ø/R wskazaniem: najedź na okrąg lub łuk i kliknij. Shift – zamiana Ø/R. Esc – koniec.')
 
     def stan(self, tekst):
-        Gui.getMainWindow().statusBar().showMessage(tekst)
+        Gui.getMainWindow().statusBar().showMessage(tr(tekst))
 
     def dane_widoku(self, v):
         """(element QGIV, okręgi) widoku; pamięć odświeżana po przebudowie sceny."""
@@ -326,10 +327,10 @@ def strona_aktywna():
 
 class WskaznikOkregow:
     def GetResources(self):
-        return {'MenuText': 'Ø/R wskazaniem',
-                'ToolTip': 'Tryb ciągły na otwartym arkuszu: najedź na okrąg, półokrąg lub łuk – '
+        return {'MenuText': tr('Ø/R wskazaniem'),
+                'ToolTip': tr('Tryb ciągły na otwartym arkuszu: najedź na okrąg, półokrąg lub łuk – '
                            'podświetli się z wartością; kliknięcie dodaje wymiar. '
-                           'Shift – zamiana Ø/R, Ctrl – drugi wymiar tego samego okręgu, Esc – koniec.',
+                           'Shift – zamiana Ø/R, Ctrl – drugi wymiar tego samego okręgu, Esc – koniec.'),
                 'Pixmap': os.path.join(KATALOG, 'ikona_okrag.svg')}
 
     def IsActive(self):

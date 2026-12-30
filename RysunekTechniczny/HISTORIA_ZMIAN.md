@@ -1,5 +1,19 @@
 # Historia zmian
 
+## 1.4 — 30.12.2026
+
+Poprawki po raporcie, który przysłał JohnOCFII ([zgłoszenie 3](https://github.com/SQ2KRR/RysunekTechniczny/issues/3)).
+
+- **Angielski interfejs** obejmuje teraz także komunikaty, raporty, dymki, nazwy rzutów i nagłówki tabliczki. Wcześniej tłumaczona była tylko część okna.
+- **Krótki raport** po opracowaniu rysunku ma trzy części: co się nie udało, co sprawdzić i informacje. Powtarzające się uwagi są połączone. Pełny raport techniczny włącza się jednym polem wyboru.
+- **Rzut z osiami otworów** nie jest już pomijany przy sprawdzaniu wymiarów. Dodatek brał własne osie za część obrysu.
+- **Izometria części z zaokrągleniami** powstaje; wcześniej odrzucała ją zbyt ostra kontrola rozmiaru. Jeśli się nie uda, komunikat podaje przyczynę.
+- **Fałszywe konflikty wymiarów** w oknie wyniku zniknęły. Kontrola czeka na przeliczenie rysunku.
+- Kontrola układu liczy zasłonięte napisy, a nie dozwolone przecięcia linii pomocniczych.
+- `testy/test_tlumaczenia.py` wykrywa tekst bez angielskiego odpowiednika.
+
+Treść plansz historycznych i plakatu pozostaje polska, jeśli jej nie zmienisz. Pełny raport nadal jest długi.
+
 ## 1.3 — 30.12.2026
 
 - Dodatek można zainstalować i aktualizować z menedżera dodatków FreeCAD. Adres repozytorium podajesz raz w ustawieniach menedżera.

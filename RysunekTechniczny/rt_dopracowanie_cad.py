@@ -4,6 +4,7 @@ Kolejność ma znaczenie: najpierw wymiary (ze szkicu, położenia otworów)
 i ewentualne dosunięcie rzutów do ramki, potem osie, na końcu odnośniki —
 te ostatnie szukają wolnego miejsca między wszystkim, co już stoi na arkuszu.
 """
+from rt_jezyk import tr
 import FreeCAD as App
 
 
@@ -51,7 +52,7 @@ def dopracuj(strony, obs, rozpoznania, nowe):
             uwagi.extend(krok())
         except Exception as e:
             # Jeden krok nie może zablokować pozostałych; arkusz zostaje ważny.
-            App.Console.PrintWarning(f'Rysunek Techniczny: dopracowanie arkusza — {type(e).__name__}: {e}\n')
+            App.Console.PrintWarning(tr(f'Rysunek Techniczny: dopracowanie arkusza — {type(e).__name__}: {e}\n'))
             uwagi.append(f'Dopracowanie arkusza: {type(e).__name__}: {e}')
         uwagi.extend(przelicz(strony))
     return uwagi

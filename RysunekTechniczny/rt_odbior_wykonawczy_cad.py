@@ -1,4 +1,5 @@
 """Odbiór rzeczywistych arkuszy bez modyfikowania dokumentu."""
+from rt_jezyk import tr
 from rt_odbior_wykonawczy import ocen, raport
 
 
@@ -82,7 +83,7 @@ def cel_raportu(obiekt, dozwolone):
 
 class OdbiorWykonawczy:
     def GetResources(self):
-        return {'MenuText':'Odbiór dokumentacji','ToolTip':'Sprawdź zestaw arkuszy, pokrycie cech, pomiary, napisy i rewizje bez zmian dokumentu.'}
+        return {'MenuText':tr('Odbiór dokumentacji'),'ToolTip':tr('Sprawdź zestaw arkuszy, pokrycie cech, pomiary, napisy i rewizje bez zmian dokumentu.')}
     def IsActive(self):
         import FreeCAD as App
         return App.ActiveDocument is not None
@@ -98,30 +99,30 @@ class OdbiorWykonawczy:
             strony=tuple(Gui.Selection.getSelection()); d=diagnostyka(strony); tekst=raport(d)
             dozwolone={p.Name:{o.Name:o for o in (*p.Views,*widoki_strony(p))} for p in strony}
             arkusze={p.Name:p for p in strony}
-            dlg=Q.QDialog(Gui.getMainWindow()); dlg.setWindowTitle('Odbiór dokumentacji'); dlg.resize(950,650)
+            dlg=Q.QDialog(Gui.getMainWindow()); dlg.setWindowTitle(tr('Odbiór dokumentacji')); dlg.resize(950,650)
             lay=Q.QVBoxLayout(dlg)
-            opis=Q.QLabel('Stan: '+d['stan']+' — kontrola wspomaga konstruktora, nie zastępuje zatwierdzenia.'); opis.setWordWrap(True); lay.addWidget(opis)
+            opis=Q.QLabel(tr('Stan: '+d['stan']+' — kontrola wspomaga konstruktora, nie zastępuje zatwierdzenia.')); opis.setWordWrap(True); lay.addWidget(opis)
             filtr=Q.QComboBox()
-            for k,t in (('otwarte','Niezamknięte pozycje'),('blokada','Blokady'),('nieustalone','Nieustalone'),('uzupelnij','Do uzupełnienia'),('sprawdz','Do sprawdzenia'),('wszystkie','Wszystkie pozycje')): filtr.addItem(t,k)
+            for k,t in (('otwarte','Niezamknięte pozycje'),('blokada','Blokady'),('nieustalone','Nieustalone'),('uzupelnij','Do uzupełnienia'),('sprawdz','Do sprawdzenia'),('wszystkie','Wszystkie pozycje')): filtr.addItem(tr(t),k)
             lay.addWidget(filtr)
             karty=Q.QTabWidget(); lay.addWidget(karty,1)
-            tabela=Q.QTableWidget(0,3); tabela.setHorizontalHeaderLabels(['Stan','Obiekt','Opis']); tabela.setEditTriggers(Q.QAbstractItemView.NoEditTriggers); tabela.setSelectionBehavior(Q.QAbstractItemView.SelectRows); tabela.setSelectionMode(Q.QAbstractItemView.SingleSelection)
+            tabela=Q.QTableWidget(0,3); tabela.setHorizontalHeaderLabels([tr('Stan'),tr('Obiekt'),tr('Opis')]); tabela.setEditTriggers(Q.QAbstractItemView.NoEditTriggers); tabela.setSelectionBehavior(Q.QAbstractItemView.SelectRows); tabela.setSelectionMode(Q.QAbstractItemView.SingleSelection)
             tabela.horizontalHeader().setStretchLastSection(True); tabela.setColumnWidth(0,125); tabela.setColumnWidth(1,180)
-            karty.addTab(tabela,'Pozycje'); ed=Q.QPlainTextEdit(tekst); ed.setReadOnly(True); karty.addTab(ed,'Raport tekstowy')
+            karty.addTab(tabela,tr('Pozycje')); ed=Q.QPlainTextEdit(tr(tekst)); ed.setReadOnly(True); karty.addTab(ed,tr('Raport tekstowy'))
             szczegol=Q.QLabel(); szczegol.setTextFormat(QtCore.Qt.PlainText); szczegol.setWordWrap(True); lay.addWidget(szczegol)
-            wybierz=Q.QPushButton('Zaznacz obiekt i zamknij raport'); wybierz.setEnabled(False); lay.addWidget(wybierz)
+            wybierz=Q.QPushButton(tr('Zaznacz obiekt i zamknij raport')); wybierz.setEnabled(False); lay.addWidget(wybierz)
             widoczne=[]
             def aktualny():
                 i=tabela.currentRow()
                 return widoczne[i] if 0<=i<len(widoczne) else None
             def zaznaczenie(*_):
-                p=aktualny(); szczegol.setText(p['opis'] if p else '')
+                p=aktualny(); szczegol.setText(tr(p['opis'] if p else ''))
                 wybierz.setEnabled(p is not None and cel_raportu(p['obiekt'],dozwolone) is not None)
             def odswiez(*_):
                 tryb=filtr.currentData(); widoczne[:]=[p for p in d['pozycje'] if tryb=='wszystkie' or (tryb=='otwarte' and p['stan']!='sprawdzono') or p['stan']==tryb]
                 tabela.setRowCount(len(widoczne))
                 for i,p in enumerate(widoczne):
-                    for j,k in enumerate(('stan','obiekt','opis')): tabela.setItem(i,j,Q.QTableWidgetItem(p[k]))
+                    for j,k in enumerate(('stan','obiekt','opis')): tabela.setItem(i,j,Q.QTableWidgetItem(tr(p[k])))
                 if widoczne: tabela.selectRow(0)
                 zaznaczenie()
             def przejdz(*_):
@@ -133,6 +134,6 @@ class OdbiorWykonawczy:
                     Gui.Selection.clearSelection(); Gui.Selection.addSelection(o); dlg.accept()
                 except Exception as e: komunikat('Wybór pozycji raportu',e)
             filtr.currentIndexChanged.connect(odswiez); tabela.itemSelectionChanged.connect(zaznaczenie); tabela.cellDoubleClicked.connect(przejdz); wybierz.clicked.connect(przejdz); odswiez()
-            b=Q.QPushButton('Kopiuj raport'); b.clicked.connect(lambda:Q.QApplication.clipboard().setText(tekst)); lay.addWidget(b)
+            b=Q.QPushButton(tr('Kopiuj raport')); b.clicked.connect(lambda:Q.QApplication.clipboard().setText(tr(tekst))); lay.addWidget(b)
             b=Q.QDialogButtonBox(Q.QDialogButtonBox.Close); b.rejected.connect(dlg.reject); lay.addWidget(b); dlg.exec_()
         except Exception as e: komunikat('Odbiór dokumentacji',e)

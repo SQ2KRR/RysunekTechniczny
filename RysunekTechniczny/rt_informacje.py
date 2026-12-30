@@ -16,8 +16,7 @@ def tresc(angielski=False):
                 'Creates technical drawings from 3D models in FreeCAD. '
                 'Places views, suggests sections, adds dimensions and recognises features '
                 '(holes, threads, knurling, splines) for callouts.\n\n'
-                'Check dimensions, positions, tolerances and notes before manufacturing. '
-                'Some technical reports are in Polish.')
+                'Check dimensions, positions, tolerances and notes before manufacturing.')
     return (f'{NAZWA} {WERSJA}  •  Wydanie\n'
             f'Autor: {AUTOR}  •  2026  •  MIT\n\n'
             'Tworzy rysunki techniczne z modeli 3D w programie FreeCAD. '
@@ -49,7 +48,7 @@ def pokaz(rodzic=None):
     znak.setPixmap(okno.windowIcon().pixmap(44, 44))
     naglowek.addWidget(znak)
     tytul, autor, opis = tresc(jezyk_sesji() == 'en').split('\n', 2)
-    podpis = Q.QLabel(f'<b>{tytul}</b><br>{autor}')
+    podpis = Q.QLabel(tr(f'<b>{tytul}</b><br>{autor}'))
     naglowek.addWidget(podpis, 1)
     uklad.addLayout(naglowek)
     tekst = Q.QLabel(opis.strip())
@@ -73,7 +72,7 @@ def pokaz(rodzic=None):
         try:
             dane_pliku = (KATALOG / plik).read_text(encoding='utf-8')
         except OSError as blad:
-            Q.QMessageBox.warning(okno, nazwa, str(blad))
+            Q.QMessageBox.warning(okno, tr(nazwa), tr(str(blad)))
             return
         if hasattr(pole, 'setMarkdown'):
             pole.setMarkdown(dane_pliku)

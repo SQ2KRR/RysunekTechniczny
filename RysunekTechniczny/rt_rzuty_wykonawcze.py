@@ -1,6 +1,7 @@
 """Jawny zestaw natywnych rzutów na NOWYM arkuszu. Pierwszy kąt.
 Nie zmieniamy istniejących referencji ani wymiarów. Plan można testować bez CAD.
 """
+from rt_jezyk import tr
 from rt_zgodnosc import arkusz_widoku
 from math import isfinite, dist
 from rt_geometria import skalarny, wektorowy
@@ -110,9 +111,9 @@ def utworz(strona,kierunki,*,numer='',format_arkusza='Auto',pion=False,skala=Non
     from rt_rzutowanie import z_arkusza,METODY
     metoda=z_arkusza(strona) if styl=='iso' else 'E'
     plan=planuj(roz,typy,format_arkusza,pion,skala,rezerwa,odstep,styl,metoda)
-    doc.openTransaction('Nowy arkusz z wybranych rzutów')
+    doc.openTransaction(tr('Nowy arkusz z wybranych rzutów'))
     try:
-        page=doc.addObject('TechDraw::DrawPage','ArkuszWybraneRT'); page.Label='Wybrane rzuty – '+obs[0].Label
+        page=doc.addObject('TechDraw::DrawPage','ArkuszWybraneRT'); page.Label=tr('Wybrane rzuty – '+obs[0].Label)
         t=doc.addObject('TechDraw::DrawSVGTemplate','SzablonRT')
         if metoda=='A':
             from dataclasses import replace
@@ -129,11 +130,11 @@ def utworz(strona,kierunki,*,numer='',format_arkusza='Auto',pion=False,skala=Non
         g=doc.addObject('TechDraw::DrawProjGroup','RzutyRT'); page.addView(g); g.Source=obs
         ustaw_enum(g,'ProjectionType',METODY[metoda]); ustaw_enum(g,'ScaleType','Custom'); g.Scale=plan['skala']
         g.AutoDistribute=False
-        front=doc.getObject(g.addProjection('Front').Name); front.Direction=App.Vector(*n); front.XDirection=App.Vector(*x); front.Label=ETYKIETY['Front']
+        front=doc.getObject(g.addProjection('Front').Name); front.Direction=App.Vector(*n); front.XDirection=App.Vector(*x); front.Label=tr(ETYKIETY['Front'])
         doc.recompute()
         for typ in typy:
             if typ=='Front': continue
-            v=doc.getObject(g.addProjection(typ).Name); v.Label=ETYKIETY[typ]
+            v=doc.getObject(g.addProjection(typ).Name); v.Label=tr(ETYKIETY[typ])
         g.AutoDistribute=False; g.X=plan['x']; g.Y=plan['y']
         for v in g.Views:
             typ=str(v.Type)
@@ -176,7 +177,7 @@ def dodaj_do_arkusza(strona, kierunki, *, ukryte=False):
     if not k: return ()
     front=zwykle[0]; obs=list(front.Source); s=float(front.getScale())
     ksztalty=[ksztalt_globalny(o) for o in obs]; nowe=[]
-    doc.openTransaction('Dodaj brakujące rzuty wykonawcze')
+    doc.openTransaction(tr('Dodaj brakujące rzuty wykonawcze'))
     try:
         for n in k:
             _,x,_=rodzaje((n,))
@@ -190,7 +191,7 @@ def dodaj_do_arkusza(strona, kierunki, *, ukryte=False):
             v=doc.addObject('TechDraw::DrawViewPart','RzutUzupelniajacyRT'); strona.addView(v)
             v.Source=obs; v.Direction=nv; v.XDirection=xv
             ustaw_enum(v,'ScaleType','Custom'); v.Scale=s; v.X,v.Y=xy
-            v.Label='Widok od '+('+' if max(n)>0 else '-')+'XYZ'[next(i for i,a in enumerate(n) if a)]
+            v.Label=tr('Widok od '+('+' if max(n)>0 else '-')+'XYZ'[next(i for i,a in enumerate(n) if a)])
             if 'HardHidden' in v.PropertiesList: v.HardHidden=ukryte
             # Używamy grubości kreski istniejącego arkusza, nie zmieniamy stylu.
             for pole in ('LineWidth','HiddenWidth'):

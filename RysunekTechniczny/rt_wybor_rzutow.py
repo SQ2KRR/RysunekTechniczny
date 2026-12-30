@@ -1,4 +1,5 @@
 """Jawny wybór rzutów planszy prezentacyjnej. Bez zapisu zmian w modelu."""
+from rt_jezyk import tr
 from rt_cechy import jednostkowy
 from rt_geometria import skalarny
 
@@ -103,14 +104,14 @@ def dialog(rodzic,page,ustawienia=None,*,wykonawczy=False,uzupelnienie=False):
     """Zwraca (zatwierdzono, ustawienia); None oznacza automat."""
     from PySide import QtCore, QtGui, QtWidgets as Q
     from rt_wskaznik import widoki_strony
-    d=Q.QDialog(rodzic); d.setObjectName('RTWyborRzutow'); d.setWindowTitle('Dodaj brakujące rzuty' if uzupelnienie else 'Wybór rzutów wykonawczych' if wykonawczy else 'Wybór rzutów planszy'); u=Q.QVBoxLayout(d)
-    u.addWidget(Q.QLabel('Zaznacz strony modelu. Miniatury przedstawiają rzeczywistą bryłę bazową.'))
+    d=Q.QDialog(rodzic); d.setObjectName('RTWyborRzutow'); d.setWindowTitle(tr('Dodaj brakujące rzuty' if uzupelnienie else 'Wybór rzutów wykonawczych' if wykonawczy else 'Wybór rzutów planszy')); u=Q.QVBoxLayout(d)
+    u.addWidget(Q.QLabel(tr('Zaznacz strony modelu. Miniatury przedstawiają rzeczywistą bryłę bazową.')))
     osie=tuple(k for _,k in KIERUNKI)
     aktywne,izo,przekroje=ustawienia if ustawienia is not None else (unikalne(tuple(v.Direction) for v in widoki_strony(page) if not dodatkowy(v)),True,True)
     obecne=unikalne(tuple(v.Direction) for v in widoki_strony(page) if not dodatkowy(v))
     if uzupelnienie:
         wykonawczy=True
-        u.addWidget(Q.QLabel('Obecne rzuty są zablokowane. Wybierz brakującą stronę, np. +Z.'))
+        u.addWidget(Q.QLabel(tr('Obecne rzuty są zablokowane. Wybierz brakującą stronę, np. +Z.')))
     Q.QApplication.setOverrideCursor(QtCore.Qt.WaitCursor)
     try:
         podglady=rzuty(page,osie)
@@ -122,40 +123,40 @@ def dialog(rodzic,page,ustawienia=None,*,wykonawczy=False,uzupelnienie=False):
         if ustawienia is None:
             aktywne=unikalne((*aktywne,*zalecane))
         if zalecane:
-            napis=Q.QLabel('Zalecane dodatkowe rzuty: '+', '.join(nazwa(k) for k in zalecane)+'. Różnią się od stron przeciwległych; możesz zmienić wybór.')
+            napis=Q.QLabel(tr('Zalecane dodatkowe rzuty: '+', '.join(nazwa(k) for k in zalecane)+'. Różnią się od stron przeciwległych; możesz zmienić wybór.'))
             napis.setWordWrap(True); u.addWidget(napis)
         if nieustalone:
-            napis=Q.QLabel('Nie ustalono podobieństwa: '+', '.join(nazwa(k) for k in nieustalone)+'. Sprawdź ręcznie.')
+            napis=Q.QLabel(tr('Nie ustalono podobieństwa: '+', '.join(nazwa(k) for k in nieustalone)+'. Sprawdź ręcznie.'))
             napis.setWordWrap(True); u.addWidget(napis)
     siatka=Q.QGridLayout(); u.addLayout(siatka); przyciski=[]
     for i,((etykieta,k),widok) in enumerate(zip(KIERUNKI,podglady,strict=True)):
-        b=Q.QToolButton(); b.setObjectName("RTRzut"+str(i)); b.setText(etykieta); b.setCheckable(True); b.setChecked(any(skalarny(k,a)>1-1e-7 for a in aktywne))
+        b=Q.QToolButton(); b.setObjectName("RTRzut"+str(i)); b.setText(tr(etykieta)); b.setCheckable(True); b.setChecked(any(skalarny(k,a)>1-1e-7 for a in aktywne))
         if uzupelnienie and any(skalarny(k,a)>1-1e-7 for a in obecne):
-            b.setChecked(False); b.setEnabled(False); b.setToolTip('Ten kierunek jest już na arkuszu.')
-            b.setText(etykieta+' — jest')
+            b.setChecked(False); b.setEnabled(False); b.setToolTip(tr('Ten kierunek jest już na arkuszu.'))
+            b.setText(tr(etykieta+' — jest'))
         elif k in zalecane:
-            b.setText(etykieta+' — zalecany'); b.setToolTip('Przeciwległe rzuty różnią się w próbkach HLR. Sprawdź cechy i ewentualny przekrój.')
-        elif uzupelnienie: b.setToolTip('Dodaj ten rzut do obecnego arkusza.')
+            b.setText(tr(etykieta+' — zalecany')); b.setToolTip(tr('Przeciwległe rzuty różnią się w próbkach HLR. Sprawdź cechy i ewentualny przekrój.'))
+        elif uzupelnienie: b.setToolTip(tr('Dodaj ten rzut do obecnego arkusza.'))
         b.setToolButtonStyle(QtCore.Qt.ToolButtonTextUnderIcon); b.setIcon(QtGui.QIcon(miniatura(widok))); b.setIconSize(QtCore.QSize(138,100)); b.setMinimumSize(150,132)
         siatka.addWidget(b,i//3,i%3); przyciski.append(b)
     # Wcześniej wskazany kierunek skośny pozostaje tylko w trybie prezentacyjnym.
     inne=tuple(k for k in aktywne if not any(skalarny(k,a)>1-1e-7 for a in osie))
     if wykonawczy: inne=()
-    zachowaj=Q.QCheckBox('Zachowaj inne kierunki (%d)'%len(inne)); zachowaj.setChecked(True); zachowaj.setVisible(bool(inne)); u.addWidget(zachowaj)
-    cb_izo=Q.QCheckBox('Pokaż izometrię (także gdy nie ma jej na arkuszu)'); cb_izo.setObjectName('RTZachowajIzo'); cb_izo.setChecked(izo if not wykonawczy else False); u.addWidget(cb_izo)
-    cb_przek=Q.QCheckBox('Zachowaj przekroje i szczegóły'); cb_przek.setObjectName('RTZachowajPrzekroje'); cb_przek.setChecked(przekroje); u.addWidget(cb_przek)
+    zachowaj=Q.QCheckBox(tr('Zachowaj inne kierunki (%d)'%len(inne))); zachowaj.setChecked(True); zachowaj.setVisible(bool(inne)); u.addWidget(zachowaj)
+    cb_izo=Q.QCheckBox(tr('Pokaż izometrię (także gdy nie ma jej na arkuszu)')); cb_izo.setObjectName('RTZachowajIzo'); cb_izo.setChecked(izo if not wykonawczy else False); u.addWidget(cb_izo)
+    cb_przek=Q.QCheckBox(tr('Zachowaj przekroje i szczegóły')); cb_przek.setObjectName('RTZachowajPrzekroje'); cb_przek.setChecked(przekroje); u.addWidget(cb_przek)
     pasek=Q.QDialogButtonBox(Q.QDialogButtonBox.Ok|Q.QDialogButtonBox.Cancel)
-    auto=pasek.addButton('Automatyczny dobór',Q.QDialogButtonBox.ResetRole)
+    auto=pasek.addButton(tr('Automatyczny dobór'),Q.QDialogButtonBox.ResetRole)
     if wykonawczy:
         auto.hide(); cb_przek.setChecked(False); cb_przek.hide()
         if uzupelnienie:
             cb_izo.setChecked(False); cb_izo.hide()
-            u.addWidget(Q.QLabel('Zachowamy dotychczasowe rzuty i wymiary. Brak miejsca nie spowoduje ich usunięcia.'))
-        else: u.addWidget(Q.QLabel('Powstanie nowy arkusz ISO. Przekroje i wymiary nie są kopiowane.'))
+            u.addWidget(Q.QLabel(tr('Zachowamy dotychczasowe rzuty i wymiary. Brak miejsca nie spowoduje ich usunięcia.')))
+        else: u.addWidget(Q.QLabel(tr('Powstanie nowy arkusz ISO. Przekroje i wymiary nie są kopiowane.')))
     licznik=Q.QLabel(); u.addWidget(licznik); u.addWidget(pasek)
     def aktualizuj(*_):
         n=sum(b.isChecked() for b in przyciski)+(len(inne) if zachowaj.isChecked() else 0)
-        licznik.setText('Wybrane rzuty podstawowe: %d'%n); pasek.button(Q.QDialogButtonBox.Ok).setEnabled(n>0)
+        licznik.setText(tr('Wybrane rzuty podstawowe: %d'%n)); pasek.button(Q.QDialogButtonBox.Ok).setEnabled(n>0)
     for b in przyciski: b.toggled.connect(aktualizuj)
     zachowaj.toggled.connect(aktualizuj); aktualizuj()
     pasek.accepted.connect(d.accept); pasek.rejected.connect(d.reject); auto.clicked.connect(lambda:d.done(2))

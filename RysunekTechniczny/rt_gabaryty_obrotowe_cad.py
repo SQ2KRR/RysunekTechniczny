@@ -1,4 +1,5 @@
 """Ograniczona korekta nowych gabarytów, po rzeczywistym odczycie średnic."""
+from rt_jezyk import tr
 from rt_gabaryty_obrotowe import srednice_zewnetrzne,gabaryt_srednicy
 
 
@@ -50,7 +51,7 @@ def uporzadkuj(strony,obs,nowe):
             if gabaryt_srednicy(dowod,u,wartosc,zakres): usuwane.append(d.Name)
         except (ValueError,TypeError,AttributeError,RuntimeError,KeyError): continue
     if not usuwane: return 0
-    doc.openTransaction('Uporządkowanie gabarytów obrotowych')
+    doc.openTransaction(tr('Uporządkowanie gabarytów obrotowych'))
     try:
         if podpis_stron(strony)!=podpis: raise ValueError('Model zmienił się przed korektą.')
         for nazwa in usuwane: doc.removeObject(nazwa)

@@ -1,6 +1,7 @@
 """Półautomatyczny plan całego arkusza, natywne wymiary, bez zmiany modelu.
 Dane z aktualnego BREP i HLR, również głębokości na prostych przekrojach osiowych.
 """
+from rt_jezyk import tr
 from rt_zgodnosc import arkusz_widoku
 from rt_zgodnosc import krawedzie_rzutu
 from math import dist, isfinite
@@ -660,7 +661,7 @@ def propozycje_baz(page, preferowany=None):
 class PlanArkusza:
     def GetResources(self):
         import os
-        return {'MenuText':'Plan wymiarów całego arkusza', 'ToolTip':'Wybierz arkusz lub rzut; opcjonalnie wskaż wierzchołek bazowy. Propozycje średnic, długości, położeń i głębokości z modelu 3D.', 'Pixmap':os.path.join(os.path.dirname(__file__),'ikona_cechy.svg')}
+        return {'MenuText':tr('Plan wymiarów całego arkusza'), 'ToolTip':tr('Wybierz arkusz lub rzut; opcjonalnie wskaż wierzchołek bazowy. Propozycje średnic, długości, położeń i głębokości z modelu 3D.'), 'Pixmap':os.path.join(os.path.dirname(__file__),'ikona_cechy.svg')}
     def IsActive(self): return App.ActiveDocument is not None
     def Activated(self):
         try:
@@ -677,17 +678,17 @@ class PlanArkusza:
                 bazy=propozycje_baz(page,v)
                 if bazy:
                     opisy=['Bez automatycznej bazy']+[f'{w.Label}: {r}, narożnik ({xy[0]:g}, {xy[1]:g}) ({ile} cech, {liczba} wymiarów)' for w,r,xy,ile,liczba in bazy]
-                    wybor,ok=Q.QInputDialog.getItem(Gui.getMainWindow(),'Baza geometryczna','Potwierdź proponowaną bazę geometryczną. Nie jest to automatycznie baza funkcjonalna:',opisy,1,False)
+                    wybor,ok=Q.QInputDialog.getItem(Gui.getMainWindow(),tr('Baza geometryczna'),tr('Potwierdź proponowaną bazę geometryczną. Nie jest to automatycznie baza funkcjonalna:'),opisy,1,False)
                     if not ok: return
                     if wybor!=opisy[0]: v,baza,*_=bazy[opisy.index(wybor)-1]
             wid,inw,kand,wyb,wpisy,uw=przygotuj_arkusz(page,v,baza)
-            dialog=Q.QDialog(Gui.getMainWindow()); dialog.setWindowTitle('Plan wymiarów całego arkusza'); dialog.resize(780,600)
-            lay=Q.QVBoxLayout(dialog); info=Q.QLabel('Zatwierdź potrzebne propozycje. Położenia od bazy wymagają wskazanego lub potwierdzonego rzeczywistego wierzchołka rzutu. Istniejące wymiary pozostają bez zmian.'); info.setWordWrap(True); lay.addWidget(info)
+            dialog=Q.QDialog(Gui.getMainWindow()); dialog.setWindowTitle(tr('Plan wymiarów całego arkusza')); dialog.resize(780,600)
+            lay=Q.QVBoxLayout(dialog); info=Q.QLabel(tr('Zatwierdź potrzebne propozycje. Położenia od bazy wymagają wskazanego lub potwierdzonego rzeczywistego wierzchołka rzutu. Istniejące wymiary pozostają bez zmian.')); info.setWordWrap(True); lay.addWidget(info)
             lista=Q.QListWidget(); lay.addWidget(lista)
             propo=[p for p in wyb.values() if p.stan=='propozycja']
             for p in propo:
                 it=Q.QListWidgetItem(wid[p.widok].Label+' — '+wpisy[p][2]); it.setFlags(it.flags()|QtCore.Qt.ItemIsUserCheckable); it.setCheckState(QtCore.Qt.Checked); lista.addItem(it)
-            ed=Q.QPlainTextEdit(raport_plan(inw,wyb,uw,kand)); ed.setReadOnly(True); lay.addWidget(ed)
+            ed=Q.QPlainTextEdit(tr(raport_plan(inw,wyb,uw,kand))); ed.setReadOnly(True); lay.addWidget(ed)
             b=Q.QDialogButtonBox(Q.QDialogButtonBox.Ok|Q.QDialogButtonBox.Cancel); b.button(Q.QDialogButtonBox.Ok).setEnabled(bool(propo)); b.accepted.connect(dialog.accept); b.rejected.connect(dialog.reject); lay.addWidget(b)
             if not dialog.exec_(): return
             if App.ActiveDocument is None or App.ActiveDocument.Name!=page.Document.Name: raise ValueError('Zmieniono dokument.')
@@ -695,5 +696,5 @@ class PlanArkusza:
             if podpis_plan(wyb,wpisy)!=podpis_plan(wyb2,wpisy2): raise ValueError('Zmieniono geometrię lub wymiary. Ponów plan.')
             wybrane=[wyb2[p.klucz] for i,p in enumerate(propo) if lista.item(i).checkState()==QtCore.Qt.Checked]
             wyniki=zastosuj_grupy(wid2,wybrane,wpisy2)
-            Q.QMessageBox.information(Gui.getMainWindow(),'Plan wymiarów', '\n'.join(wyniki) or 'Nie wybrano wymiarów.')
+            Q.QMessageBox.information(Gui.getMainWindow(),tr('Plan wymiarów'), tr('\n'.join(wyniki) or 'Nie wybrano wymiarów.'))
         except Exception as e: komunikat('Plan wymiarów całego arkusza',e)

@@ -1,4 +1,5 @@
 """Most wyglądu do natywnych obiektów TechDraw; bez zmian globalnych preferencji."""
+from rt_jezyk import tr
 from pathlib import Path
 import math
 import FreeCAD as App
@@ -69,7 +70,7 @@ def zastosuj_wyglad(page,w):
             if k not in vo.PropertiesList:
                 pominiete.append(v.Name+'.'+k); continue
             operacje.append((vo,k,getattr(vo,k),wartosc))
-    doc.openTransaction('Wygląd arkusza')
+    doc.openTransaction(tr('Wygląd arkusza'))
     wykonane=[]
     try:
         t.Template=sciezka; doc.recompute()
@@ -121,7 +122,7 @@ def zastosuj_ramke(page,ramka,*,siatka=None,siatka_druk=None,barwy_siatki=None):
     if siatka_druk is not None: w=replace(w,siatka_druk=siatka_druk)
     t=page.Template; doc=page.Document; pola=dict(t.EditableTexts)
     sciezka=plik_szablonu(katalog_szablonow(),fmt,orient=='P',tab,w)
-    doc.openTransaction('Zmiana ramki')
+    doc.openTransaction(tr('Zmiana ramki'))
     try:
         t.Template=sciezka; doc.recompute()
         if set(t.EditableTexts)!=set(pola): raise RuntimeError('Nowa ramka nie zachowuje pól tabliczki.')

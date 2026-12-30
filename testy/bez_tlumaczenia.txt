@@ -1,0 +1,3 @@
+Język interfejsu / Interface language
+{} {}  •  Wydanie⏎Autor: {}  •  2026  •  MIT⏎⏎Tworzy rysunki techniczne z modeli 3D w programie FreeCAD. Rozmieszcza rzuty, proponuje przekroje, dodaje wymiary i rozpoznaje cechy bryły (otwory, gwinty, moletowanie, wielowypusty) z odnośnikami na arkuszu.⏎⏎Przed wykonaniem części sprawdź wymiary, położenie otworów, tolerancje i opisy.
+<text x="12" y="198" font-size="3.5">Zachowano oryginalny model. Pominięte cechy i gabaryty wymagają osobnej kontroli.</text></svg>

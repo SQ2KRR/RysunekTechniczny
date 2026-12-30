@@ -1,4 +1,5 @@
 """Plansze historyczne SVG: oddzielna prezentacja rzeczywistych rzutów, nie dokument wykonawczy."""
+from rt_jezyk import tr
 from rt_zgodnosc import krawedzie_rzutu
 from dataclasses import dataclass, replace
 from math import isfinite
@@ -286,14 +287,14 @@ def z_arkusza(page, styl='leonardo'):
             try: cienie=z_widoku(v,kreski,styl=styl)
             except Exception as blad:
                 import FreeCAD as App
-                App.Console.PrintWarning('Plansza: pominięto cieniowanie '+str(v.Label)+': '+str(blad)+'\n')
+                App.Console.PrintWarning(tr('Plansza: pominięto cieniowanie '+str(v.Label)+': '+str(blad)+'\n'))
         przekroj=(); niepotwierdzony=False
         if getattr(v,'TypeId','')=='TechDraw::DrawViewSection':
             from rt_kreskowanie_przekroju import z_przekroju
             try: przekroj=z_przekroju(v,kreski)
             except Exception as blad:
                 import FreeCAD as App
-                App.Console.PrintWarning('Plansza: brak potwierdzonego kreskowania '+str(v.Label)+': '+str(blad)+'\n')
+                App.Console.PrintWarning(tr('Plansza: brak potwierdzonego kreskowania '+str(v.Label)+': '+str(blad)+'\n'))
                 niepotwierdzony=True
         ukryte=()
         if styl in ('tesla','1989') and not izometria and not (przekroj or niepotwierdzony) and getattr(v,'HardHidden',False):
@@ -312,7 +313,7 @@ def z_arkusza(page, styl='leonardo'):
                     ukryte=tuple(u); liczba+=n
                 except (ValueError,RuntimeError,TypeError,AttributeError) as blad:
                     import FreeCAD as App
-                    App.Console.PrintWarning('Plansza: pominięto ukryte krawędzie '+str(v.Label)+': '+str(blad)+'\n')
+                    App.Console.PrintWarning(tr('Plansza: pominięto ukryte krawędzie '+str(v.Label)+': '+str(blad)+'\n'))
         widok=Widok(str(v.Label),tuple(kreski),izometria,cienie,przekroj=przekroj,przekroj_niepotwierdzony=niepotwierdzony,zrodlo=zrodlo_figury(v),ukryte=ukryte)
         wynik.append(w_jednostkach_modelu(widok,float(v.getScale())))
     _sprawdz(wynik)

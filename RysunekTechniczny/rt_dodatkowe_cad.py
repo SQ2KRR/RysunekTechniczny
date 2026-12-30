@@ -1,4 +1,5 @@
 """Dodatkowe widoki na otwartym arkuszu. Najpierw propozycja, potem osobne transakcje."""
+from rt_jezyk import tr
 from rt_zgodnosc import arkusz_widoku
 import time
 from math import dist
@@ -171,7 +172,7 @@ def wykonaj_przekroje(v,plany,wykonane=None):
             sprawdz_miejsce(v,b); x,y=na_arkusz(v,xy)
             pion=cut.rodzaj=='Pionowy'; normalna=ox if pion else oy; poziom=-on if pion else ox
             origin=c+normalna*((cut.procent/100-.5)*roz[0 if pion else 1]); nazwa=symbol([str(getattr(q,'SectionSymbol','')) for q in page.Views]+[str(getattr(q,'Reference','')) for q in page.Views])
-            doc.openTransaction('Przekrój uzupełniający '+nazwa)
+            doc.openTransaction(tr('Przekrój uzupełniający '+nazwa))
             try:
                 d=sekcja(doc,page,v,obs,normalna,poziom,origin,nazwa,x,y,s); doc.recompute(); koniec=time.monotonic()+12
                 while True:
@@ -210,7 +211,7 @@ def wykonaj_przekroje(v,plany,wykonane=None):
 class DodatkoweWidoki:
     def __init__(self,rodzaj): self.rodzaj=rodzaj
     def GetResources(self):
-        return {'MenuText':'Zaproponuj szczegóły' if self.rodzaj=='szczegoly' else 'Zaproponuj dodatkowe przekroje', 'ToolTip':'Wybierz rzut na otwartym arkuszu. Zatwierdź propozycje; istniejące widoki pozostaną bez zmian.'}
+        return {'MenuText':tr('Zaproponuj szczegóły' if self.rodzaj=='szczegoly' else 'Zaproponuj dodatkowe przekroje'), 'ToolTip':tr('Wybierz rzut na otwartym arkuszu. Zatwierdź propozycje; istniejące widoki pozostaną bez zmian.')}
     def IsActive(self): return App.ActiveDocument is not None
     def Activated(self):
         try:
@@ -219,13 +220,13 @@ class DodatkoweWidoki:
             if v.isDerivedFrom('TechDraw::DrawViewDetail'): raise ValueError('Wybierz rzut podstawowy.')
             szczegol=self.rodzaj=='szczegoly'; fn=szczegoly if szczegol else przekroje
             pl,brak=fn(v)
-            if not pl: Q.QMessageBox.information(Gui.getMainWindow(),'Widoki uzupełniające',f'Brak nowych propozycji. Nierozmieszczone informacje: {len(brak)}. Sprawdź raport planu; w razie potrzeby użyj dodatkowego arkusza.'); return
+            if not pl: Q.QMessageBox.information(Gui.getMainWindow(),tr('Widoki uzupełniające'),tr(f'Brak nowych propozycji. Nierozmieszczone informacje: {len(brak)}. Sprawdź raport planu; w razie potrzeby użyj dodatkowego arkusza.')); return
             tekst=[f'Środek {p.srodek[0]:g}, {p.srodek[1]:g}; R{p.promien:g}; {p.skala:g}:1' for p in pl] if szczegol else [f'{p[0].rodzaj} {p[0].procent:.4f}% — {len(p[0].cechy)} cech geometrycznych' for p in pl]
-            dlg=Q.QDialog(Gui.getMainWindow()); dlg.setWindowTitle('Widoki uzupełniające'); lay=Q.QVBoxLayout(dlg)
-            info=Q.QLabel(f'Propozycje: {len(pl)}, pozostałe bez miejsca lub poza zakresem: {len(brak)}. Położenia istniejących widoków pozostają bez zmian.'); info.setWordWrap(True); lay.addWidget(info)
+            dlg=Q.QDialog(Gui.getMainWindow()); dlg.setWindowTitle(tr('Widoki uzupełniające')); lay=Q.QVBoxLayout(dlg)
+            info=Q.QLabel(tr(f'Propozycje: {len(pl)}, pozostałe bez miejsca lub poza zakresem: {len(brak)}. Położenia istniejących widoków pozostają bez zmian.')); info.setWordWrap(True); lay.addWidget(info)
             lista=Q.QListWidget(); lay.addWidget(lista)
             for t in tekst:
-                it=Q.QListWidgetItem(t); it.setFlags(it.flags()|QtCore.Qt.ItemIsUserCheckable); it.setCheckState(QtCore.Qt.Checked); lista.addItem(it)
+                it=Q.QListWidgetItem(tr(t)); it.setFlags(it.flags()|QtCore.Qt.ItemIsUserCheckable); it.setCheckState(QtCore.Qt.Checked); lista.addItem(it)
             b=Q.QDialogButtonBox(Q.QDialogButtonBox.Ok|Q.QDialogButtonBox.Cancel); b.accepted.connect(dlg.accept); b.rejected.connect(dlg.reject); lay.addWidget(b)
             if not dlg.exec_(): return
             if App.ActiveDocument is None or v.Document.Name!=App.ActiveDocument.Name: raise ValueError('Zmieniono dokument.')
@@ -233,5 +234,5 @@ class DodatkoweWidoki:
             if now!=pl: raise ValueError('Zmieniono geometrię lub układ; ponów propozycje.')
             wybrane=[p for i,p in enumerate(pl) if lista.item(i).checkState()==QtCore.Qt.Checked]
             wynik=(wykonaj_szczegoly if szczegol else wykonaj_przekroje)(v,wybrane)
-            Q.QMessageBox.information(Gui.getMainWindow(),'Widoki uzupełniające','\n'.join(wynik) or 'Nie wybrano widoków.')
+            Q.QMessageBox.information(Gui.getMainWindow(),tr('Widoki uzupełniające'),tr('\n'.join(wynik) or 'Nie wybrano widoków.'))
         except Exception as e: komunikat('Widoki uzupełniające',e)

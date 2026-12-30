@@ -1,4 +1,5 @@
 """Ochrona przed myleniem długości rzutu z długością przestrzenną."""
+from rt_jezyk import tr
 from rt_izometria import pomocnicza
 
 KOMUNIKAT = ('Izometria jest widokiem poglądowym. Wymiar rzutowany może mieć inną wartość '
@@ -37,7 +38,7 @@ def rejestruj_natywne(polecenia):
         def __init__(self, identyfikator, nazwa):
             self.identyfikator, self.nazwa = identyfikator, nazwa
         def GetResources(self):
-            return {'MenuText': self.nazwa, 'ToolTip': 'Wymiar na wskazanym rzucie wykonawczym.'}
+            return {'MenuText': tr(self.nazwa), 'ToolTip': tr('Wymiar na wskazanym rzucie wykonawczym.')}
         def IsActive(self):
             return App.ActiveDocument is not None
         def Activated(self):
@@ -48,7 +49,7 @@ def rejestruj_natywne(polecenia):
                 sprawdz_zaznaczenie(obiekty)
                 Gui.runCommand(self.identyfikator)
             except ValueError as blad:
-                Q.QMessageBox.information(Gui.getMainWindow(), 'Wymiarowanie', str(blad))
+                Q.QMessageBox.information(Gui.getMainWindow(), tr('Wymiarowanie'), tr(str(blad)))
     for identyfikator, nazwa in polecenia:
         if identyfikator in Gui.listCommands():
             Gui.addCommand('RT_Bezpieczny_' + identyfikator, Polecenie(identyfikator, nazwa))

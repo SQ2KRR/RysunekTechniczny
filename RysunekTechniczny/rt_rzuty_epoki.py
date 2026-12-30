@@ -1,4 +1,5 @@
 """Dodatkowe rzuty prezentacyjne z HLR. Nie zmieniają arkusza wykonawczego."""
+from rt_jezyk import tr
 from collections import Counter
 from math import isfinite
 from rt_cechy import jednostkowy
@@ -43,7 +44,7 @@ def przygotuj_projekcje(page):
     s = ksztalty[0] if len(ksztalty)==1 else Part.makeCompound(ksztalty)
     # Ograniczenie kosztu obliczeń; bardzo złożone bryły pozostają w trybie ręcznym.
     if len(s.Edges)>1500:
-        App.Console.PrintWarning('Plansza: pominięto automatyczną kontrolę przeciwnych rzutów (złożony model).\n')
+        App.Console.PrintWarning(tr('Plansza: pominięto automatyczną kontrolę przeciwnych rzutów (złożony model).\n'))
         raise ValueError("Model przekracza limit 1500 krawędzi.")
     return s,zwykle
 
@@ -122,7 +123,7 @@ def uzupelnij(page, widoki, wymus=()):
                     break
             wynik.append(Widok(nazwa,kreski,kontury=tuple(getattr(nowy,'kontury',())),zrodlo=zrodlo_figury(zwykle[0])))
         except Exception as e:
-            App.Console.PrintWarning('Plansza: nie ukończono rzutu uzupełniającego: '+str(e)+'\n')
+            App.Console.PrintWarning(tr('Plansza: nie ukończono rzutu uzupełniającego: '+str(e)+'\n'))
     return wynik
 
 

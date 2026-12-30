@@ -5,6 +5,7 @@ TechDraw.projectEx (ten sam algorytm HLR co w widokach TechDraw). Siatka ścian
 jest liczona w tym samym układzie, więc światłocień i krawędzie są zgodne
 z definicji, a nie przez późniejsze dopasowanie obwiedni.
 """
+from rt_jezyk import tr
 from math import ceil, cos, hypot, isfinite, pi, sin, sqrt
 from dataclasses import replace
 
@@ -17,6 +18,20 @@ from rt_budzet_siatki import siatka_adaptacyjna, teseluj_sciane
 LIMIT_SCIAN = 1500
 LIMIT_TROJKATOW = 60000
 LIMIT_PUNKTOW = 200000
+
+
+NAZWY_RZUTOW = ('Przód', 'Tył', 'Lewy', 'Prawy', 'Góra', 'Dół', 'Przekrój', 'Izometria', 'Widok od')
+
+
+def nazwa_figury(etykieta):
+    """Polska nazwa rzutu dla planszy, także gdy arkusz ma angielskie etykiety.
+
+    Plansza rozpoznaje strony modelu po nazwie, a opisy ma we własnym języku.
+    """
+    for nazwa in NAZWY_RZUTOW:
+        if etykieta.startswith(tr(nazwa)):
+            return nazwa + etykieta[len(tr(nazwa)):]
+    return etykieta
 
 
 def macierz_rzutu(kierunek, x_kierunek):
@@ -357,15 +372,15 @@ def figury_arkusza(page, *, izometria=True, ukryte=False, przeciwlegle=True, lim
         raise ValueError('Arkusz nie ma rzutów bazowych.')
     wynik = []
     for v in zwykle:
-        wynik.append(figura(ksztalty_widoku(v), tuple(v.Direction), tuple(v.XDirection), str(v.Label),
+        wynik.append(figura(ksztalty_widoku(v), tuple(v.Direction), tuple(v.XDirection), nazwa_figury(str(v.Label)),
                             'rzut', ukryte=ukryte and bool(getattr(v, 'HardHidden', False)),
                             zrodlo=zrodlo_figury(v)))
     for v in przekroje:
         try:
-            wynik.append(figura(ksztalty_widoku(v), tuple(v.Direction), tuple(v.XDirection), str(v.Label),
+            wynik.append(figura(ksztalty_widoku(v), tuple(v.Direction), tuple(v.XDirection), nazwa_figury(str(v.Label)),
                                 'przekroj', przekroj=App.Vector(v.SectionOrigin), zrodlo=zrodlo_figury(v)))
         except (ValueError, RuntimeError) as e:
-            App.Console.PrintWarning('Plansza: pominięto przekrój ' + str(v.Label) + ': ' + str(e) + '\n')
+            App.Console.PrintWarning(tr('Plansza: pominięto przekrój ' + str(v.Label) + ': ' + str(e) + '\n'))
     if izometria and len(wynik) < limit:
         if izo is not None:
             wynik.append(figura(ksztalty_widoku(izo), tuple(izo.Direction), tuple(izo.XDirection),
@@ -396,7 +411,7 @@ def figury_z_wyboru(page, kierunki, izometria, przekroje):
         wynik.append(figura(ks, k, x, _nazwa_kierunku(k), 'rzut', zrodlo=zrodlo_figury(baza)))
     for v in widoki:
         if getattr(v, 'TypeId', '') == 'TechDraw::DrawViewSection' and str(v.Name) in przekroje:
-            wynik.append(figura(ks, tuple(v.Direction), tuple(v.XDirection), str(v.Label), 'przekroj',
+            wynik.append(figura(ks, tuple(v.Direction), tuple(v.XDirection), nazwa_figury(str(v.Label)), 'przekroj',
                                 przekroj=App.Vector(v.SectionOrigin), zrodlo=zrodlo_figury(v)))
     if izometria:
         from rt_czolo import osie_izometrii_czola

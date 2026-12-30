@@ -2,6 +2,7 @@
 Sprawdzenie osi i zachowanego fragmentu walca w wyniku operacji i końcowym BREP.
 Nie zamieniamy nominalnego gwintu na pomiar, nie nadpisujemy wymiarów użytkownika.
 """
+from rt_jezyk import tr
 from math import dist, isfinite
 from rt_dane_gwintow import historia, metryczny, glebokosc_zadana, napis_operacji
 from rt_osie_klasyczne import ta_sama_os
@@ -110,10 +111,10 @@ def ustaw_adnotacje(o, xy, granice, zajete):
 
 def notatka(page, zrodlo, operacja, widok, tekst, xy, sygnatura, granice=None, zajete=()):
     doc=page.Document
-    doc.openTransaction('Opis gwintu z historii modelu')
+    doc.openTransaction(tr('Opis gwintu z historii modelu'))
     try:
         o=doc.addObject('TechDraw::DrawViewAnnotation','OpisGwintuRT')
-        o.Label='Gwint – '+operacja.Label; o.Text=list(tekst); o.TextSize=3.5
+        o.Label=tr('Gwint – '+operacja.Label); o.Text=list(tekst); o.TextSize=3.5
         page.addView(o)
         for k,ob in [('RTGwintOperacja',operacja),('RTGwintZrodlo',zrodlo),('RTGwintWidok',widok)]:
             o.addProperty('App::PropertyLink',k,'Rysunek techniczny'); setattr(o,k,ob); o.setEditorMode(k,1)

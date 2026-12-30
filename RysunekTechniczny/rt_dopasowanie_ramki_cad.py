@@ -5,6 +5,7 @@ i położenia otworów potrafią dołożyć drugi pas po jednej stronie, a po dr
 zostaje wolne miejsce. Przesuwamy wtedy rzuty (z wymiarami i odnośnikami, które
 są do nich przypięte) w stronę wolnego miejsca. Izometria i tabliczka stoją.
 """
+from rt_jezyk import tr
 MARGINES_MM = 2.0
 
 
@@ -111,7 +112,7 @@ def wycentruj_kompozycje(page):
     rzuty = widoki_strony(page)
     przed = {v.Name: na_arkusz(v, (0, 0)) for v in rzuty}
     doc = page.Document
-    doc.openTransaction('Wycentruj rzuty na arkuszu')
+    doc.openTransaction(tr('Wycentruj rzuty na arkuszu'))
     try:
         for o in page.Views:
             if o.TypeId == 'TechDraw::DrawProjGroup' or (o.Name in przed and o.TypeId != 'TechDraw::DrawProjGroupItem'):

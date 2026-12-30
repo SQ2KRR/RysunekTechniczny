@@ -1,6 +1,7 @@
 """Profile wymagań ogólnych. Rozwinięcie prototypu 01 dla rejestru v2.
 Profil jest przenośną propozycją, a nie wymaganiem obowiązującym nową część.
 """
+from rt_jezyk import tr
 from dataclasses import dataclass
 from hashlib import sha256
 import json
@@ -177,9 +178,9 @@ def dodaj_przyciski(Q, dlg, lay, ed, odczyt_zapisanych, komunikat):
     def sprawdz(pozniejsze):
         sprawdz_zmiany_zrodla(przyjete, pozniejsze)
     wiersz = Q.QHBoxLayout()
-    importuj = Q.QPushButton('Wczytaj profil wymagań…')
+    importuj = Q.QPushButton(tr('Wczytaj profil wymagań…'))
     importuj.setObjectName('RTWczytajProfil')
-    eksportuj = Q.QPushButton('Zapisz profil wymagań…')
+    eksportuj = Q.QPushButton(tr('Zapisz profil wymagań…'))
     eksportuj.setObjectName('RTZapiszProfil')
     wiersz.addWidget(importuj)
     wiersz.addWidget(eksportuj)
@@ -189,7 +190,7 @@ def dodaj_przyciski(Q, dlg, lay, ed, odczyt_zapisanych, komunikat):
                 for k, (s, p, z, r, n) in ed.items()}
     def wczytaj():
         try:
-            sciezka, _ = Q.QFileDialog.getOpenFileName(dlg, 'Wczytaj profil', '', 'Profil JSON (*.json)')
+            sciezka, _ = Q.QFileDialog.getOpenFileName(dlg, tr('Wczytaj profil'), '', 'Profil JSON (*.json)')
             if not sciezka:
                 return
             profil = wczytaj_plik(sciezka)
@@ -197,19 +198,19 @@ def dodaj_przyciski(Q, dlg, lay, ed, odczyt_zapisanych, komunikat):
             wynik = porownaj(profil, przed)
             wybor = Q.QDialog(dlg)
             wybor.setObjectName('RTWyborProfilu')
-            wybor.setWindowTitle('Propozycje: ' + profil.nazwa)
+            wybor.setWindowTitle(tr('Propozycje: ' + profil.nazwa))
             wybor.resize(570, 360)
             uklad = Q.QVBoxLayout(wybor)
-            opis = Q.QLabel('Rewizja: ' + profil.rewizja + '. Wybierz wymagania dla tej części. Zapis profilu nie jest zatwierdzeniem nowej części.')
+            opis = Q.QLabel(tr('Rewizja: ' + profil.rewizja + '. Wybierz wymagania dla tej części. Zapis profilu nie jest zatwierdzeniem nowej części.'))
             opis.setTextFormat(QtCore.Qt.PlainText); opis.setWordWrap(True); uklad.addWidget(opis)
             scroll = Q.QScrollArea(); scroll.setWidgetResizable(True); zaw = Q.QWidget(); lista = Q.QVBoxLayout(zaw)
             scroll.setWidget(zaw); uklad.addWidget(scroll)
             pola = {}
             normy = dict(profil.normy)
             for k, t in wynik.nowe:
-                pole = Q.QCheckBox('Przyjmuję: ' + etykiety[k]); pole.setObjectName('RTProfil_'+k)
+                pole = Q.QCheckBox(tr('Przyjmuję: ' + etykiety[k])); pole.setObjectName('RTProfil_'+k)
                 lista.addWidget(pole); pola[k] = pole
-                opis = Q.QLabel(t + ('\nWydanie normy: ' + normy[k] if k in normy else ''))
+                opis = Q.QLabel(tr(t + ('\nWydanie normy: ' + normy[k] if k in normy else '')))
                 opis.setTextFormat(QtCore.Qt.PlainText); opis.setWordWrap(True); lista.addWidget(opis)
             for opis, klucze in (('Już zgodne: ', wynik.zgodne), ('Nie przyjęto — kolidujące decyzje lub szkice: ', wynik.konflikty)):
                 if klucze:
@@ -217,7 +218,7 @@ def dodaj_przyciski(Q, dlg, lay, ed, odczyt_zapisanych, komunikat):
                     etykieta.setWordWrap(True); lista.addWidget(etykieta)
             lista.addStretch(1)
             b = Q.QDialogButtonBox(Q.QDialogButtonBox.Ok | Q.QDialogButtonBox.Cancel)
-            b.button(Q.QDialogButtonBox.Ok).setText('Przyjmij zaznaczone')
+            b.button(Q.QDialogButtonBox.Ok).setText(tr('Przyjmij zaznaczone'))
             b.accepted.connect(wybor.accept); b.rejected.connect(wybor.reject); uklad.addWidget(b)
             if not wybor.exec_():
                 return
@@ -238,12 +239,12 @@ def dodaj_przyciski(Q, dlg, lay, ed, odczyt_zapisanych, komunikat):
     def zapisz():
         try:
             decyzje = odczyt_zapisanych()
-            nazwa, ok = Q.QInputDialog.getText(dlg, 'Zapis profilu', 'Nazwa profilu:')
+            nazwa, ok = Q.QInputDialog.getText(dlg, tr('Zapis profilu'), tr('Nazwa profilu:'))
             if not ok: return
-            rewizja, ok = Q.QInputDialog.getText(dlg, 'Zapis profilu', 'Rewizja profilu:')
+            rewizja, ok = Q.QInputDialog.getText(dlg, tr('Zapis profilu'), tr('Rewizja profilu:'))
             if not ok: return
             profil = z_decyzji(nazwa, rewizja, decyzje)
-            sciezka, _ = Q.QFileDialog.getSaveFileName(dlg, 'Zapisz profil', '', 'Profil JSON (*.json)')
+            sciezka, _ = Q.QFileDialog.getSaveFileName(dlg, tr('Zapisz profil'), '', 'Profil JSON (*.json)')
             if sciezka:
                 # Ponowny odczyt chroni przed zmianą dokumentu podczas dialogów.
                 if odczyt_zapisanych() != decyzje:

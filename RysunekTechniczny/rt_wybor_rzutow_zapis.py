@@ -1,6 +1,7 @@
 """Wersjonowany wybór prezentacyjny w DrawPage; bez globalnych preferencji.
 Nie zmienia natywnych widoków, wymiarów ani modelu. Starsze FCStd: automat.
 """
+from rt_jezyk import tr
 import json
 from math import isfinite
 from rt_wybor_rzutow import unikalne
@@ -52,7 +53,7 @@ def zapisz_na_arkuszu(page,ustawienia):
     odczyt(stary)  # Nie niszczymy nieznanej przyszłej wersji.
     if tekst==stary: return False
     doc=page.Document
-    doc.openTransaction('Wybór rzutów planszy epoki')
+    doc.openTransaction(tr('Wybór rzutów planszy epoki'))
     try:
         if POLE not in page.PropertiesList:
             page.addProperty('App::PropertyString',POLE,'Rysunek Techniczny','Wersjonowany wybór rzutów planszy prezentacyjnej.')

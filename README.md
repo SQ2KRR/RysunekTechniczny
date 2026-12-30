@@ -1,7 +1,7 @@
 <!-- Ten plik tworzy SQ2KRR/standard/zbuduj.py. Zmieniaj dane w SQ2KRR/standard/projekty/RysunekTechniczny.json. -->
 <p align="center"><img src="grafiki/naglowek.webp" width="100%" alt="Rysunek Techniczny"></p>
 
-# Rysunek Techniczny 1.3
+# Rysunek Techniczny 1.4
 
 **Polski** · [English](README.en.md) · [Русский](README.ru.md)
 
@@ -11,9 +11,9 @@ Zaznaczasz bryłę, wybierasz styl, a dodatek proponuje rzuty, przekroje i wymia
 
 | Wersja | Stan | Wymagania | Licencja |
 |:---:|:---:|:---:|:---:|
-| 1.3 | do prób | FreeCAD 1.0+, TechDraw | [MIT](LICENSE) |
+| 1.4 | do prób | FreeCAD 1.0+, TechDraw | [MIT](LICENSE) |
 
-### [⬇ Pobierz wersję 1.3](https://github.com/SQ2KRR/RysunekTechniczny/raw/main/docs/downloads/RysunekTechniczny-1.3.zip)
+### [⬇ Pobierz wersję 1.4](https://github.com/SQ2KRR/RysunekTechniczny/raw/main/docs/downloads/RysunekTechniczny-1.4.zip)
 
 <table>
 <tr>
@@ -51,7 +51,7 @@ Zaznaczasz bryłę, wybierasz styl, a dodatek proponuje rzuty, przekroje i wymia
 ## Zanim użyjesz
 
 - Przed wykonaniem części sprawdź rzuty, wymiary i tolerancje.
-- Wersję 1.3 sprawdzono w FreeCAD 26.3 pod Linuksem na siedmiu częściach. Zgłoszony w Windows błąd z kołnierzem i modelowanym gwintem pozostaje otwarty.
+- Wersję 1.4 sprawdzono w FreeCAD 26.3 pod Linuksem na czterech częściach, po polsku i po angielsku. Zgłoszony w Windows błąd z kołnierzem i modelowanym gwintem pozostaje otwarty.
 - Plansze historyczne to współczesne interpretacje, a nie dokumenty patentowe.
 
 ## Dokumentacja

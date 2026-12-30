@@ -1,6 +1,7 @@
 """Półautomatyczne natywne kąty: wybór dwóch krawędzi lub trzech punktów,
 albo propozycje kąta stożka na przekroju. Bez zmiany istniejących wymiarów.
 """
+from rt_jezyk import tr
 import FreeCAD as App
 import FreeCADGui as Gui
 import Part
@@ -81,7 +82,7 @@ def wykonaj(v,pod,oczekiwane):
 
 class Katy:
     def GetResources(self):
-        return {'MenuText':'Wymiaruj kąty', 'ToolTip':'Dwie stykające się proste, trzy wierzchołki (środkowy jest wierzchołkiem kąta) lub przekrój osiowy stożka.'}
+        return {'MenuText':tr('Wymiaruj kąty'), 'ToolTip':tr('Dwie stykające się proste, trzy wierzchołki (środkowy jest wierzchołkiem kąta) lub przekrój osiowy stożka.')}
     def IsActive(self): return App.ActiveDocument is not None
     def Activated(self):
         try:
@@ -89,8 +90,8 @@ class Katy:
             if not pp: raise ValueError('Nie znaleziono potwierdzonego kąta stożka w przekroju.')
             linie=[f'{k.opis}: {k.wartosc:.8g}° — {stan(v,k)}' for k in pp]
             # Oddzielne polecenie: nie dublujemy automatycznie wymiarów składowych faz.
-            if Q.QMessageBox.question(Gui.getMainWindow(),'Wymiaruj kąty','\n'.join(linie)+'\nSprawdź, czy kąty nie powtarzają już podanych składowych liniowych. Utworzyć nowe propozycje?',Q.QMessageBox.Yes|Q.QMessageBox.No,Q.QMessageBox.No)!=Q.QMessageBox.Yes: return
+            if Q.QMessageBox.question(Gui.getMainWindow(),tr('Wymiaruj kąty'),tr('\n'.join(linie)+'\nSprawdź, czy kąty nie powtarzają już podanych składowych liniowych. Utworzyć nowe propozycje?'),Q.QMessageBox.Yes|Q.QMessageBox.No,Q.QMessageBox.No)!=Q.QMessageBox.Yes: return
             if App.ActiveDocument is None or App.ActiveDocument.Name!=v.Document.Name: raise ValueError('Zmieniono dokument.')
             ds,brak=wykonaj(v,pod,pp)
-            Q.QMessageBox.information(Gui.getMainWindow(),'Wymiaruj kąty',f'Dodano: {len(ds)}. Bez miejsca: {len(brak)}. Pozostałe propozycje wymagają ręcznej kontroli.')
+            Q.QMessageBox.information(Gui.getMainWindow(),tr('Wymiaruj kąty'),tr(f'Dodano: {len(ds)}. Bez miejsca: {len(brak)}. Pozostałe propozycje wymagają ręcznej kontroli.'))
         except Exception as e: komunikat('Wymiaruj kąty',e)

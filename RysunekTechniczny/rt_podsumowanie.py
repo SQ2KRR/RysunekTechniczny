@@ -1,5 +1,18 @@
 """Czytelne zestawienie problemów odbioru; nie parsuje tekstu diagnostyki."""
+import re
+
 NAZWY={'blokada':'Blokada','nieustalone':'Nie ustalono','uzupelnij':'Do uzupełnienia','sprawdz':'Do sprawdzenia','sprawdzono':'Sprawdzono'}
+
+
+
+def nazwa_obiektu(p):
+    """„Body: Face21” zamiast wewnętrznego klucza cechy."""
+    if p['kod'] not in ('cecha', 'powtorzenie'):
+        return p['obiekt']
+    sciany = re.search(r"\('([^']+)', \(([\d, ]+)\)", p['obiekt'])
+    if not sciany:
+        return ''
+    return f'{sciany[1]}: ' + ', '.join('Face' + n for n in re.findall(r'\d+', sciany[2]))
 
 
 def pozycje(d, filtr='otwarte'):

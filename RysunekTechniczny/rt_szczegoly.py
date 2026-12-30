@@ -1,4 +1,5 @@
 """Powiększone szczegóły z natywnych DrawViewDetail; bez zmiany rzutu źródłowego."""
+from rt_jezyk import tr
 from rt_zgodnosc import arkusz_widoku
 import math
 import time
@@ -58,7 +59,7 @@ def utworz_szczegol(v,x,y,r,s,xy,limit_s=12,obwiednia_max=None):
     page=arkusz_widoku(v); doc=v.Document
     if page is None or v.isDerivedFrom('TechDraw::DrawViewDetail'): raise ValueError('Wybierz rzut podstawowy lub przekrój, a nie inny szczegół.')
     n=symbol([str(getattr(o,'Reference','')) for o in page.Views if o.isDerivedFrom('TechDraw::DrawViewDetail')]+[str(getattr(o,'SectionSymbol','')) for o in page.Views if o.isDerivedFrom('TechDraw::DrawViewSection')])
-    doc.openTransaction('Szczegół '+n)
+    doc.openTransaction(tr('Szczegół '+n))
     try:
         d=doc.addObject('TechDraw::DrawViewDetail','SzczegolRT'); page.addView(d)
         zrodla=list(v.Source or [])
@@ -67,7 +68,7 @@ def utworz_szczegol(v,x,y,r,s,xy,limit_s=12,obwiednia_max=None):
             if rodzic is not None: zrodla=list(rodzic.Source or [])
         if not zrodla: raise ValueError('Nie znaleziono źródłowej geometrii rzutu.')
         d.Source=zrodla; d.BaseView=v; d.AnchorPoint=App.Vector(x,y,0); d.Radius=r; d.Reference=n
-        ustaw_enum(d,'ScaleType','Custom'); d.Scale=s; d.X,d.Y=xy; d.Label='Szczegół '+n+' ('+opis_skali(s)+')'
+        ustaw_enum(d,'ScaleType','Custom'); d.Scale=s; d.X,d.Y=xy; d.Label=tr('Szczegół '+n+' ('+opis_skali(s)+')')
         doc.recompute(); koniec=time.monotonic()+limit_s
         while True:
             b=obwiednia_z_geometrii(d)
@@ -84,7 +85,7 @@ def utworz_szczegol(v,x,y,r,s,xy,limit_s=12,obwiednia_max=None):
 
 class Szczegol:
     def GetResources(self):
-        return {'MenuText':'Szczegół powiększony 2:1 i więcej','ToolTip':'Wybierz rzut, krawędź lub wierzchołek. Ustaw zakres i niezależną podziałkę.'}
+        return {'MenuText':tr('Szczegół powiększony 2:1 i więcej'),'ToolTip':tr('Wybierz rzut, krawędź lub wierzchołek. Ustaw zakres i niezależną podziałkę.')}
     def IsActive(self): return App.ActiveDocument is not None
     def Activated(self):
         try:
@@ -94,12 +95,12 @@ class Szczegol:
             if page is None: raise ValueError('Widok nie należy do arkusza.')
             if abs(float(v.Rotation))>1e-8: raise ValueError('Dla obróconego rzutu użyj klasycznego narzędzia szczegółu TechDraw.')
             x,y,r=sugeruj_srodek(v,pod); baza=float(v.getScale())
-            ok=Q.QDialog(Gui.getMainWindow()); ok.setWindowTitle('Szczegół powiększony'); f=Q.QFormLayout(ok)
+            ok=Q.QDialog(Gui.getMainWindow()); ok.setWindowTitle(tr('Szczegół powiększony')); f=Q.QFormLayout(ok)
             def liczba(n,v,a,b,cyfry=3,suf=' mm'):
-                pole=Q.QDoubleSpinBox(); pole.setDecimals(cyfry); pole.setRange(a,b); pole.setValue(v); pole.setSuffix(suf); f.addRow(n,pole); return pole
+                pole=Q.QDoubleSpinBox(); pole.setDecimals(cyfry); pole.setRange(a,b); pole.setValue(v); pole.setSuffix(suf); f.addRow(tr(n),pole); return pole
             px=liczba('Środek X (lokalny model)',x,-1e6,1e6); py=liczba('Środek Y (lokalny model)',y,-1e6,1e6); pr=liczba('Promień w modelu',r,.001,1e6)
-            sk=Q.QComboBox(); sk.setEditable(True); sk.addItems(['2:1','5:1','10:1','20:1','50:1','100:1']); sk.setCurrentText(opis_skali(proponowana_skala(baza))); f.addRow('Skala bezwzględna',sk)
-            manual=Q.QCheckBox('Gdy brak miejsca, umieść w środku arkusza do ręcznego przesunięcia'); f.addRow(manual)
+            sk=Q.QComboBox(); sk.setEditable(True); sk.addItems(['2:1','5:1','10:1','20:1','50:1','100:1']); sk.setCurrentText(opis_skali(proponowana_skala(baza))); f.addRow(tr('Skala bezwzględna'),sk)
+            manual=Q.QCheckBox(tr('Gdy brak miejsca, umieść w środku arkusza do ręcznego przesunięcia')); f.addRow(manual)
             info=Q.QLabel(); info.setWordWrap(True); f.addRow(info)
             guziki=Q.QDialogButtonBox(Q.QDialogButtonBox.Ok|Q.QDialogButtonBox.Cancel); guziki.accepted.connect(ok.accept); guziki.rejected.connect(ok.reject); f.addRow(guziki)
             from rt_uklad import skala_z_opisu
@@ -111,8 +112,8 @@ class Szczegol:
                     tekst=f'Powiększenie względem rzutu: {s/baza:.2f}×. Średnica obszaru na papierze: {2*pr.value()*s:.2f} mm.'
                     if s<=baza: tekst+=' Uwaga: skala nie jest większa od rzutu źródłowego.'
                     if xy is None: tekst+=' Brak potwierdzonego wolnego miejsca. Zmniejsz obszar lub wybierz rozmieszczenie ręczne.'
-                    info.setText(tekst); guziki.button(Q.QDialogButtonBox.Ok).setEnabled(xy is not None or manual.isChecked()); return s,xy
-                except Exception as e: info.setText(str(e)); guziki.button(Q.QDialogButtonBox.Ok).setEnabled(False); return None
+                    info.setText(tr(tekst)); guziki.button(Q.QDialogButtonBox.Ok).setEnabled(xy is not None or manual.isChecked()); return s,xy
+                except Exception as e: info.setText(tr(str(e))); guziki.button(Q.QDialogButtonBox.Ok).setEnabled(False); return None
             for syg in (px.valueChanged,py.valueChanged,pr.valueChanged,sk.currentTextChanged,manual.toggled): syg.connect(oblicz)
             oblicz()
             if not ok.exec_(): return
