@@ -1,7 +1,7 @@
 <!-- Ten plik tworzy SQ2KRR/standard/zbuduj.py. Zmieniaj dane w SQ2KRR/standard/projekty/RysunekTechniczny.json. -->
 <p align="center"><img src="grafiki/naglowek.webp" width="100%" alt="Rysunek Techniczny"></p>
 
-# Rysunek Techniczny 1.0.10
+# Rysunek Techniczny 1.1
 
 **Polski** · [English](README.en.md) · [Русский](README.ru.md)
 
@@ -11,9 +11,9 @@ Zaznaczasz bryłę, wybierasz styl, a dodatek proponuje rzuty, przekroje i wymia
 
 | Wersja | Stan | Wymagania | Licencja |
 |:---:|:---:|:---:|:---:|
-| 1.0.10 | do prób | FreeCAD 1.0+, TechDraw | [MIT](LICENSE) |
+| 1.1 | do prób | FreeCAD 1.0+, TechDraw | [MIT](LICENSE) |
 
-### [⬇ Pobierz wersję 1.0.10](https://github.com/SQ2KRR/RysunekTechniczny/raw/main/docs/downloads/TechDrawStudio_1.0.10_MOD.zip)
+### [⬇ Pobierz wersję 1.1](https://github.com/SQ2KRR/RysunekTechniczny/raw/main/docs/downloads/RysunekTechniczny-1.1.zip)
 
 <table>
 <tr>
@@ -35,19 +35,25 @@ Zaznaczasz bryłę, wybierasz styl, a dodatek proponuje rzuty, przekroje i wymia
 
 1. Zamknij FreeCAD i przenieś poprzednią wersję poza katalog `Mod`.
 2. Rozpakuj folder `RysunekTechniczny` do `Mod`. Katalog danych pokaże `App.getUserAppDataDir()` w konsoli Pythona FreeCAD.
-3. Uruchom FreeCAD. Na liście środowisk dodatek ma jeszcze starą nazwę **TechDraw Studio**.
+3. Uruchom FreeCAD i wybierz środowisko **Rysunek Techniczny**.
+
+## Pierwsze kroki
+
+1. Otwórz model i zaznacz gotową bryłę lub Body.
+2. Wybierz styl, na przykład **ISO**, i skalę. **Wypełnij** dopasuje rysunek do arkusza.
+3. Naciśnij **Opracuj rysunek** i przeczytaj raport.
+4. Popraw wymiary i tabliczkę w TechDraw, a potem zapisz PDF, SVG lub PNG.
 
 ## Zanim użyjesz
 
 - Przed wykonaniem części sprawdź rzuty, wymiary i tolerancje.
-- Wersję sprawdzono na wybranych modelach w FreeCAD 1.0 pod Linuksem. Zgłoszony w Windows błąd z kołnierzem i modelowanym gwintem pozostaje otwarty.
+- Wersję 1.1 sprawdzono w FreeCAD 26.3 pod Linuksem na rysunku kołnierza. Zgłoszony w Windows błąd z kołnierzem i modelowanym gwintem pozostaje otwarty.
 - Plansze historyczne to współczesne interpretacje, a nie dokumenty patentowe.
 
 ## Dokumentacja
 
 - [Instalacja i pomoc](docs/INSTALL.md)
 - [Galeria 18 przykładów](docs/GALLERY.md)
-- [Nowości w 1.0.10](RELEASE_NOTES_1.0.10.md)
 - [Historia zmian](CHANGELOG.md)
 - [Materiały innych autorów](THIRD_PARTY.md)
 - [Szczegółowy opis](docs/OPIS_SZCZEGOLOWY.md)

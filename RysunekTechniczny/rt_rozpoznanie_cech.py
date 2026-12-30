@@ -2,7 +2,7 @@
 
 Działa na ścianach bryły, a nie na krawędziach rzutu, więc wynik nie zależy od
 kierunku patrzenia. Gwint i moletowanie pochodzą z jawnych danych modelu
-(PartDesign::Hole, Surface Studio); geometria wskazuje tylko, której ściany dotyczą.
+(PartDesign::Hole, Wzory Powierzchni); geometria wskazuje tylko, której ściany dotyczą.
 Średnica otworu pod gwint bez takich danych trafia do raportu jako podpowiedź,
 nigdy na rysunek.
 """
@@ -477,7 +477,7 @@ class Rozpoznanie:
             self.cechy.append(Cecha('wzor_otworow', opis, tuple(i for b in podobne for i in b.sciany),
                                     a.os, a.srednica, None, dane))
 
-    # -- moletowanie z metadanych Surface Studio
+    # -- moletowanie z metadanych Wzory Powierzchni
     def _molety(self, molety):
         import Part
         for nr, dane in molety:
@@ -539,7 +539,7 @@ def napis_moletu(dane, srednica=None, *, krotki=False):
 def opis_faktury(dane):
     wzor = str(dane.get('wzor', '') or 'faktura').replace('_', ' ')
     p = dane.get('podzialka')
-    return f'Faktura Surface Studio: {wzor}' + (f', p = {liczba(p)} mm' if p else '')
+    return f'Faktura dodatku Wzory Powierzchni: {wzor}' + (f', p = {liczba(p)} mm' if p else '')
 
 
 # ---------------------------------------------------------------- dane modelu FreeCAD
@@ -591,7 +591,7 @@ def gwinty_modelu(zrodlo):
 
 
 def molety_modelu(zrodlo):
-    """[(indeks ściany 0-based, dane)] z reliefów Surface Studio, których źródłem jest model."""
+    """[(indeks ściany 0-based, dane)] z reliefów Wzory Powierzchni, których źródłem jest model."""
     import json
     from rt_bryla import ten_sam, zrodlo as zrodlo_operacji
     from rt_surface import relief, zrodlo_reliefu

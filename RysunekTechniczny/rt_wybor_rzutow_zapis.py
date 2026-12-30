@@ -55,7 +55,7 @@ def zapisz_na_arkuszu(page,ustawienia):
     doc.openTransaction('Wybór rzutów planszy epoki')
     try:
         if POLE not in page.PropertiesList:
-            page.addProperty('App::PropertyString',POLE,'TechDraw Studio','Wersjonowany wybór rzutów planszy prezentacyjnej.')
+            page.addProperty('App::PropertyString',POLE,'Rysunek Techniczny','Wersjonowany wybór rzutów planszy prezentacyjnej.')
         setattr(page,POLE,tekst)
         if getattr(page,POLE)!=tekst: raise ValueError('Nie potwierdzono zapisu wyboru.')
         doc.commitTransaction()

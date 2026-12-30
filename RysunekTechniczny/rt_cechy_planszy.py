@@ -40,7 +40,7 @@ def czytelne_nazwy(etykiety):
 def opisy_i_sciany(obs, *, tylko_opisy=False):
     """Zwięzłe opisy cech (gwint, moletowanie, wielowypust, wzory otworów) i ich ściany.
 
-    Źródłem jest rozpoznanie BREP z danymi PartDesign::Hole i Surface Studio
+    Źródłem jest rozpoznanie BREP z danymi PartDesign::Hole i Wzory Powierzchni
     (rt_rozpoznanie_cech). Tekst ma postać zapisu warsztatowego, np.
     „Gwint M3 – 6H”, „Moletowanie RGE 1 DIN 82 na Ø40”.
     """

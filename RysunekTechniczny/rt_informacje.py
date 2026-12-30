@@ -4,7 +4,7 @@ import platform
 from rt_zgodnosc import WERSJA
 from rt_jezyk import tr, jezyk_sesji
 
-NAZWA = 'TechDraw Studio'
+NAZWA = 'Rysunek Techniczny'
 AUTOR = 'SQ2KRR'
 KATALOG = Path(__file__).resolve().parent
 
@@ -39,7 +39,7 @@ def pokaz(rodzic=None):
     from PySide import QtCore, QtGui, QtWidgets as Q
     okno = Q.QDialog(rodzic)
     okno.setObjectName('RTInformacje')
-    okno.setWindowTitle(tr('O programie TechDraw Studio'))
+    okno.setWindowTitle(tr('O programie Rysunek Techniczny'))
     okno.setWindowIcon(QtGui.QIcon(str(KATALOG / 'ikona.svg')))
     uklad = Q.QVBoxLayout(okno)
     uklad.setContentsMargins(18, 16, 18, 14)
@@ -113,7 +113,7 @@ def pokaz(rodzic=None):
 
 class PolecenieInformacji:
     def GetResources(self):
-        return {'MenuText': tr('O programie'), 'ToolTip': tr('TechDraw Studio — wersja i autor / version and author')}
+        return {'MenuText': tr('O programie'), 'ToolTip': tr('Rysunek Techniczny — wersja i autor / version and author')}
 
     def IsActive(self):
         return True

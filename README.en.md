@@ -1,7 +1,7 @@
 <!-- Ten plik tworzy SQ2KRR/standard/zbuduj.py. Zmieniaj dane w SQ2KRR/standard/projekty/RysunekTechniczny.json. -->
 <p align="center"><img src="grafiki/naglowek.webp" width="100%" alt="Rysunek Techniczny"></p>
 
-# Rysunek Techniczny 1.0.10
+# Rysunek Techniczny 1.1
 
 [Polski](README.md) · **English** · [Русский](README.ru.md)
 
@@ -11,9 +11,9 @@ Select a solid and a style, and the add-on proposes views, sections and dimensio
 
 | Version | Status | Requires | Licence |
 |:---:|:---:|:---:|:---:|
-| 1.0.10 | for testing | FreeCAD 1.0+, TechDraw | [MIT](LICENSE) |
+| 1.1 | for testing | FreeCAD 1.0+, TechDraw | [MIT](LICENSE) |
 
-### [⬇ Download version 1.0.10](https://github.com/SQ2KRR/RysunekTechniczny/raw/main/docs/downloads/TechDrawStudio_1.0.10_MOD.zip)
+### [⬇ Download version 1.1](https://github.com/SQ2KRR/RysunekTechniczny/raw/main/docs/downloads/RysunekTechniczny-1.1.zip)
 
 <table>
 <tr>
@@ -35,19 +35,25 @@ Select a solid and a style, and the add-on proposes views, sections and dimensio
 
 1. Close FreeCAD and move any previous version out of the `Mod` folder.
 2. Extract the `RysunekTechniczny` folder into `Mod`. Run `App.getUserAppDataDir()` in the FreeCAD Python console to find the data folder.
-3. Start FreeCAD. The workbench list still shows the old name, **TechDraw Studio**.
+3. Start FreeCAD and select the **Rysunek Techniczny** workbench.
+
+## First steps
+
+1. Open a model and select the finished solid or Body.
+2. Choose a style, for example **ISO**, and a scale. **Fill** fits the drawing to the sheet.
+3. Press **Generate drawing** and read the report.
+4. Adjust the dimensions and title block in TechDraw, then save as PDF, SVG or PNG.
 
 ## Before you use it
 
 - Check the views, dimensions and tolerances before making a part.
-- Tested on selected models in FreeCAD 1.0 on Linux. A reported Windows issue with a flange and fully modelled thread remains open.
+- Version 1.1 was checked in FreeCAD 26.3 on Linux with a flange drawing. A reported Windows issue with a flange and fully modelled thread remains open.
 - The historical plates are modern interpretations, not patent documents.
 
 ## Documentation
 
 - [Installation and help](docs/INSTALL.md)
 - [Gallery of 18 examples](docs/GALLERY.md)
-- [What is new in 1.0.10](RELEASE_NOTES_1.0.10.md)
 - [Changelog](CHANGELOG.md)
 - [Third-party notices](THIRD_PARTY.md)
 - [Detailed description (Polish)](docs/OPIS_SZCZEGOLOWY.md)

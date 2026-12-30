@@ -128,7 +128,7 @@ def porownaj_punkty(przed,po):
     a,b=sprawdz(przed),sprawdz(po)
     if a['pid']==b['pid']: raise ValueError('Uruchom nowy proces FreeCAD, nie tylko zamknij dokument.')
     if a['sha256']!=b['sha256']: raise ValueError('Nie jest to identyczny zapis FCStd.')
-    if a['wersja']!=b['wersja']: raise ValueError('Niezgodna wersja FreeCAD lub TechDraw Studio.')
+    if a['wersja']!=b['wersja']: raise ValueError('Niezgodna wersja FreeCAD lub Rysunek Techniczny.')
     zmiany=roznice(a['migawki'],b['migawki']); braki=[]; liczba=0
     for n,d in b['migawki'].items():
         if not isinstance(d,dict) or not isinstance(d.get('wymiary'),dict): raise ValueError('Niepełna migawka arkusza.')

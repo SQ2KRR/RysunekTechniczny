@@ -12,7 +12,7 @@ from rt_styl_plakatu import DOMYSLNE, LISTY, ZAKRESY, ustawienia
 class Edytor(Q.QDialog):
     def __init__(self, rodzic, dane):
         super().__init__(rodzic)
-        self.setWindowTitle(tr('TechDraw Studio · Opracowanie plakatu'))
+        self.setWindowTitle(tr('Rysunek Techniczny · Opracowanie plakatu'))
         self.resize(610,570)
         self.pola={}
         self.grupy={}

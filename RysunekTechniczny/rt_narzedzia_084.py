@@ -75,7 +75,7 @@ def _cechy(zaz):
         try:
             if kandydat_reliefu(o):
                 z=zrodlo_reliefu(o); stan,opisy=kontrola_reliefu(o,len(z.Shape.Faces))
-                dane=dict(stan=stan,typ='relief Surface Studio',zrodlo=z.Name,uwagi=opisy,
+                dane=dict(stan=stan,typ='relief dodatku Wzory Powierzchni',zrodlo=z.Name,uwagi=opisy,
                     reprezentacja='Istniejąca bryła bazowa; rysunek nie zawiera rzeczywistego reliefu. Wymiary powierzchni wymagają zatwierdzenia.')
             elif o.TypeId.startswith('Mesh::'):
                 dane=dict(typ='siatka',stan='diagnostyka',kandydaci=analiza_siatki(o))

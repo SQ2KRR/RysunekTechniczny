@@ -1,4 +1,4 @@
-"""Opis walca z danych Surface Studio, bez przypisywania klasy ISO."""
+"""Opis walca z danych Wzory Powierzchni, bez przypisywania klasy ISO."""
 import json
 from math import dist, isfinite
 from rt_bryla import ten_sam, zrodlo
@@ -39,7 +39,7 @@ def opis(r):
             or dane['zrodlo']['nazwa'] != ob.Name
             or dane['trojkaty'] != r.Mesh.CountFacets or not dane['trojkaty']
             or len(mapa) != 1 or len(dane['sciany']) != 1):
-        raise ValueError('Wymagany spójny opis jednej ściany i siatki Surface Studio.')
+        raise ValueError('Wymagany spójny opis jednej ściany i siatki dodatku Wzory Powierzchni.')
     w = dane['sciany'][0]
     k = w['sciana']
     p = mapa[k]['parametry']

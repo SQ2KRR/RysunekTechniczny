@@ -1,4 +1,4 @@
-"""Odczyt kontraktu Surface Studio bez importowania dodatku i bez przebudowy siatki.
+"""Odczyt kontraktu Wzory Powierzchni bez importowania dodatku i bez przebudowy siatki.
 Źródło: freecad/SurfaceStudio/obiekt.py, właściwości obiektu reliefu.
 Nie interpretujemy wzoru jako normatywnego oznaczenia moletowania.
 """
@@ -10,7 +10,7 @@ def zrodlo_reliefu(o):
     if not relief(o): return o
     z=o.Zrodlo
     if z.Document.Name!=o.Document.Name or z.Name==o.Name:
-        raise ValueError('Relief Surface Studio ma obce lub nieprawidłowe źródło.')
+        raise ValueError('Relief dodatku Wzory Powierzchni ma obce lub nieprawidłowe źródło.')
     return z
 
 
@@ -19,7 +19,7 @@ def uwagi_surface(doc,obs):
     for r in doc.Objects:
         if not kandydat_reliefu(r): continue
         if not relief(r):
-            wynik.append('Surface Studio: '+r.Label+' — brak źródła reliefu; nie ustalono powiązania.')
+            wynik.append('Wzory Powierzchni: '+r.Label+' — brak źródła reliefu; nie ustalono powiązania.')
             continue
         z=zrodlo_reliefu(r)
         # Także powiązanie z końcową operacją PartDesign.
@@ -27,7 +27,7 @@ def uwagi_surface(doc,obs):
         z=zrodlo(z)
         if (z.Document.Name,z.Name) not in zrodla: continue
         stan='nieaktualny' if r.Nieaktualny else 'wyłączony' if not getattr(r,'Aktywny',True) else 'stan zapisany: aktualny (podpis niezweryfikowany)'
-        wynik.append(f'Surface Studio: {r.Label} ({stan}). Rysunek i izometria pokazują bryłę bazową, nie relief. Obszar, typ oraz parametry moletowania potwierdź i opisz oddzielnie.')
+        wynik.append(f'Wzory Powierzchni: {r.Label} ({stan}). Rysunek i izometria pokazują bryłę bazową, nie relief. Obszar, typ oraz parametry moletowania potwierdź i opisz oddzielnie.')
         try:
             if r.Nieaktualny or not getattr(r,'Aktywny',True): continue
             wynik.extend('Zapisane parametry (do potwierdzenia, nie oznaczenie normatywne): '+w for w in opis_powierzchni(r.ScianyJSON))
@@ -83,7 +83,7 @@ def kontrola_reliefu(r, liczba_scian=None):
         if liczba_scian is not None and any(int(k[4:])>liczba_scian for k in sciany):
             return 'blokada',['Co najmniej jedna zapisana ściana nie istnieje w źródle reliefu.']
         if not isinstance(r.WersjaSurfaceStudio,str) or not r.WersjaSurfaceStudio.strip():
-            return 'nieustalone',['Brak wersji Surface Studio.']
+            return 'nieustalone',['Brak wersji Wzory Powierzchni.']
         if not isinstance(r.PodpisZrodla,str) or not r.PodpisZrodla.strip():
             return 'nieustalone',['Brak zapisanego podpisu źródła.']
     except (ValueError,RuntimeError,AttributeError,TypeError,OverflowError) as e:

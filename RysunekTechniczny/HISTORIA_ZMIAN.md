@@ -1,5 +1,11 @@
 # Historia zmian
 
+## 1.1 — 30.12.2026
+
+- Dodatek nazywa się teraz **Rysunek Techniczny** (dawniej TechDraw Studio): w menu, oknach, komunikatach i dokumentacji.
+- Numer wersji ma postać X.Y.
+- Folder dodatku, nazwy poleceń i ustawienia użytkownika zostają bez zmian, więc wcześniejsze rysunki się otwierają.
+
 ## 1.0.10 · Wersja testowa
 
 - Rzuty i przekroje tworzą zwarty, wyśrodkowany zespół. Po wymiarowaniu generator może przesunąć cały zestaw nad tabliczką z zachowaniem wzajemnego wyrównania.

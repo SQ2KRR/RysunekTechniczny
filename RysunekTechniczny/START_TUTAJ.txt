@@ -1,12 +1,12 @@
-TechDraw Studio 1.0.10  |  SQ2KRR  |  Wydanie / Release
+Rysunek Techniczny 1.1  |  SQ2KRR  |  Wydanie / Release
 
 PL   Zamknij FreeCAD. Przenieś poprzednią wersję poza Mod. Wypakuj folder
      RysunekTechniczny do Mod. Sprawdź Mod/RysunekTechniczny/InitGui.py.
-     Uruchom FreeCAD, wybierz TechDraw Studio i zaznacz bryłę w drzewie.
+     Uruchom FreeCAD, wybierz Rysunek Techniczny i zaznacz bryłę w drzewie.
      Wybierz styl, uzupełnij „Najważniejsze ustawienia” i kliknij główny
      przycisk. Instrukcja jest w README.md i w ⋯ → O programie.
 
 EN   Close FreeCAD. Move the old version outside Mod. Extract the folder
      RysunekTechniczny into Mod. Check Mod/RysunekTechniczny/InitGui.py.
-     Start FreeCAD, select TechDraw Studio and a solid in the tree.
+     Start FreeCAD, select Rysunek Techniczny and a solid in the tree.
      See README.md and ⋯ → About for installation and usage.

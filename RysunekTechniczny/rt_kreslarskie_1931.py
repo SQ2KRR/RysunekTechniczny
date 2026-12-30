@@ -26,5 +26,5 @@ def rejestruj():
         _ID[rodzina]=ident
     if brakujace:
         import FreeCAD as App
-        App.Console.PrintWarning('TechDraw Studio: opcjonalne lokalne kroje niezarejestrowane: '+', '.join(brakujace)+'\n')
+        App.Console.PrintWarning('Rysunek Techniczny: opcjonalne lokalne kroje niezarejestrowane: '+', '.join(brakujace)+'\n')
     return tuple(_ID)

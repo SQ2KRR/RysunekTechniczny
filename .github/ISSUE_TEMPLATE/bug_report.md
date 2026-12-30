@@ -1,12 +1,12 @@
 ---
 name: Bug report / Zgłoszenie błędu
-about: Help reproduce a TechDraw Studio issue
+about: Help reproduce a Rysunek Techniczny issue
 title: ''
 labels: ''
 assignees: ''
 ---
 
-**FreeCAD and TechDraw Studio versions / Wersje:**
+**FreeCAD and Rysunek Techniczny versions / Wersje:**
 
 **Operating system / System:**
 

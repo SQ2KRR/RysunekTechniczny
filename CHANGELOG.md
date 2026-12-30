@@ -1,5 +1,11 @@
 # Historia zmian
 
+## 1.1 — 30.12.2026
+
+- Dodatek nazywa się teraz **Rysunek Techniczny** (dawniej TechDraw Studio): w menu, oknach, komunikatach i dokumentacji.
+- Numer wersji ma postać X.Y.
+- Folder dodatku, nazwy poleceń i ustawienia użytkownika zostają bez zmian, więc wcześniejsze rysunki się otwierają.
+
 ## 1.0.10 · wersja testowa
 
 Wyśrodkowanie zwymiarowanych rzutów i przekrojów, rozmieszczenie izometrii i dobór formatu przy ręcznej podziałce. Wersja obejmuje też poprawki orientacji płyt, cięć przez otwory i odnośników faz z 1.0.9. [Opis zmian i testów](RELEASE_NOTES_1.0.10.md).

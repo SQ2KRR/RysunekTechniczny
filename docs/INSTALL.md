@@ -1,8 +1,8 @@
-# TechDraw Studio — instalacja i instrukcja / Installation and guide
+# Rysunek Techniczny — instalacja i instrukcja / Installation and guide
 
-**Najnowsza wersja testowa: 1.0.10 · SQ2KRR · FreeCAD · PL / EN**
+**Najnowsza wersja testowa: 1.1 · SQ2KRR · FreeCAD · PL / EN**
 
-[**Pobierz 1.0.10 ZIP / Download 1.0.10 ZIP**](https://github.com/SQ2KRR/TechDrawStudio/raw/refs/heads/main/docs/downloads/TechDrawStudio_1.0.10_MOD.zip) · [Opis zmian / Release notes](../RELEASE_NOTES_1.0.10.md) · [Wszystkie wydania / All versions](DOWNLOAD.md)
+[**Pobierz 1.1 ZIP / Download 1.1 ZIP**](downloads/RysunekTechniczny-1.1.zip) · [Opis zmian / Release notes](../CHANGELOG.md) · [Wszystkie wydania / All versions](DOWNLOAD.md)
 
 Wybierz jeden kompletny pakiet. Starsza wersja 1.0.0 jest nadal dostępna w archiwum. / Choose one complete package. The first public release 1.0.0 remains available in the archive.
 
@@ -15,7 +15,7 @@ Wymagany jest FreeCAD z TechDraw oraz dołączonymi Pythonem i PySide. Wszystkie
 1. W systemie Windows z FreeCAD 26.3 otwórz w Eksploratorze plików `%APPDATA%\FreeCAD\v26-3\Mod`. Jeśli katalog `Mod` nie istnieje, utwórz go. W innej wersji FreeCAD użyj katalogu `Mod` aktywnego profilu. Jego ścieżkę można sprawdzić w konsoli Pythona FreeCAD poleceniem `import os, FreeCAD as App; print(os.path.join(App.getUserAppDataDir(), "Mod"))`.
 2. Zamknij FreeCAD. Przenieś poprzednią wersję dodatku **poza** katalog `Mod` (samo przemianowanie wewnątrz `Mod` zostawia drugą kopię programu).
 3. Rozpakuj **ZIP wybranego wydania / the selected release ZIP** do `Mod`. Musi istnieć plik `Mod/RysunekTechniczny/InitGui.py`.
-4. Uruchom FreeCAD i wybierz środowisko **TechDraw Studio**. Panel otworzysz też z menu **Rysunek techniczny → Panel TechDraw Studio**.
+4. Uruchom FreeCAD i wybierz środowisko **Rysunek Techniczny**. Panel otworzysz też z menu **Rysunek techniczny → Panel Rysunek Techniczny**.
 
 ## Pierwszy rysunek
 
@@ -27,7 +27,7 @@ Wymagany jest FreeCAD z TechDraw oraz dołączonymi Pythonem i PySide. Wszystkie
 
 ## Zapis arkusza i planszy
 
-W środowisku **TechDraw Studio** otwórz kartę rysunku. Na górze po prawej wybierz **Zapisz SVG…**, **PDF…** lub **PNG 300 dpi…**. Pasek działa we wszystkich ośmiu stylach, także na otwartym ponownie arkuszu ISO. Jeżeli FreeCAD nie pozwala dodać paska do okna arkusza, przyciski znajdziesz w panelu. Zapis obejmuje bieżący arkusz wraz z ręcznymi poprawkami. Powiększenie widoku na ekranie nie wpływa na rozmiar wydruku.
+W środowisku **Rysunek Techniczny** otwórz kartę rysunku. Na górze po prawej wybierz **Zapisz SVG…**, **PDF…** lub **PNG 300 dpi…**. Pasek działa we wszystkich ośmiu stylach, także na otwartym ponownie arkuszu ISO. Jeżeli FreeCAD nie pozwala dodać paska do okna arkusza, przyciski znajdziesz w panelu. Zapis obejmuje bieżący arkusz wraz z ręcznymi poprawkami. Powiększenie widoku na ekranie nie wpływa na rozmiar wydruku.
 
 Dodatek pamięta ostatni folder udanego zapisu w bieżącym profilu FreeCAD. Po zapisaniu PNG kolejny PDF lub SVG otworzy się w tym samym folderze, również po restarcie i zmianie stylu. Anulowanie lub błąd nie zmieniają tego ustawienia. Gdy folderu brakuje, dodatek proponuje Dokumenty lub katalog domowy. Jeśli nazwa jest zajęta, proponuje kolejną z numerem w nawiasie.
 
@@ -39,7 +39,7 @@ Analiza działa na ścianach bryły (B-Rep), a nie na krawędziach rzutu, więc 
 
 - **otwory** przelotowe i nieprzelotowe, otwory osiowe, wytoczenia, **wybrania pierścieniowe** wokół piasty;
 - **gwinty** z operacji PartDesign::Hole (także otwory z kilku okręgów szkicu i powielone szykiem). Na arkuszu: odnośnik „M3 – 6H” (głębokość przy otworze nieprzelotowym; jednakowe otwory razem, np. „2× M5 – 6H, gł. 8”), cienkie linie średnicy nominalnej w przekroju i łuk 3/4 w widoku od czoła. Automatyczny wymiar Ø wiertła pod gwint jest zastępowany oznaczeniem gwintu. Otwór o średnicy wiertła pod gwint bez danych gwintu trafia tylko do raportu jako podpowiedź;
-- **moletowanie** z danych Surface Studio: oznaczenie wg DIN 82 (RAA, RBL, RBR, RGE, RGV, RKE, RKV + podziałka), fragment wzoru na tworzącej i odnośnik. Podziałka spoza szeregu DIN 82 jest opisana wprost;
+- **moletowanie** z danych Wzory Powierzchni: oznaczenie wg DIN 82 (RAA, RBL, RBR, RGE, RGV, RKE, RKV + podziałka), fragment wzoru na tworzącej i odnośnik. Podziałka spoza szeregu DIN 82 jest opisana wprost;
 - **wielowypusty i uzębienia** (liczba zębów, średnice), **wzory otworów** na okręgu podziałowym (n× Ø na Ø PCD), czopy, fazy i stożki.
 
 ## Plansze i plakat
@@ -77,16 +77,16 @@ Ustawienia pisma są pamiętane osobno dla każdego stylu w profilu FreeCAD. Wyb
 
 ## English quick start
 
-**TechDraw Studio** creates editable TechDraw sheets from 3D models in FreeCAD: views, sections, isometric views, dimensions and B-Rep feature recognition (holes, threads from PartDesign::Hole, knurling from Surface Studio metadata, splines, hole patterns) with leader callouts. It also renders Leonardo, Tesla and Edison style plates and a poster. It works offline.
+**Rysunek Techniczny** creates editable TechDraw sheets from 3D models in FreeCAD: views, sections, isometric views, dimensions and B-Rep feature recognition (holes, threads from PartDesign::Hole, knurling from Wzory Powierzchni metadata, splines, hole patterns) with leader callouts. It also renders Leonardo, Tesla and Edison style plates and a poster. It works offline.
 
 1. Close FreeCAD, move any previous copy outside `Mod`, extract **ZIP wybranego wydania / the selected release ZIP** so that `Mod/RysunekTechniczny/InitGui.py` exists.
-2. Start FreeCAD, choose **TechDraw Studio**, select the finished solid or Body.
+2. Start FreeCAD, choose **Rysunek Techniczny**, select the finished solid or Body.
 3. Pick a style, fill **Essential settings**, press the main button. Everything else is under **More settings** and **Advanced**.
 4. Read the operation details and check the drawing before manufacturing.
 
 ### Export a sheet or plate
 
-With TechDraw Studio active, open the drawing tab and choose **Save SVG…**, **PDF…** or **PNG 300 dpi…** at the top right. All eight styles share the folder of your last successful export, including after a restart. Cancelling leaves the folder unchanged. If it disappears, the dialog starts in Documents or your home directory. The paper size determines the output size. Textured prints retain their embedded raster image in PDF and SVG. Keep the FCStd file for editing.
+With Rysunek Techniczny active, open the drawing tab and choose **Save SVG…**, **PDF…** or **PNG 300 dpi…** at the top right. All eight styles share the folder of your last successful export, including after a restart. Cancelling leaves the folder unchanged. If it disappears, the dialog starts in Documents or your home directory. The paper size determines the output size. Textured prints retain their embedded raster image in PDF and SVG. Keep the FCStd file for editing.
 
 ### Poster colour and lettering
 

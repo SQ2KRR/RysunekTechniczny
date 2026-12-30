@@ -219,7 +219,7 @@ def utworz(obs,tryb,format_arkusza,lewy,gora,przekroj,ukryte,procent, styl="wars
             from rt_kontrola_rzutow_cad import dopasuj_przekroj
             dopasuj_przekroj(s)
         except Exception as e:
-            App.Console.PrintWarning('TechDraw Studio: nie potwierdzono położenia przekroju: '+str(e)+'\n')
+            App.Console.PrintWarning('Rysunek Techniczny: nie potwierdzono położenia przekroju: '+str(e)+'\n')
             if zglos_uwage is not None: zglos_uwage('Położenie przekroju',e)
     if auto_wymiary:
         from rt_proces_cad import ponow_puste_rzuty

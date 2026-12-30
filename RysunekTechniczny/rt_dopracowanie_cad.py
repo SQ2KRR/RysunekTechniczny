@@ -51,7 +51,7 @@ def dopracuj(strony, obs, rozpoznania, nowe):
             uwagi.extend(krok())
         except Exception as e:
             # Jeden krok nie może zablokować pozostałych; arkusz zostaje ważny.
-            App.Console.PrintWarning(f'TechDraw Studio: dopracowanie arkusza — {type(e).__name__}: {e}\n')
+            App.Console.PrintWarning(f'Rysunek Techniczny: dopracowanie arkusza — {type(e).__name__}: {e}\n')
             uwagi.append(f'Dopracowanie arkusza: {type(e).__name__}: {e}')
         uwagi.extend(przelicz(strony))
     return uwagi

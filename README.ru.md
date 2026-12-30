@@ -1,7 +1,7 @@
 <!-- Ten plik tworzy SQ2KRR/standard/zbuduj.py. Zmieniaj dane w SQ2KRR/standard/projekty/RysunekTechniczny.json. -->
 <p align="center"><img src="grafiki/naglowek.webp" width="100%" alt="Rysunek Techniczny"></p>
 
-# Rysunek Techniczny 1.0.10
+# Rysunek Techniczny 1.1
 
 [Polski](README.md) · [English](README.en.md) · **Русский**
 
@@ -11,9 +11,9 @@
 
 | Версия | Состояние | Требования | Лицензия |
 |:---:|:---:|:---:|:---:|
-| 1.0.10 | для испытаний | FreeCAD 1.0+, TechDraw | [MIT](LICENSE) |
+| 1.1 | для испытаний | FreeCAD 1.0+, TechDraw | [MIT](LICENSE) |
 
-### [⬇ Скачать версию 1.0.10](https://github.com/SQ2KRR/RysunekTechniczny/raw/main/docs/downloads/TechDrawStudio_1.0.10_MOD.zip)
+### [⬇ Скачать версию 1.1](https://github.com/SQ2KRR/RysunekTechniczny/raw/main/docs/downloads/RysunekTechniczny-1.1.zip)
 
 <table>
 <tr>
@@ -35,19 +35,25 @@
 
 1. Закройте FreeCAD и переместите прежнюю версию за пределы каталога `Mod`.
 2. Распакуйте папку `RysunekTechniczny` в `Mod`. Каталог данных покажет `App.getUserAppDataDir()` в консоли Python FreeCAD.
-3. Запустите FreeCAD. В списке верстаков пока осталось старое имя **TechDraw Studio**.
+3. Запустите FreeCAD и выберите верстак **Rysunek Techniczny**.
+
+## Первые шаги
+
+1. Откройте модель и выделите готовое тело или Body.
+2. Выберите стиль, например **ISO**, и масштаб. **Fill** подгоняет чертёж под лист.
+3. Нажмите **Generate drawing** (создать чертёж) и прочитайте отчёт.
+4. Исправьте размеры и основную надпись в TechDraw, затем сохраните PDF, SVG или PNG.
 
 ## Перед использованием
 
 - Перед изготовлением детали проверьте виды, размеры и допуски.
-- Версия проверена на отдельных моделях в FreeCAD 1.0 под Linux. Ошибка в Windows с фланцем и смоделированной резьбой пока не исправлена.
+- Версия 1.1 проверена в FreeCAD 26.3 под Linux на чертеже фланца. Ошибка в Windows с фланцем и смоделированной резьбой пока не исправлена.
 - Исторические листы — современная интерпретация, а не патентные документы.
 
 ## Документация
 
 - [Установка и помощь (на английском)](docs/INSTALL.md)
 - [Галерея: 18 примеров](docs/GALLERY.md)
-- [Новое в 1.0.10](RELEASE_NOTES_1.0.10.md)
 - [История изменений](CHANGELOG.md)
 - [Материалы других авторов](THIRD_PARTY.md)
 - [Подробное описание (на польском)](docs/OPIS_SZCZEGOLOWY.md)

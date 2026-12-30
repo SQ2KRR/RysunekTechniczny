@@ -44,7 +44,7 @@ def potwierdz_cad(app, pref, numer):
     try:
         potwierdz(pref, numer, app.saveParameter)
     except Exception as blad:
-        app.Console.PrintError('TechDraw Studio: arkusz utworzono, ale nie potwierdzono trwałego zapisu numeracji: ' + str(blad) + '\n')
+        app.Console.PrintError('Rysunek Techniczny: arkusz utworzono, ale nie potwierdzono trwałego zapisu numeracji: ' + str(blad) + '\n')
         # Błąd ma być również widoczny w panelu; nie przerywamy tworzenia arkuszy uzupełniających.
         from PySide import QtWidgets as Q
         Q.QMessageBox.warning(None, 'Numeracja rysunków', 'Arkusz zachowano, ale nie potwierdzono zapisu następnego numeru na dysku. Sprawdź preferencje FreeCAD.\n' + str(blad))

@@ -4,9 +4,9 @@ import FreeCADGui as Gui
 class RysunekTechnicznyWorkbench(Gui.Workbench):
     # Aby środowisko pojawiło się na liście także przy usterce zasobów,
     # na etapie rejestracji potrzebne są jedynie FreeCADGui i biblioteka standardowa.
-    MenuText = 'TechDraw Studio'
+    MenuText = 'Rysunek Techniczny'
     ToolTip = 'Automatyczne rysunki wykonawcze na natywnym TechDraw'
-    WersjaStudio = '1.0.10'
+    WersjaStudio = '1.1'
 
     def __init__(self):
         # FreeCAD kompiluje InitGui.py z pełną ścieżką. Globalne __file__

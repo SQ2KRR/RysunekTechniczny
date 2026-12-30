@@ -49,12 +49,12 @@ def wymiar(d):
 
 
 def powierzchnie(r):
-    """ScianyJSON zgodnie z kontraktem Surface Studio 1.0; nie zgadujemy DIN."""
+    """ScianyJSON zgodnie z kontraktem Wzory Powierzchni 1.0; nie zgadujemy DIN."""
     from rt_surface import opis_powierzchni
     if r.Nieaktualny:
-        return ['Surface Studio: relief nieaktualny; wymaga przeliczenia.']
+        return ['Wzory Powierzchni: relief nieaktualny; wymaga przeliczenia.']
     if not getattr(r,'Aktywny',True):
-        return ['Surface Studio: relief wyłączony; parametry nie opisują bieżącego widoku.']
+        return ['Wzory Powierzchni: relief wyłączony; parametry nie opisują bieżącego widoku.']
     zapis = r.ScianyJSON
     opis_powierzchni(zapis)  # istniejąca walidacja rozmiaru, kluczy, zakresów
     grupy = defaultdict(list)
@@ -75,7 +75,7 @@ def powierzchnie(r):
         sciany.sort(key=lambda s:int(s[4:]))
         # Długie listy pozostają w źródłowym ScianyJSON, liczba jest jawna.
         gdzie=', '.join(sciany) if len(sciany)<=8 else f'{len(sciany)} ścian (pełna lista w ScianyJSON)'
-        wynik.append(f'Surface Studio — {gdzie}: {opis}.')
+        wynik.append(f'Wzory Powierzchni — {gdzie}: {opis}.')
     wynik.append('Parametry zapisane; geometria rzutów przedstawia bryłę bazową, nie relief.')
     return wynik
 
@@ -127,7 +127,7 @@ def z_arkusza(page, styl):
                     wynik.append('Parametry zastosowane wymagają sprawdzenia.')
             wynik.extend(powierzchnie(r))
         except (ValueError,RuntimeError,AttributeError,TypeError,OverflowError):
-            wynik.append('Surface Studio: nie odczytano metadanych reliefu; sprawdź model.')
+            wynik.append('Wzory Powierzchni: nie odczytano metadanych reliefu; sprawdź model.')
     return tuple(wynik)
 
 

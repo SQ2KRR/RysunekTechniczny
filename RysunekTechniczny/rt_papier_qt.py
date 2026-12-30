@@ -128,7 +128,7 @@ class Papier(Q.QWidget):
 def edytuj_arkusz(panel):
     import json
     okno=Q.QDialog(panel)
-    okno.setWindowTitle(tr('TechDraw Studio · Papier i siatka arkusza'))
+    okno.setWindowTitle(tr('Rysunek Techniczny · Papier i siatka arkusza'))
     pion=Q.QVBoxLayout(okno)
     karta=Papier(False)
     pion.addWidget(karta)

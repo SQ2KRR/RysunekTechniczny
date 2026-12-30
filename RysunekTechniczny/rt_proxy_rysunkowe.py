@@ -74,7 +74,7 @@ def z_wyboru(zaz):
     from rt_bryla import ksztalt_globalny
     from rt_surface import kandydat_reliefu,kontrola_reliefu,zrodlo_reliefu
     from rt_rzuty_epoki import projektuj,linie
-    if len(zaz)!=1: raise ValueError('Zaznacz jeden relief Surface Studio lub ściany jednej bryły.')
+    if len(zaz)!=1: raise ValueError('Zaznacz jeden relief dodatku Wzory Powierzchni lub ściany jednej bryły.')
     o=zaz[0].Object
     if kandydat_reliefu(o):
         z=zrodlo_reliefu(o)

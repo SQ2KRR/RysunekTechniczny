@@ -2,9 +2,9 @@
 
 - **free-drawing**, Tobias Koehler: https://github.com/TobiasKoehlerETH/free-drawing — `fd_drawing/builder.py`, funkcje `choose_layout`, `_proj_score`. Adaptacja idei hierarchicznego wyboru kierunków i oceny ekspozycji powierzchni. Zachowano własną geometrię, plan wymiarowania, oznaczenia i preferencję trzech rzutów. Nie przeniesiono aplikacji ani całej biblioteki.
 - **X1 Feature Recognition Macro**, Mathias Clarke (Clarke-Projects): https://github.com/Clarke-Projects/X1-Feature-Recognition-Macro-for-FreeCAD — inspiracja rejestrem obserwacji, decyzji i przyczyn odrzucenia. Własna implementacja rejestru używa natywnych dowodów BREP/HLR. Nie przejęto punktacji ani tolerancji dopasowania siatek.
-- **TechDraw-MCP-Agent**, XDP-Opt: https://github.com/XDP-Opt/TechDraw-MCP-Agent — inspiracja kontrolą wyniku i poprawkami ograniczonymi warunkami. Istniejąca własna pętla korekty TechDraw Studio pozostaje aktywna. Nie włączono agenta, MCP, modeli językowych ani zależności sieciowych.
+- **TechDraw-MCP-Agent**, XDP-Opt: https://github.com/XDP-Opt/TechDraw-MCP-Agent — inspiracja kontrolą wyniku i poprawkami ograniczonymi warunkami. Istniejąca własna pętla korekty Rysunek Techniczny pozostaje aktywna. Nie włączono agenta, MCP, modeli językowych ani zależności sieciowych.
 
-Źródła udostępnione na licencji MIT (pliki LICENSE w repozytoriach). Poniższe zawiadomienia i warunki zachowano dla adaptacji. Nie zmieniają one licencji pozostałego kodu ani czcionek TechDraw Studio.
+Źródła udostępnione na licencji MIT (pliki LICENSE w repozytoriach). Poniższe zawiadomienia i warunki zachowano dla adaptacji. Nie zmieniają one licencji pozostałego kodu ani czcionek Rysunek Techniczny.
 
 MIT License
 

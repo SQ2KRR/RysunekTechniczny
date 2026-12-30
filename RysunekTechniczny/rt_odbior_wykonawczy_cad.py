@@ -20,7 +20,7 @@ def diagnostyka(strony):
     from rt_audyt_rzutow_cad import audyt as audyt_rzutow
     dodatkowe=[]; surface_przed=None
     try: surface_przed=migawka_surface(strony[0].Document)
-    except Exception as e: problemy.append("Surface Studio: "+str(e))
+    except Exception as e: problemy.append("Wzory Powierzchni: "+str(e))
     try: podpis=podpis_stron(strony)
     except Exception as e: problemy.append('Źródła: '+str(e))
     from rt_bezpieczny_wymiar import audyt_izometrii

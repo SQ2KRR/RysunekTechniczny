@@ -1,6 +1,6 @@
-# TechDraw Studio 1.0.10 · Licencje / Licenses
+# Rysunek Techniczny 1.1 · Licencje / Licenses
 
-Autorskie moduły i szablony projektu TechDraw Studio są udostępniane na licencji MIT. Pełny tekst znajduje się w pliku LICENSE. Zawiadomienia dotyczące inspiracji i adaptacji znajdują się w LICENCJE_INSPIRACJI.md.
+Autorskie moduły i szablony projektu Rysunek Techniczny są udostępniane na licencji MIT. Pełny tekst znajduje się w pliku LICENSE. Zawiadomienia dotyczące inspiracji i adaptacji znajdują się w LICENCJE_INSPIRACJI.md.
 
 Original project code and templates are distributed under MIT. Preserve the copyright and license notices in LICENSE and LICENCJE_INSPIRACJI.md. The following third-party fonts have their own copyright and SIL Open Font License 1.1 notices.
 
@@ -25,7 +25,7 @@ The STUDIO lettering, glyph atlases and generated backgrounds and previews are p
 
 MIT License
 
-Copyright (c) 2026 SQ2KRR (TechDraw Studio)
+Copyright (c) 2026 SQ2KRR (Rysunek Techniczny)
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal

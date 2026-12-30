@@ -1,4 +1,4 @@
-"""Panel TechDraw Studio (STUDIO Precision 1.0): model → styl → rzuty → arkusz → opracuj.
+"""Panel Rysunek Techniczny (STUDIO Precision 1.0): model → styl → rzuty → arkusz → opracuj.
 
 Niemodalny panel, bez zmian globalnych preferencji TechDraw. Wszystkie
 dotychczasowe funkcje pozostają dostępne — rzadziej używane są w zwijanej
@@ -53,7 +53,7 @@ class ObserwatorZaznaczenia:
 
 class Panel(Q.QDockWidget):
     def __init__(self):
-        super().__init__('TechDraw Studio', Gui.getMainWindow())
+        super().__init__('Rysunek Techniczny', Gui.getMainWindow())
         self.setObjectName('RTPanelGlowny')
         self.setAllowedAreas(QtCore.Qt.LeftDockWidgetArea | QtCore.Qt.RightDockWidgetArea)
         import rt_polecenia as R
@@ -94,7 +94,7 @@ class Panel(Q.QDockWidget):
         korzen=Q.QWidget(); korzen.setProperty('studio_root','true'); self.korzen=korzen
         uklad_k=Q.QVBoxLayout(korzen); uklad_k.setContentsMargins(0,0,0,0); uklad_k.setSpacing(0)
         from pathlib import Path
-        self.naglowek=S.Naglowek('TechDraw Studio','Rysunek techniczny • plansze epok',Path(__file__).with_name('ikona.svg'),modul='tech')
+        self.naglowek=S.Naglowek('Rysunek Techniczny','Rysunki warsztatowe • plansze epok',Path(__file__).with_name('ikona.svg'),modul='tech')
         uklad_k.addWidget(self.naglowek)
         self.status=S.Komunikat('Wybierz model i styl, następnie generuj.'); self.status.setTextFormat(QtCore.Qt.PlainText)
         w=Q.QWidget(); u=Q.QVBoxLayout(w); u.setContentsMargins(8,8,8,0); u.addWidget(self.status)
@@ -642,9 +642,9 @@ class Panel(Q.QDockWidget):
             def zmien_jezyk(_=False,kod=kod):
                 try:
                     ustaw(self.pref,kod,App.saveParameter)
-                    Q.QMessageBox.information(self,tr('TechDraw Studio'),tr('Zapisano język. Uruchom ponownie FreeCAD, aby odświeżyć cały interfejs.', None if kod=='auto' else kod))
+                    Q.QMessageBox.information(self,tr('Rysunek Techniczny'),tr('Zapisano język. Uruchom ponownie FreeCAD, aby odświeżyć cały interfejs.', None if kod=='auto' else kod))
                 except Exception as blad:
-                    Q.QMessageBox.warning(self,tr('TechDraw Studio'),tr(str(blad)))
+                    Q.QMessageBox.warning(self,tr('Rysunek Techniczny'),tr(str(blad)))
             akcja.triggered.connect(zmien_jezyk)
         m.addAction(tr('Pomoc: kroki panelu'),self.pomoc)
         m.addAction(tr('O programie'),self.o_programie)
@@ -695,7 +695,7 @@ class Panel(Q.QDockWidget):
         pokaz(self)
 
     def pomoc(self):
-        Q.QMessageBox.information(self,tr('TechDraw Studio — kroki'),tr('1. Zaznacz bryłę w drzewie lub w 3D.\n2. Wybierz styl (miniatury pokazują rzeczywiste plansze).\n3. Ustaw rzuty i przekrój.\n4. Format, podziałka, tabliczka.\n5. Dla stylów epok — papier i dodatki planszy.\n\n„Opracuj rysunek” tworzy natywny arkusz TechDraw. Plansze Leonarda, Tesli i Edisona powstają obok, bez zmian w dokumentacji wykonawczej.\nZaznacz istniejący arkusz, aby zmienić skalę, tabliczkę albo pokazać planszę epoki.'))
+        Q.QMessageBox.information(self,tr('Rysunek Techniczny — kroki'),tr('1. Zaznacz bryłę w drzewie lub w 3D.\n2. Wybierz styl (miniatury pokazują rzeczywiste plansze).\n3. Ustaw rzuty i przekrój.\n4. Format, podziałka, tabliczka.\n5. Dla stylów epok — papier i dodatki planszy.\n\n„Opracuj rysunek” tworzy natywny arkusz TechDraw. Plansze Leonarda, Tesli i Edisona powstają obok, bez zmian w dokumentacji wykonawczej.\nZaznacz istniejący arkusz, aby zmienić skalę, tabliczkę albo pokazać planszę epoki.'))
 
     def miniatura_kafla(self,klucz):
         from pathlib import Path
@@ -1839,7 +1839,7 @@ class Panel(Q.QDockWidget):
                 bledy.append(dodatkowy.strip()); self._stan_operacji='uwagi'
             from rt_surface import uwagi_surface
             try: bledy.extend(uwagi_surface(obs[0].Document,obs))
-            except Exception as e: bledy.append("Surface Studio: nie potwierdzono powiązania — "+str(e))
+            except Exception as e: bledy.append("Wzory Powierzchni: nie potwierdzono powiązania — "+str(e))
             uwagi_gwintu = []
             if tryb=='auto' and strony and len(obs)==1 and self.styl in ('iso','warsztat') and not wewnetrznie and not trzy_rzuty:
                 try:
@@ -2269,6 +2269,6 @@ def ukryj():
 class PoleceniePanelu:
     def GetResources(self):
         from pathlib import Path
-        return {'MenuText':tr('Panel TechDraw Studio'),'ToolTip':tr('Otwórz panel: model → styl → rzuty → arkusz → opracuj'),'Pixmap':str(Path(__file__).with_name('ikona.svg'))}
+        return {'MenuText':tr('Panel Rysunek Techniczny'),'ToolTip':tr('Otwórz panel: model → styl → rzuty → arkusz → opracuj'),'Pixmap':str(Path(__file__).with_name('ikona.svg'))}
     def IsActive(self): return True
     def Activated(self): pokaz()

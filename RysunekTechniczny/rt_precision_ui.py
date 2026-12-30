@@ -16,7 +16,7 @@ WERSJA = '0.3.0'
 
 
 def tlumacz(pl, en):
-    # Surface Studio zachowuje własny wybór języka; nowe napisy mają PL/EN.
+    # Wzory Powierzchni zachowuje własny wybór języka; nowe napisy mają PL/EN.
     jezyk = str(C.QSettings('SurfaceStudio','Panel').value('jezyk','') or '') if __package__ else ''
     polski = jezyk == 'pl' if jezyk else C.QLocale().language() == C.QLocale.Polish
     return pl if polski else en
@@ -105,7 +105,7 @@ class Precision:
         w = Q.QHBoxLayout(); v.addLayout(w)
         self.znak = Q.QLabel(); w.addWidget(self.znak)
         tekst = Q.QVBoxLayout(); w.addLayout(tekst, 1)
-        nazwa = Q.QLabel(('Surface' if modul == 'surface' else 'TechDraw') + ' Studio')
+        nazwa = Q.QLabel('Wzory Powierzchni' if modul == 'surface' else 'Rysunek Techniczny')
         nazwa.setProperty('studio_role', 'title'); tekst.addWidget(nazwa)
         opis = Q.QLabel(podtytul); opis.setWordWrap(True); opis.setProperty('studio_role', 'muted'); tekst.addWidget(opis)
         w = Q.QHBoxLayout(); v.addLayout(w)

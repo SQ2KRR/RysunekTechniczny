@@ -1,4 +1,4 @@
-# TechDraw Studio · Gallery / Galeria
+# Rysunek Techniczny · Gallery / Galeria
 
 Actual exports from development. Sample names anonymized. Historical patent-style sheets are illustrations, not official patent filings. / Rzeczywiste eksporty, zanonimizowane podpisy.
 
