@@ -84,6 +84,11 @@ def dno_poza_cieciem(dna,n,x,y,c,roz,ciecie):
     return False
 
 
+def widoczne_dna(dna,kierunki):
+    """Ile den wnęk patrzy na obserwatora w którymś z rzutów (kieszeń od strony wlotu)."""
+    return sum(any(skalarny(m,k)>1-1e-7 for k in kierunki) for m,_ in dna)
+
+
 def widoczne_stopnie(zs,kierunek):
     """Dla potwierdzonej osi obrotowej wybierz czoło od którego kolejne
     zewnętrzne promienie się odsłaniają. Wynik jest oceną profilu, nie HLR.
@@ -181,6 +186,8 @@ def planuj(cechy,zs,rozmiary,ustawienia,pojedyncza=False):
             pok=set(pierwszy.cechy if pierwszy else ())
             brak=tuple(sorted(wymagane-czolo)); brak_ciec=tuple(sorted(wazne-pok))
             stopnie=widoczne_stopnie(zs,tuple(-v for v in x)) if os else 0
+            # Części toczone mają własną regułę odsłaniania stopni.
+            od_wlotu=0 if os or kanal is not None else widoczne_dna(dna,kierunki)
             wynik=dict(parametry=p,osie=(n,x),rozmiary=roz,uklad=u,ciecia=tuple(cs),czolo=tuple(sorted(czolo)),brak=brak,brak_ciec=brak_ciec,wymagane_ciecia=tuple(sorted(wazne)),obrotowa=bool(os),kanal_osiowy=kanal is not None)
             # Najpierw dostęp do wlotów i cięć, potem większa skala i stabilny remis.
             # Nie poświęcaj wlotów bez przekroju. Jeżeli przekrój przechodzi
@@ -191,7 +198,7 @@ def planuj(cechy,zs,rozmiary,ustawienia,pojedyncza=False):
             # uzasadnia obrócenia płyty względem jej obrysu.
             obwiednia_plyty = -round(roz[0] * roz[1], 6) if wyciagniecie else 0
             szerokosc_plyty = round(roz[0], 6) if wyciagniecie else 0
-            kand.append(((boczne_osie_w_cieciu(kanal,n,x,cechy) if kanal is not None else 0,len(pok) if kanal is not None else 0,len(pok & osiowe),niezastapione,rowki,len(czolo),len(pok & wazne),len(pok),stopnie,strona_bocznego_kanalu(kanal,n,cechy) if kanal is not None else 0,obwiednia_plyty,szerokosc_plyty,u['skala'],len(glowny),u.get('wypelnienie',0.),round(ekspozycja_plaszczyzn(n,cechy),10),-i),wynik))
+            kand.append(((boczne_osie_w_cieciu(kanal,n,x,cechy) if kanal is not None else 0,len(pok) if kanal is not None else 0,len(pok & osiowe),niezastapione,rowki,len(czolo),len(pok & wazne),len(pok),stopnie,od_wlotu,strona_bocznego_kanalu(kanal,n,cechy) if kanal is not None else 0,obwiednia_plyty,szerokosc_plyty,u['skala'],len(glowny),u.get('wypelnienie',0.),round(ekspozycja_plaszczyzn(n,cechy),10),-i),wynik))
         except (ValueError,RuntimeError) as e: bledy.append(str(e))
     if not kand: raise ValueError('Nie znaleziono układu: '+('; '.join(dict.fromkeys(bledy)) or 'brak kandydatów'))
     return max(kand,key=lambda q:q[0])[1]

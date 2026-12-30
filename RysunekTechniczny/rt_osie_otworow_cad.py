@@ -5,7 +5,7 @@ Osie są liniami kosmetycznymi TechDraw (cienka kreska–kropka, ISO 128-20 typ 
 więc nie zmieniają modelu. Jedna oś na prostą: współosiowe stopnie, fazy
 i gwinty dzielą jedną linię, a jej długość obejmuje wszystkie te cechy.
 """
-from math import sqrt
+from math import pi, sqrt
 
 from rt_objasnienia_cad import Uklad, _dot, linie_kosmetyczne, os_w_plaszczyznie, widoczny_okrag
 from rt_rozpoznanie_cech import ta_sama_os
@@ -52,6 +52,8 @@ def grupy_osi(cechy):
     for c in cechy:
         if c.rodzaj not in RODZAJE_OSIOWE or c.os is None or c.zakres is None or not c.srednica:
             continue
+        if c.dane.get('kat', pi) < pi - 1e-6:
+            continue  # zaokrąglone naroże kieszeni nie ma osi wykonawczej
         g = next((g for g in grupy if ta_sama_os(g.os, c.os)), None)
         if g is None:
             grupy.append(GrupaOsi(c))

@@ -9,11 +9,12 @@
 Wymiar, który już jest na arkuszu (ta sama oś pomiaru i ten sam przedział
 w modelu — także gabaryt na innym rzucie), nie jest powtarzany.
 """
-from math import dist, sqrt
+from math import dist, pi
 
 from rt_objasnienia_cad import Uklad, _dot, widoczny_okrag
 
 TOL_MM = 1e-3
+LIMIT_ROZSTAWOW = 5  # różnych współrzędnych wzoru w jednym kierunku; gęstszy wzór zaciemnia rzut
 
 
 # ---------------------------------------------------------------- klucze pomiarów
@@ -331,14 +332,29 @@ def _baza_krawedzi(u, punkty, srodek, i, ob):
     return None
 
 
+def _rozstawy_wzoru(srodki):
+    """Pary (środek, poprzedni środek, oś) dla kolejnych różnych współrzędnych otworów."""
+    wynik = []
+    for i in (0, 1):
+        kolejne = []
+        for nazwa, xy in sorted(srodki, key=lambda s: (s[1][i], s[1][1 - i])):
+            if not kolejne or xy[i] - kolejne[-1][1][i] > TOL_MM:
+                kolejne.append((nazwa, xy))
+        if len(kolejne) <= LIMIT_ROZSTAWOW:
+            wynik.extend((b, a, i) for a, b in zip(kolejne, kolejne[1:]))
+    return wynik
+
+
 def polozenia_otworow(page, widoki, cechy, klucze):
     """Otwory bez wymiaru położenia: od osi części obrotowej, a w płycie od najbliższej
-    prostej krawędzi obrysu. Otwory szyków i wzorów opisuje rozstaw, nie położenie."""
+    prostej krawędzi obrysu. Wzór otworów opisany już na arkuszu zostaje bez zmian;
+    nieopisany dostaje położenie pierwszego otworu i rozstawy pozostałych."""
     from rt_warsztat import punkty_widoku
     otwory = [c for c in cechy if c.rodzaj in ('otwor', 'gwint') and not c.dane.get('osiowy')
               and not c.dane.get('szyk') and c.os is not None and c.zakres is not None]
-    w_wzorach = {i for c in cechy if c.rodzaj == 'wzor_otworow' for i in c.sciany}
-    otwory = [c for c in otwory if not set(c.sciany) & w_wzorach]
+    wzory = [set(c.sciany) for c in cechy if c.rodzaj == 'wzor_otworow']
+    na_okregu = {i for c in cechy if c.rodzaj == 'wzor_otworow' and c.dane.get('pcd') for i in c.sciany}
+    otwory = [c for c in otwory if not set(c.sciany) & na_okregu]
     dodano, uwagi = 0, []
     for v in widoki:
         if v.isDerivedFrom('TechDraw::DrawViewSection') or v.isDerivedFrom('TechDraw::DrawViewDetail'):
@@ -354,6 +370,24 @@ def polozenia_otworow(page, widoki, cechy, klucze):
         baza_osi = _baza_osiowa(u, punkty, cechy)
         wpisy = []
         widziane = 0
+        srodki_wzorow = {}
+
+        def dodaj(i, na, pa, nb, pb, opis, u=u, wpisy=wpisy):
+            rodzaj = 'DistanceX' if i == 0 else 'DistanceY'
+            klucz = _klucz_pomiaru(u, rodzaj, pa, pb)
+            if klucze.jest(*klucz):
+                return
+            klucze.dodaj(*klucz)
+            wpisy.append((rodzaj, (na, nb), pa, pb, abs(pa[i] - pb[i]), opis))
+
+        def dodaj_od_bazy(ns, srodek, i, u=u, punkty=punkty, ob=ob, baza_osi=baza_osi, dodaj=dodaj):
+            if baza_osi is not None:
+                baza, symetria = baza_osi, baza_osi[1][i]
+            else:
+                baza, symetria = _baza_krawedzi(u, punkty, srodek, i, ob), (ob[2 * i] + ob[2 * i + 1]) / 2
+            if baza is not None and abs(srodek[i] - symetria) > TOL_MM:  # na osi symetrii położenie wynika z osi
+                dodaj(i, ns, srodek, *baza, 'Położenie otworu')
+
         for c in otwory:
             if abs(abs(_dot(u.d, c.os.kierunek)) - 1) > 1e-4:
                 continue
@@ -365,26 +399,23 @@ def polozenia_otworow(page, widoki, cechy, klucze):
             if ns is None:
                 continue
             widziane += 1
+            nr_wzoru = next((k for k, sciany in enumerate(wzory) if sciany & set(c.sciany)), None)
+            if nr_wzoru is not None:
+                if c.dane.get('kat', 0) < pi - 1e-6:
+                    continue  # zaokrąglone naroże kieszeni, nie otwór
+                srodki_wzorow.setdefault(nr_wzoru, []).append((ns, srodek))
+                continue
             for i, os_widoku in ((0, 'x'), (1, 'y')):
-                if _wymiar_srodka(v, ns, os_widoku):
-                    continue
-                if baza_osi is not None:
-                    nb, pb = baza_osi
-                    if abs(srodek[i] - pb[i]) <= TOL_MM:
-                        continue  # otwór na osi symetrii części
-                else:
-                    if abs(srodek[i] - (ob[2 * i] + ob[2 * i + 1]) / 2) <= TOL_MM:
-                        continue  # na osi symetrii obrysu — położenie wynika z osi
-                    baza = _baza_krawedzi(u, punkty, srodek, i, ob)
-                    if baza is None:
-                        continue
-                    nb, pb = baza
-                rodzaj = 'DistanceX' if i == 0 else 'DistanceY'
-                klucz = _klucz_pomiaru(u, rodzaj, srodek, pb)
-                if klucze.jest(*klucz):
-                    continue
-                klucze.dodaj(*klucz)
-                wpisy.append((rodzaj, (ns, nb), srodek, pb, abs(srodek[i] - pb[i]), 'Położenie otworu'))
+                if not _wymiar_srodka(v, ns, os_widoku):
+                    dodaj_od_bazy(ns, srodek, i)
+        for srodki in srodki_wzorow.values():
+            if any(_wymiar_srodka(v, n, o) for n, _ in srodki for o in 'xy'):
+                continue  # rozstaw albo położenie wzoru jest już na arkuszu
+            pierwszy = min(srodki, key=lambda s: (s[1][0], -s[1][1]))
+            for i in (0, 1):
+                dodaj_od_bazy(*pierwszy, i)
+            for (n, p), (m, q), i in _rozstawy_wzoru(srodki):
+                dodaj(i, n, p, m, q, 'Rozstaw otworów')
         if wpisy:
             n, uw = utworz(v, u, wpisy)
             dodano += n
@@ -416,6 +447,11 @@ def uzupelnij_wymiary(strony, obs, rozpoznania):
                 uwagi += uw
                 if m:
                     uwagi.append(f'{page.Label}: położenie otworów od krawędzi — {m}.')
+                from rt_glebokosci_cad import wymiary_glebokosci
+                g, uw = wymiary_glebokosci(page, widoki, src, klucze)
+                uwagi += uw
+                if g:
+                    uwagi.append(f'{page.Label}: głębokości wnęk — {g}.')
             except Exception as e:
                 uwagi.append(f'{page.Label}: wymiary ze szkicu pominięte ({type(e).__name__}: {e}).')
             break  # jeden arkusz na bryłę: kolejne to przekroje uzupełniające

@@ -1,5 +1,18 @@
 # Historia zmian
 
+## 1.2 — 30.12.2026
+
+Poprawka brakujących wymiarów, zgłoszona przez JohnOCFII ([zgłoszenie 3](https://github.com/SQ2KRR/RysunekTechniczny/issues/3)).
+
+- **Głębokość kieszeni** pojawia się także wtedy, gdy kieszeń ma zaokrąglone naroża lub brzegi albo przecina ją otwór. Wymiar dostają też stopnie.
+- **Dwa jednakowe otwory** dostają położenie i rozstaw. Wcześniej para otworów zostawała bez położenia.
+- **Równe kieszenie obrócone względem siebie** są zwymiarowane osobno, choć w szkicu liczbę ma tylko jedna z nich.
+- **Rzuty pokazują część od strony kieszeni**, jeśli nie pogarsza to widoczności otworów i przekrojów.
+- Zaokrąglone naroża kieszeni nie dostają osi, jakby były otworami.
+- Próby tych poprawek są w `testy/wymiary_freecad.py`.
+
+Nadal trzeba dodać ręcznie długość, szerokość i położenie zaokrąglonej kieszeni, jeśli model nie ma szkicu PartDesign z wymiarami.
+
 ## 1.1 — 30.12.2026
 
 - Dodatek nazywa się teraz **Rysunek Techniczny** (dawniej TechDraw Studio): w menu, oknach, komunikatach i dokumentacji.

@@ -132,6 +132,62 @@ def _pomiar_odleglosci(s, c):
     return a, b, _norm(tuple(q - w for w, q in zip(b, a))), pr[1]
 
 
+def _odcinki_szkicu(s):
+    """{nr: (początek, koniec, kierunek)} odcinków obrysu, bez linii konstrukcyjnych."""
+    wynik = {}
+    for nr, g in enumerate(s.sk.Geometry):
+        if type(g).__name__ == 'LineSegment' and not s.sk.getConstruction(nr):
+            a, b = s.globalny(g.StartPoint), s.globalny(g.EndPoint)
+            wynik[nr] = a, b, _norm(tuple(q - p for p, q in zip(a, b)))
+    return wynik
+
+
+def _grupy(numery, pary):
+    """Rozłączne zbiory numerów połączonych parami."""
+    grupy = {n: {n} for n in numery}
+    for a, b in pary:
+        if a in grupy and b in grupy and grupy[a] is not grupy[b]:
+            razem = grupy[a] | grupy[b]
+            for n in razem:
+                grupy[n] = razem
+    return grupy
+
+
+def _blisko(p, q):
+    return max(abs(a - b) for a, b in zip(p, q)) <= 1e-6
+
+
+def pomiary_rownych(s, pomiary):
+    """Długości przeniesione więzem równości na obrócony odcinek innego obrysu.
+
+    Druga kieszeń, narysowana poprzecznie i związana równością, nie ma w szkicu
+    własnej liczby, a z rysunku nie widać, że jest równa pierwszej. Równych
+    boków tego samego obrysu i kopii o tym samym kierunku nie powtarzamy.
+    """
+    odcinki = _odcinki_szkicu(s)
+    rowne = _grupy(odcinki, [(c.First, c.Second) for c in s.sk.Constraints if c.Type == 'Equal'])
+    styczne = [(i, j) for i in odcinki for j in odcinki if i < j
+               and any(_blisko(p, q) for p in odcinki[i][:2] for q in odcinki[j][:2])]
+    obrysy = _grupy(odcinki, styczne)
+    wynik, znane = [], set()
+    for p in pomiary:
+        if p.rodzaj != 'odleglosc' or p.prosta is not None:
+            continue
+        wzor = next((n for n, (a, b, _) in odcinki.items()
+                     if (_blisko(a, p.a) and _blisko(b, p.b)) or (_blisko(a, p.b) and _blisko(b, p.a))), None)
+        if wzor is None:
+            continue
+        for n in sorted(rowne[wzor] - obrysy[wzor]):
+            a, b, kierunek = odcinki[n]
+            if abs(_dot(kierunek, odcinki[wzor][2])) > 1 - 1e-6:
+                continue
+            klucz = min(obrysy[n]), tuple(round(abs(k), 6) for k in kierunek), round(p.wartosc, 6)
+            if klucz not in znane:
+                znane.add(klucz)
+                wynik.append(PomiarSzkicu(p.szkic, p.nr, 'odleglosc', a, b, kierunek, None, p.wartosc, s.normalna))
+    return wynik
+
+
 def pomiary_szkicu(sk):
     """Pomiary z czynnych, sterujących więzów wymiarowych; inne więzy pomija bez błędu."""
     s = Szkic(sk)
@@ -159,6 +215,10 @@ def pomiary_szkicu(sk):
         if wartosc <= 1e-6 or abs(wartosc - abs(float(c.Value))) > 1e-4:
             continue  # zerowe więzy położenia i więzy, których nie odtworzyliśmy wiernie
         wynik.append(PomiarSzkicu(sk.Label, nr, 'odleglosc', a, b, kierunek, prosta, wartosc, s.normalna))
+    try:
+        wynik.extend(pomiary_rownych(s, wynik))
+    except (ValueError, IndexError, AttributeError, TypeError):
+        pass  # równe boki to uzupełnienie, nie warunek przeniesienia więzów
     return wynik
 
 

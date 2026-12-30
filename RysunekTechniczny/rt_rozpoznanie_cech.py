@@ -179,13 +179,15 @@ class Rozpoznanie:
             if strona is None:
                 continue
             t0, t1 = zakres_osiowy(f, os)
+            kat = f.ParameterRange[1] - f.ParameterRange[0]
             for g in grupy:
                 if g['strona'] == strona and abs(g['r'] - r) <= 1e-4 and ta_sama_os(g['os'], os):
                     g['sciany'].append(i)
                     g['pole'] += f.Area
+                    g['kat'] += kat
                     break
             else:
-                grupy.append(dict(os=os, r=r, strona=strona, sciany=[i], t0=t0, t1=t1, pole=f.Area))
+                grupy.append(dict(os=os, r=r, strona=strona, sciany=[i], t0=t0, t1=t1, pole=f.Area, kat=kat))
         # Zakres osiowy w układzie osi grupy (osie ścian mogą mieć inne punkty bazowe).
         for g in grupy:
             ts = []
@@ -245,7 +247,7 @@ class Rozpoznanie:
             d = 2 * g['r']
             t0, t1 = g['t0'], g['t1']
             przelotowy = self.otwarty(os, t0, -1) and self.otwarty(os, t1, 1)
-            ce = Cecha('otwor', '', tuple(g['sciany']), os, d, (t0, t1), dict(przelotowy=przelotowy))
+            ce = Cecha('otwor', '', tuple(g['sciany']), os, d, (t0, t1), dict(przelotowy=przelotowy, kat=g['kat']))
             if glowna is not None and ta_sama_os(os, glowna):
                 ce.dane['osiowy'] = True
                 ce.dane['d_glowna'] = 2 * max((x['r'] for x in self.walce() if x['strona'] == 'zewnetrzna'

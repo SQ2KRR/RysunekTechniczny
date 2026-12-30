@@ -1,0 +1,172 @@
+"""Głębokości wnęk o dowolnym obrysie na przekroju albo rzucie bocznym.
+
+rt_kieszenie potwierdza tylko prostokątne kieszenie o ostrych brzegach.
+Zaokrąglone naroże, sfazowany wlot albo otwór przecinający dno zostawiały
+kieszeń bez głębokości. Tutaj wystarczą: płaskie dno z wolną drogą do wlotu,
+wznosząca się przy nim ściana i płaska powierzchnia, od której wnękę wykonano.
+"""
+from dataclasses import dataclass
+
+from rt_objasnienia_cad import Uklad, _dot
+from rt_wyciagniecie import _normalna, _v, dna_wnek
+
+TOL = 1e-5
+TOL_RZUTU = .01
+LIMIT = 8
+
+
+@dataclass(frozen=True)
+class Glebokosc:
+    normalna: tuple     # od dna do wlotu
+    dno: float          # poziomy wzdłuż normalnej
+    wlot: float
+    punkty: tuple       # wierzchołki dna w układzie modelu
+
+    @property
+    def wartosc(self):
+        return self.wlot - self.dno
+
+
+def _prostopadle(a, b):
+    return abs(_dot(a, b)) <= TOL
+
+
+def _kierunek_sciany(sasiad, n, dno):
+    """Normalna wznoszącej się ściany wnęki albo None. Uznajemy też zaokrąglenie prostego brzegu dna.
+
+    Walec równoległy do normalnej to otwór lub odsadzenie części toczonej;
+    ich długości wymiaruje analiza otworów i stopni.
+    """
+    import Part
+    s = sasiad.Surface
+    if isinstance(s, Part.Plane):
+        pasuje = _prostopadle(_normalna(sasiad), n)
+    elif isinstance(s, Part.Cylinder):
+        pasuje = _prostopadle(_v(s.Axis), n)
+    else:
+        return None
+    if not pasuje or max(_dot(_v(v.Point), n) for v in sasiad.Vertexes) <= dno + TOL:
+        return None
+    return tuple(round(a, 5) + 0. for a in _normalna(sasiad))
+
+
+def _kierunki_scian(ksztalt, dno_sciana, n, poziom):
+    sasiedzi = (f for f in ksztalt.Faces if not f.isSame(dno_sciana)
+                and any(e.isSame(k) for e in dno_sciana.Edges for k in f.Edges))
+    return {_kierunek_sciany(f, n, poziom) for f in sasiedzi} - {None}
+
+
+def _bez_nadlewow(grupy, stopnie):
+    """Pojedynczy stopień zostaje; para przeciwległych to boki nadlewu lub żebra, nie głębokości."""
+    przeciwny = {k: tuple(-a + 0. for a in k[:3]) for k in stopnie}
+    kierunki = {k[:3] for k in stopnie}
+    return [g for k, g in grupy.items() if k not in stopnie or przeciwny[k] not in kierunki]
+
+
+def _punkt_wewnatrz(sciana):
+    """Środek największego trójkąta siatki; środek ciężkości dna z wyspą leżałby poza nim."""
+    punkty, trojkaty = sciana.tessellate(.1)
+    a, b, c = max(([punkty[i] for i in t] for t in trojkaty), key=lambda t: (t[1] - t[0]).cross(t[2] - t[0]).Length)
+    return (a + b + c) / 3
+
+
+def _odkryte(ksztalt, sciana, n, wysokosc):
+    """Czy od dna do wlotu nie ma materiału. Boczna ściana kieszeni patrzy na
+    przeciwległą, więc jej odległość od obrysu nie jest głębokością."""
+    import FreeCAD as App
+    import Part
+    p, kier = _punkt_wewnatrz(sciana), App.Vector(*n)
+    droga = Part.makeLine(p + kier * (wysokosc * .001), p + kier * wysokosc)
+    return ksztalt.common(droga).Length <= wysokosc * 1e-4
+
+
+def glebokosci(ksztalt):
+    """Potwierdzone głębokości, po jednej na poziom i kierunek."""
+    import Part
+    plaskie = [(f, _normalna(f)) for f in ksztalt.Faces if isinstance(f.Surface, Part.Plane)]
+    grupy, stopnie = {}, set()
+    for n, punkty in dna_wnek(ksztalt):
+        poziom = _dot(punkty[0], n)
+        wlot = max(_dot(_v(v.Point), n) for v in ksztalt.Vertexes)
+        if not any(_dot(m, n) > 1 - TOL and abs(_dot(_v(f.Vertexes[0].Point), n) - wlot) <= TOL for f, m in plaskie):
+            continue  # rowek na walcu nie ma płaskiej bazy głębokości
+        sciana = next(f for f, m in plaskie if _dot(m, n) > 1 - TOL
+                      and tuple(_v(v.Point) for v in f.Vertexes) == punkty)
+        sciany = _kierunki_scian(ksztalt, sciana, n, poziom)
+        if not sciany or not _odkryte(ksztalt, sciana, n, wlot - poziom):
+            continue
+        klucz = tuple(round(a, 5) + 0. for a in (*n, poziom))
+        stare = grupy.get(klucz)
+        if len(sciany) > 1:
+            stopnie.discard(klucz)
+        elif stare is None:
+            stopnie.add(klucz)
+        grupy[klucz] = Glebokosc(n, poziom, wlot, punkty + (stare.punkty if stare else ()))
+    return sorted(_bez_nadlewow(grupy, stopnie), key=lambda g: (g.normalna, g.wartosc))
+
+
+def _przekroj(v):
+    return v.isDerivedFrom('TechDraw::DrawViewSection')
+
+
+def _os_pomiaru(u, n):
+    """0, gdy głębokość biegnie w rzucie poziomo, 1 — pionowo, None — w głąb rysunku."""
+    for i, os in enumerate((u.x, u.y)):
+        if abs(_dot(os, n)) > 1 - TOL:
+            return i
+    return None
+
+
+def dopasuj(u, punkty, g):
+    """(oś, wierzchołek dna, punkt, wierzchołek wlotu, punkt) o najkrótszych liniach pomocniczych."""
+    i = _os_pomiaru(u, g.normalna)
+    if i is None:
+        return None
+    rzuty = [u.rzut(p) for p in g.punkty]
+    poziom = rzuty[0][i]
+    wlot = poziom + g.wartosc * (1 if _dot((u.x, u.y)[i], g.normalna) > 0 else -1)
+    # Przekrój nie musi przechodzić przez wierzchołki dna, więc wystarcza
+    # punkt na jego poziomie i w jego zasięgu.
+    od, do = min(p[1 - i] for p in rzuty), max(p[1 - i] for p in rzuty)
+    dna = [(r, p) for r, p in punkty if abs(p[i] - poziom) <= TOL_RZUTU and od - TOL_RZUTU <= p[1 - i] <= do + TOL_RZUTU]
+    wloty = [(r, p) for r, p in punkty if abs(p[i] - wlot) <= TOL_RZUTU]
+    pary = [(abs(p[1 - i] - q[1 - i]), r, p, s, q) for r, p in dna for s, q in wloty]
+    return (i, *min(pary)[1:]) if pary else None
+
+
+def wymiary_glebokosci(page, widoki, ob, klucze):
+    """Dodaje brakujące głębokości. Zwraca (liczba dodanych, uwagi raportu)."""
+    from rt_bryla import ksztalt_globalny
+    from rt_izometria import pomocnicza
+    from rt_warsztat import punkty_widoku
+    from rt_wymiary_szkicu_cad import _klucz_pomiaru, utworz
+    ukladane = []
+    # Na przekroju dno jest linią widoczną, dlatego ma pierwszeństwo.
+    for v in sorted(widoki, key=lambda v: not _przekroj(v)):
+        if pomocnicza(v) or v.isDerivedFrom('TechDraw::DrawViewDetail'):
+            continue
+        try:
+            ukladane.append((v, Uklad(v), punkty_widoku(v)))
+        except (ValueError, RuntimeError, AttributeError):
+            continue
+    na_widok, uwagi = {}, []
+    for g in glebokosci(ksztalt_globalny(ob))[:LIMIT]:
+        for v, u, punkty in ukladane:
+            trafienie = dopasuj(u, punkty, g)
+            if trafienie is None:
+                continue
+            i, r, p, s, q = trafienie
+            rodzaj = ('DistanceX', 'DistanceY')[i]
+            klucz = _klucz_pomiaru(u, rodzaj, p, q)
+            if not klucze.jest(*klucz):
+                klucze.dodaj(*klucz)
+                na_widok.setdefault(v.Name, (v, u, []))[2].append((rodzaj, (r, s), p, q, g.wartosc, 'Głębokość wnęki'))
+            break
+        else:
+            uwagi.append(f'{page.Label}: głębokość {g.wartosc:g} mm wymaga przekroju — dodaj ją ręcznie.')
+    dodano = 0
+    for v, u, wpisy in na_widok.values():
+        n, uw = utworz(v, u, wpisy)
+        dodano += n
+        uwagi += uw
+    return dodano, uwagi
