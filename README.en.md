@@ -1,7 +1,7 @@
 <!-- Ten plik tworzy SQ2KRR/standard/zbuduj.py. Zmieniaj dane w SQ2KRR/standard/projekty/RysunekTechniczny.json. -->
 <p align="center"><img src="grafiki/naglowek.webp" width="100%" alt="Rysunek Techniczny"></p>
 
-# Rysunek Techniczny 1.2
+# Rysunek Techniczny 1.3
 
 [Polski](README.md) · **English** · [Русский](README.ru.md)
 
@@ -11,9 +11,9 @@ Select a solid and a style, and the add-on proposes views, sections and dimensio
 
 | Version | Status | Requires | Licence |
 |:---:|:---:|:---:|:---:|
-| 1.2 | for testing | FreeCAD 1.0+, TechDraw | [MIT](LICENSE) |
+| 1.3 | for testing | FreeCAD 1.0+, TechDraw | [MIT](LICENSE) |
 
-### [⬇ Download version 1.2](https://github.com/SQ2KRR/RysunekTechniczny/raw/main/docs/downloads/RysunekTechniczny-1.2.zip)
+### [⬇ Download version 1.3](https://github.com/SQ2KRR/RysunekTechniczny/raw/main/docs/downloads/RysunekTechniczny-1.3.zip)
 
 <table>
 <tr>
@@ -33,6 +33,10 @@ Select a solid and a style, and the add-on proposes views, sections and dimensio
 
 ## Installation
 
+**From the FreeCAD Addon Manager.** Remove any copy you installed by hand from the `Mod` folder. In the manager settings, under **Custom repositories**, add `https://github.com/SQ2KRR/RysunekTechniczny` with the branch `main`. Then find the add-on in the list and install it.
+
+**By hand from the package:**
+
 1. Close FreeCAD and move any previous version out of the `Mod` folder.
 2. Extract the `RysunekTechniczny` folder into `Mod`. Run `App.getUserAppDataDir()` in the FreeCAD Python console to find the data folder.
 3. Start FreeCAD and select the **Rysunek Techniczny** workbench.
@@ -47,7 +51,7 @@ Select a solid and a style, and the add-on proposes views, sections and dimensio
 ## Before you use it
 
 - Check the views, dimensions and tolerances before making a part.
-- Version 1.2 was checked in FreeCAD 26.3 on Linux with seven parts. A reported Windows issue with a flange and fully modelled thread remains open.
+- Version 1.3 was checked in FreeCAD 26.3 on Linux with seven parts. A reported Windows issue with a flange and fully modelled thread remains open.
 - The historical plates are modern interpretations, not patent documents.
 
 ## Documentation

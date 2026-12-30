@@ -1,5 +1,10 @@
 # Historia zmian
 
+## 1.3 — 30.12.2026
+
+- Dodatek można zainstalować i aktualizować z menedżera dodatków FreeCAD. Adres repozytorium podajesz raz w ustawieniach menedżera.
+- Dodatek nie zmienia już listy ścieżek Pythona; robi to sam FreeCAD.
+
 ## 1.2 — 30.12.2026
 
 Poprawka brakujących wymiarów, zgłoszona przez JohnOCFII ([zgłoszenie 3](https://github.com/SQ2KRR/RysunekTechniczny/issues/3)).

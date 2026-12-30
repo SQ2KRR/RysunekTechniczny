@@ -6,7 +6,7 @@ class RysunekTechnicznyWorkbench(Gui.Workbench):
     # na etapie rejestracji potrzebne są jedynie FreeCADGui i biblioteka standardowa.
     MenuText = 'Rysunek Techniczny'
     ToolTip = 'Automatyczne rysunki wykonawcze na natywnym TechDraw'
-    WersjaStudio = '1.2'
+    WersjaStudio = '1.3'
 
     def __init__(self):
         # FreeCAD kompiluje InitGui.py z pełną ścieżką. Globalne __file__
@@ -18,13 +18,6 @@ class RysunekTechnicznyWorkbench(Gui.Workbench):
 
     def Initialize(self):
         import FreeCADGui as Gui
-        import os
-        import sys
-        # Przy ręcznym uruchomieniu katalog dodatku może jeszcze nie
-        # występować na liście ścieżek Pythona.
-        klucz = os.path.normcase(os.path.realpath(self.katalog_studio))
-        if not any(os.path.normcase(os.path.realpath(p)) == klucz for p in sys.path if isinstance(p, str)):
-            sys.path.insert(0, self.katalog_studio)
         from rt_jezyk import tr
         from rt_informacje import PolecenieInformacji
         import rt_polecenia

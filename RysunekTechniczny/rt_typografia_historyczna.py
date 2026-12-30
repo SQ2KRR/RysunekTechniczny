@@ -24,7 +24,7 @@ EM_PX = 1000
 
 
 def skrot_blob(dane):
-    return hashlib.sha1(b'blob ' + str(len(dane)).encode('ascii') + b'\0' + dane).hexdigest()
+    return hashlib.sha1(b'blob ' + str(len(dane)).encode('ascii') + b'\0' + dane, usedforsecurity=False).hexdigest()
 
 
 def sprawdz(dane, skrot, nazwa):

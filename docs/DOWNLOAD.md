@@ -1,16 +1,16 @@
 # Download / Pobieranie
 
-## Latest / Najnowsza wersja — 1.2
+## Latest / Najnowsza wersja — 1.3
 
 **Test version / Wersja do prób · Complete Mod folder / Kompletny folder Mod**
 
-### [Download ZIP / Pobierz ZIP](downloads/RysunekTechniczny-1.2.zip)
+### [Download ZIP / Pobierz ZIP](downloads/RysunekTechniczny-1.3.zip)
 
 [Installation / Instalacja](INSTALL.md) · [Changelog / Historia zmian](../CHANGELOG.md)
 
-SHA-256 · `c83089d710a2203d2e3249a5a29aaad8b7e08480709854c75df06eb0e143c782`
+SHA-256 · `1d39727d1aefa3ff4dff676b04ae1d9018d8b91bcfecb0f04e262991861e865a`
 
-Earlier / Wcześniejsza: [1.1](downloads/RysunekTechniczny-1.1.zip) · [1.0.10](downloads/TechDrawStudio_1.0.10_MOD.zip)
+Earlier / Wcześniejsza: [1.2](downloads/RysunekTechniczny-1.2.zip) · [1.1](downloads/RysunekTechniczny-1.1.zip) · [1.0.10](downloads/TechDrawStudio_1.0.10_MOD.zip)
 
 ## Previous public release / Poprzednie wydanie publiczne — 1.0.0
 
