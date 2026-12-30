@@ -1,6 +1,6 @@
 """Edycja tekstów rzeczywiście wygenerowanej planszy, bez zmiany arkusza CAD."""
 from rt_jezyk import tr
-from PySide import QtCore, QtWidgets as Q
+from PySide import QtWidgets as Q
 
 
 def edytuj(rodzic, styl, wynik, opcje):

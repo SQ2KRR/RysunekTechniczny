@@ -1,6 +1,6 @@
-# Rysunek Techniczny 1.1
+# Rysunek Techniczny 1.5
 
-**Wydanie · SQ2KRR · FreeCAD · PL / EN**
+**Wydanie · SQ2KRR · FreeCAD · PL / EN / RU**
 
 Z modelu 3D do edytowalnego arkusza TechDraw. Dodatek dobiera i rozmieszcza rzuty, proponuje przekroje, tworzy izometrię, dodaje wymiary i rozpoznaje cechy bryły: otwory, gwinty, moletowanie, wielowypusty, wybrania, fazy i wzory otworów. Gwint i moletowanie dostają na arkuszu linie odniesienia z oznaczeniem (np. „M3 – 6H”, „Moletowanie RGE 1,0 DIN 82”). Obok arkuszy wykonawczych powstają plansze w stylu Leonarda, Tesli i Edisona oraz plakat. Wszystko działa lokalnie.
 

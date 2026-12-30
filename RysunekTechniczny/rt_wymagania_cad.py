@@ -68,7 +68,7 @@ def utrwal(page,oczekiwane,decyzje):
 
 class DecyzjeTechnologiczne:
     def GetResources(self):
-        return {'MenuText':tr('Decyzje technologiczne'),'ToolTip':tr('Zapisz jawne wymagania części i uzasadnij pozycje, które nie dotyczą rysunku.')}
+        return {'CmdType': 'AlterDoc', 'MenuText':tr('Decyzje technologiczne'),'ToolTip':tr('Zapisz jawne wymagania części i uzasadnij pozycje, które nie dotyczą rysunku.')}
     def IsActive(self):
         import FreeCAD as App
         return App.ActiveDocument is not None

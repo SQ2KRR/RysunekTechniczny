@@ -25,6 +25,13 @@ def _liczba(v):
         return False
 
 
+def opis_spoza_inwentarza(klucz):
+    """Cecha zwymiarowana w widoku, której nie ma w spisie; użytkownik nie powinien widzieć klucza Pythona."""
+    if klucz and klucz[0]=='srednica' and _liczba(klucz[1][-1]):
+        return f'Ø{2*klucz[1][-1]:g} — wymiar spoza spisu cech; sprawdź ręcznie'
+    return 'Wymiar spoza spisu cech; sprawdź ręcznie'
+
+
 def ocena_pokrycia(plan):
     if plan is None:
         return [Pozycja('inwentarz','nieustalone','Nie ukończono analizy cech.')]
@@ -39,7 +46,7 @@ def ocena_pokrycia(plan):
     pokrycie=pokrycie_polozen(inw,bezpieczne)
     wynik=[]
     for k in sorted(set(inw)|set(grupy)|set(wybrane),key=repr):
-        opis=inw.get(k,repr(k)); ks=grupy[k]; w=wybrane.get(k)
+        opis=inw.get(k) or opis_spoza_inwentarza(k); ks=grupy[k]; w=wybrane.get(k)
         if any(q.stan=='konflikt' or not _liczba(q.wartosc) or q.wartosc<=0 for q in ks): stan='blokada'
         elif not k or k[0]=='kontrola_widoku': stan='nieustalone'
         elif w is not None and w not in ks: stan='nieustalone'

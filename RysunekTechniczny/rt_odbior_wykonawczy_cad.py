@@ -83,7 +83,7 @@ def cel_raportu(obiekt, dozwolone):
 
 class OdbiorWykonawczy:
     def GetResources(self):
-        return {'MenuText':tr('Odbiór dokumentacji'),'ToolTip':tr('Sprawdź zestaw arkuszy, pokrycie cech, pomiary, napisy i rewizje bez zmian dokumentu.')}
+        return {'CmdType': 'ForEdit', 'MenuText':tr('Odbiór dokumentacji'),'ToolTip':tr('Sprawdź zestaw arkuszy, pokrycie cech, pomiary, napisy i rewizje bez zmian dokumentu.')}
     def IsActive(self):
         import FreeCAD as App
         return App.ActiveDocument is not None

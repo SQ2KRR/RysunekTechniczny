@@ -103,7 +103,6 @@ def _rzut_na_prosta(p, prosta):
 
 def _pomiar_odleglosci(s, c):
     """(a, b, kierunek, prosta) dla więzów odległości albo None."""
-    sk = s.sk
     if c.Type in ('DistanceX', 'DistanceY'):
         os = s.os_x if c.Type == 'DistanceX' else s.os_y
         if c.Second == BRAK:

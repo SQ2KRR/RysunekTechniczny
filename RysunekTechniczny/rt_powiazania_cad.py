@@ -9,7 +9,7 @@ from rt_bryla import ksztalt_globalny, obwiednia_rzutu, osie_widoku
 from rt_cechy_cad import analizuj_ksztalty, analizuj_zespoly_ksztaltow, xyz
 from rt_powiazania import Obrzeze, OkragRzutu, przypisz, TOL_POZ
 from rt_warsztat import widoczne_luki, plan, utworz_wymiary
-from rt_wymiary import obwiednia_z_geometrii, parametry_pisma, tekst_wartosci, luki_widoku
+from rt_wymiary import obwiednia_z_geometrii, parametry_pisma, luki_widoku
 from rt_wskaznik import istniejacy_wymiar
 from rt_plan_wymiarow import Wymiar
 
@@ -89,7 +89,7 @@ def zastosuj(v,wpisy,wybrane):
 class Wymiary3D:
     def GetResources(self):
         import os
-        return {'MenuText':tr('Wymiaruj z modelu 3D'),
+        return {'CmdType': 'AlterDoc', 'MenuText':tr('Wymiaruj z modelu 3D'),
                 'ToolTip':tr('Powiąż zweryfikowane średnice 3D z widocznymi okręgami rzutu'),
                 'Pixmap':os.path.join(os.path.dirname(__file__),'ikona_cechy.svg')}
 

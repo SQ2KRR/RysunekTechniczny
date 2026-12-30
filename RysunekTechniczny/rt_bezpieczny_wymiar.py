@@ -38,7 +38,7 @@ def rejestruj_natywne(polecenia):
         def __init__(self, identyfikator, nazwa):
             self.identyfikator, self.nazwa = identyfikator, nazwa
         def GetResources(self):
-            return {'MenuText': tr(self.nazwa), 'ToolTip': tr('Wymiar na wskazanym rzucie wykonawczym.')}
+            return {'CmdType': 'AlterDoc', 'MenuText': tr(self.nazwa), 'ToolTip': tr('Wymiar na wskazanym rzucie wykonawczym.')}
         def IsActive(self):
             return App.ActiveDocument is not None
         def Activated(self):

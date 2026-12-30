@@ -7,7 +7,7 @@ import unicodedata
 from xml.etree import ElementTree as ET
 
 from rt_typografia_historyczna import (
-    KROJE, LICENCJE, ZRODLO, ZNAKI, EM_PX, sprawdz, normalizuj,
+    KROJE, LICENCJE, ZNAKI, EM_PX, sprawdz, normalizuj,
 )
 
 KROJ_SYMBOLI = ('notosansmath', 'NotoSansMath-Regular.ttf',
@@ -60,47 +60,8 @@ class Wynik:
 
 
 def qt():
-    # FreeCAD dostarcza własną warstwę zgodności PySide. PySide6 jest
-    # dopuszczony poza FreeCAD do izolowanych prób rzeczywistego Qt.
-    try:
-        from PySide import QtGui, QtCore
-    except ImportError:
-        from PySide6 import QtGui, QtCore
+    from PySide import QtGui, QtCore
     return QtGui, QtCore
-
-
-def przygotuj(katalog):
-    """Przygotowanie wersjonowanych zasobów tylko na etapie budowy."""
-    from io import BytesIO
-    from urllib.request import urlopen
-    from fontTools.ttLib import TTFont
-    katalog = Path(katalog)
-    zasoby = {}
-    def pobierz(adres, skrot):
-        with urlopen(ZRODLO + adres, timeout=30) as odp:
-            dane = odp.read(4 * 1024 * 1024 + 1)
-        sprawdz(dane, skrot, adres)
-        return dane
-    for rola, (folder, nazwa, skrot, _) in KROJE_02.items():
-        dane = pobierz(folder + '/' + nazwa, skrot)
-        wymagane = ZNAKI_DODATKOWE if rola == 'symbole' else ZNAKI
-        with TTFont(BytesIO(dane)) as font:
-            brak = set(map(ord, wymagane)) - set(font.getBestCmap())
-            if brak:
-                raise ValueError(nazwa + ': brak znaków ' + ''.join(map(chr, sorted(brak))))
-        zasoby[nazwa] = dane
-    for folder, skrot in LICENCJE_02.items():
-        zasoby[folder + '-OFL.txt'] = pobierz(folder + '/OFL.txt', skrot)
-    katalog.mkdir(parents=True, exist_ok=True)
-    for nazwa, dane in zasoby.items():
-        p = katalog / nazwa
-        tymczasowy = p.with_suffix(p.suffix + '.tmp')
-        tymczasowy.write_bytes(dane)
-        tymczasowy.replace(p)
-    # Krój podpisów nie ma polskich liter z diakrytykami (składane w locie),
-    # więc nie przechodzi kontroli ZNAKI — pobieramy go osobno.
-    from rt_podpis_odreczny import przygotuj as przygotuj_podpis
-    przygotuj_podpis(katalog)
 
 
 def dopasuj(rozmiar, minimum, szerokosc_na_mm, limit):
@@ -332,10 +293,3 @@ class TypografiaPlanszy:
                 szer*s, obw.height()*s if obw is not None else 0.)
         return Wynik(ET.tostring(grupa, encoding='unicode'), rozmiar, szer*s,
                      bbox, tuple(dict.fromkeys(zast)))
-
-
-if __name__ == '__main__':
-    import argparse
-    parser = argparse.ArgumentParser(description='Przygotowanie zasobów typografii 0.2.')
-    parser.add_argument('katalog', type=Path)
-    przygotuj(parser.parse_args().katalog)

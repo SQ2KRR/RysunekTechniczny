@@ -6,7 +6,7 @@ jest liczona w tym samym układzie, więc światłocień i krawędzie są zgodne
 z definicji, a nie przez późniejsze dopasowanie obwiedni.
 """
 from rt_jezyk import tr
-from math import ceil, cos, hypot, isfinite, pi, sin, sqrt
+from math import ceil, hypot, isfinite, pi, sqrt
 from dataclasses import replace
 
 import FreeCAD as App
@@ -222,14 +222,14 @@ def figura(ksztalty, kierunek, x_kierunek, nazwa, rola='rzut', *, przekroj=None,
             if tr_ciecia is None:
                 uwagi.append(f'{nazwa}: pominięto kreskowanie pola przekroju (budżet lub błąd siatki).')
             else:
-                for (nr, _), tr in zip(ciecia, tr_ciecia):
-                    for t in tr:
+                for (nr, _), trojkaty in zip(ciecia, tr_ciecia):
+                    for t in trojkaty:
                         przekroj_tr.append(tuple((a,b) for a,b,_ in t)); przekroj_br.append(nr)
     else:
-        for id_sc, ((nr_bryly, f), tr) in enumerate(zip(wpisy, pelna)):
+        for id_sc, ((nr_bryly, f), trojkaty) in enumerate(zip(wpisy, pelna)):
             if postep and id_sc % 32 == 0:
                 postep(nazwa+': opis powierzchni', id_sc, liczba_scian)
-            siatka.append((id_sc, tr))
+            siatka.append((id_sc, trojkaty))
             sc, cecha = _sciana(f, id_sc, nr_bryly, tolerancja)
             if cecha is not None:
                 klucz, opis, pole, os2d = cecha
@@ -244,7 +244,7 @@ def figura(ksztalty, kierunek, x_kierunek, nazwa, rola='rzut', *, przekroj=None,
                     sc=replace(sc,cieta=True)
             sciany[id_sc] = sc
             if pole_ciecia(f):
-                for t in tr:
+                for t in trojkaty:
                     przekroj_tr.append(tuple((a,b) for a,b,_ in t)); przekroj_br.append(nr_bryly)
     # Zespół: każda bryła jest osobną cechą (litera części), jeśli ma ich kilka.
     if len(bryly) > 1:
@@ -398,7 +398,6 @@ def figury_z_wyboru(page, kierunki, izometria, przekroje):
     """Wybór z okna miniatur: kierunki podpisane, izometria, przekroje arkusza."""
     from rt_wskaznik import widoki_strony
     from rt_odnosniki_epoki import zrodlo_figury
-    from rt_bryla import osie_widoku
     widoki = widoki_strony(page)
     baza = next((v for v in widoki if getattr(v, 'TypeId', '') in ('TechDraw::DrawViewPart', 'TechDraw::DrawProjGroupItem')
                  and not getattr(v, 'RTIzometria', False)), None)

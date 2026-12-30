@@ -1,5 +1,6 @@
 """Adapter końcowej automatyki. Pracuje tylko na jawnie przekazanych arkuszach."""
 import FreeCAD as App
+from rt_oczekiwanie import obsluz_zdarzenia
 from rt_jezyk import tr
 from rt_proces import zakoncz, podsumuj, utracone_dane, wybor_z_danych
 from rt_punkt_kontrolny_cad import podpis_stron
@@ -21,8 +22,7 @@ def gotowy(page, limit=12., *, warunek=None):
         # Po jawnej zmianie geometrii wywołujący może wymagać dodatkowego dowodu.
         if wid and all(not any(k in v.State for k in ('Touched','Invalid','Error')) and obwiednia_z_geometrii(v) is not None for v in wid) and (warunek is None or warunek()): return
         if time.monotonic()>=koniec: raise RuntimeError(page.Label+': widoki niegotowe do kontroli.')
-        QtCore.QCoreApplication.processEvents(QtCore.QEventLoop.ExcludeUserInputEvents)
-        time.sleep(.025); page.Document.recompute()
+        obsluz_zdarzenia(.025); page.Document.recompute()
 
 
 def przelicz_wymiary(strony, limit=3.):
@@ -33,7 +33,7 @@ def przelicz_wymiary(strony, limit=3.):
     koniec=time.monotonic()+limit
     while time.monotonic()<koniec:
         for page in strony: page.Document.recompute()
-        QtCore.QCoreApplication.processEvents(QtCore.QEventLoop.ExcludeUserInputEvents)
+        obsluz_zdarzenia()
         if not any('Touched' in o.State for page in strony for o in page.Views): return
         time.sleep(.025)
 
@@ -249,7 +249,7 @@ def raport_koncowy(strony, wynik, uwagi=(), rodzic=None, *, odlozony=False):
 
 class OpracujArkusze:
     def GetResources(self):
-        return {'MenuText':tr('Opracuj istniejące arkusze'),'ToolTip':tr('Uzupełnij wybrane arkusze bez ich tworzenia od nowa, z ponowną kontrolą dokumentacji.')}
+        return {'CmdType': 'AlterDoc', 'MenuText':tr('Opracuj istniejące arkusze'),'ToolTip':tr('Uzupełnij wybrane arkusze bez ich tworzenia od nowa, z ponowną kontrolą dokumentacji.')}
     def IsActive(self): return App.ActiveDocument is not None
     def Activated(self):
         import FreeCADGui as Gui

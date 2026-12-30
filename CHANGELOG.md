@@ -1,5 +1,19 @@
 # Historia zmian
 
+## 1.5 — 30.12.2026
+
+Poprawki po recenzji mnesarco ([zgłoszenie 2](https://github.com/SQ2KRR/RysunekTechniczny/issues/2)) i dalszy ciąg języków.
+
+- **Rosyjski interfejs**: panel, komunikaty, raporty i dymki. Tabliczka ISO i warsztatowa ma rosyjskie nagłówki.
+- **Plakat i plansza Leonarda także po angielsku.** Wybierasz to w polu **Opisy**. Historyczne pisma nie mają cyrylicy, więc przy rosyjskim interfejsie napisy plansz są angielskie.
+- Po angielsku są już pytania w oknach potwierdzeń i pola tabliczki, wcześniej pominięte.
+- Raport nazywa cechy słowami, na przykład „Kieszeń”, zamiast pokazywać wewnętrzny zapis programu.
+- Panel nie zaczyna własnych obliczeń, gdy polecenie z menu czeka na geometrię rysunku.
+- Ustawienia, informacje i kontrola rysunku działają także podczas edycji innego obiektu.
+- Dla programistów: próby w GitHub Actions, `pyproject.toml`, test jednej wersji w całym wydaniu. Usunięto stare skrypty wydania 1.0 i pocięte archiwum; samo wydanie 1.0.0 pozostaje w Releases.
+
+Bez zmian pozostają skrót `RT_` w nazwach poleceń i układ folderów. Ich zmiana usunęłaby polecenia z pasków narzędzi, które ktoś już ustawił.
+
 ## 1.4 — 30.12.2026
 
 Poprawki po raporcie, który przysłał JohnOCFII ([zgłoszenie 3](https://github.com/SQ2KRR/RysunekTechniczny/issues/3)).

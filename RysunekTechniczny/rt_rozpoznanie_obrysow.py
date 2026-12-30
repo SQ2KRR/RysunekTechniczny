@@ -3,7 +3,7 @@ Inspiracja rejestrem X1 (MIT). Dopasowania siatkowe są wyłącznie diagnostyką
 """
 from dataclasses import dataclass
 from collections import Counter, defaultdict
-from math import atan2, cos, dist, hypot, isfinite, pi, sin, sqrt
+from math import atan2, dist, hypot, isfinite, pi, sqrt
 
 TOL_DOKLADNA_MM = 1e-6
 LIMIT_TROJKATOW = 40000

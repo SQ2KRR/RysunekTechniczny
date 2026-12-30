@@ -60,7 +60,7 @@ def svg(figury, tytul):
     w=['<svg xmlns="http://www.w3.org/2000/svg" width="297mm" height="210mm" viewBox="0 0 297 210">','<rect width="297" height="210" fill="white"/>',f'<text x="12" y="16" font-size="6" fill="#222">{escape(str(tytul)[:120])}</text>','<text x="12" y="27" font-size="4" fill="#9b251e">UPROSZCZONA ILUSTRACJA — NIE DO WYMIAROWANIA ANI PRODUKCJI</text>']
     for i,(n,linie,x0,x1,y0,y1) in enumerate(dane):
         cx=11+szer*(i+.5); cy=107
-        w.append(f'<g stroke="#263b4c" stroke-width="0.25" fill="none">')
+        w.append('<g stroke="#263b4c" stroke-width="0.25" fill="none">')
         for l in linie:
             if len(l)<2: continue
             pts=' '.join(f'{cx+(x-(x0+x1)/2)*s:.4f},{cy-(y-(y0+y1)/2)*s:.4f}' for x,y in l)

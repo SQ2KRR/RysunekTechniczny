@@ -11,7 +11,6 @@ from rt_bryla import przewidywanie_widoku, osie_widoku, ten_sam
 from rt_geometria import wycinek, suma_wycinkow
 import FreeCAD as App
 import FreeCADGui as Gui
-import TechDraw
 from PySide import QtGui
 try:
     from PySide import QtWidgets as Q
@@ -286,7 +285,7 @@ def widoki_do_gabarytow(ob):
 
 class Gabaryty:
     def GetResources(self):
-        return {'MenuText': tr('Gabaryty całego modelu'),
+        return {'CmdType': 'AlterDoc', 'MenuText': tr('Gabaryty całego modelu'),
                 'ToolTip': tr('Zaznacz arkusz, grupę lub dowolny jej rzut. Dodaje brakującą szerokość, '
                            'wysokość i głębokość; nieprzesunięte gabaryty ustawia ponownie, '
                            'przesunięte ręcznie zostawia.'),
@@ -452,7 +451,7 @@ def wykonaj_natywne(polecenie):
 
 class Wskaznik:
     def GetResources(self):
-        return {'MenuText': tr('Wymiaruj zaznaczenie'),
+        return {'CmdType': 'AlterDoc', 'MenuText': tr('Wymiaruj zaznaczenie'),
                 'ToolTip': tr('Zaznacz krawędź lub dwa punkty: program rozpozna okrąg, półokrąg, łuk lub '
                            'odcinek i zaproponuje rodzaj wymiaru. Bez zaznaczenia – natywne wymiarowanie.'),
                 'Pixmap': os.path.join(KATALOG, 'ikona_wymiar.svg')}
@@ -487,7 +486,7 @@ class UstawieniaWskaznika:
     a EdgeFuzz działa dopiero po wyłączeniu trybu ekranowego.
     """
     def GetResources(self):
-        return {'MenuText': tr('Ustawienia wymiarowania'),
+        return {'CmdType': 'ForEdit', 'MenuText': tr('Ustawienia wymiarowania'),
                 'ToolTip': tr('Trafianie krawędzi (tryb ekranowy, obszar trafienia), Ø lub R dla łuków '
                            'i wysokość pisma wymiarów – preferencje natywnego TechDraw'),
                 'Pixmap': os.path.join(KATALOG, 'ikona_czulosc.svg')}

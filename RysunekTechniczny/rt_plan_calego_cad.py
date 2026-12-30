@@ -17,7 +17,7 @@ from rt_plan_calego import Odcinek, Pomiar, Kandydat, dlugosci, pozycje, wymagan
 from rt_plan_wymiarow import Wymiar
 from rt_warsztat import (widoki_strony, wymiary_widoku, refs_wymiaru, proste_widoczne,
                           punkty_widoku, proste_ukryte, plan, utworz_wymiary, Q, QtCore)
-from rt_wymiary import parametry_pisma, tekst_wartosci, komunikat, luki_widoku
+from rt_wymiary import parametry_pisma, komunikat, luki_widoku
 from rt_wskaznik import istniejacy_wymiar
 
 
@@ -380,7 +380,7 @@ def przygotuj_arkusz(page, wybrany=None, baza=None, pamiec=None, *, zwarte=False
             uwagi.append(f"{k.widok}: {k.refs} — różne cechy wskazują tę samą referencję i typ wymiaru.")
     preferuj_miejsce_dlugosci(widoki,kand,wpisy)
     wybrane,kom=wybierz(kand)
-    uwagi.extend(f'{k}: {s}' for k,s in kom)
+    uwagi.extend(f'{inw.get(k,k)} — {s}' for k,s in kom)
     # Wymagane składowe zapisujemy jawnie również wtedy, gdy natywny
     # kandydat został odrzucony. Zerowej różnicy nie wymiarujemy.
     for k,klucze in pozycje_otworow.items():
@@ -661,7 +661,7 @@ def propozycje_baz(page, preferowany=None):
 class PlanArkusza:
     def GetResources(self):
         import os
-        return {'MenuText':tr('Plan wymiarów całego arkusza'), 'ToolTip':tr('Wybierz arkusz lub rzut; opcjonalnie wskaż wierzchołek bazowy. Propozycje średnic, długości, położeń i głębokości z modelu 3D.'), 'Pixmap':os.path.join(os.path.dirname(__file__),'ikona_cechy.svg')}
+        return {'CmdType': 'AlterDoc', 'MenuText':tr('Plan wymiarów całego arkusza'), 'ToolTip':tr('Wybierz arkusz lub rzut; opcjonalnie wskaż wierzchołek bazowy. Propozycje średnic, długości, położeń i głębokości z modelu 3D.'), 'Pixmap':os.path.join(os.path.dirname(__file__),'ikona_cechy.svg')}
     def IsActive(self): return App.ActiveDocument is not None
     def Activated(self):
         try:

@@ -66,7 +66,7 @@ def usun(page):
 
 class BazaPolozenia:
     def GetResources(self):
-        return {'MenuText':tr('Baza wymiarowa cech'),'ToolTip':tr('Zaznacz wierzchołek zwykłego rzutu, aby zapisać bazę, lub arkusz, aby ją odczytać/usunąć.')}
+        return {'CmdType': 'AlterDoc', 'MenuText':tr('Baza wymiarowa cech'),'ToolTip':tr('Zaznacz wierzchołek zwykłego rzutu, aby zapisać bazę, lub arkusz, aby ją odczytać/usunąć.')}
     def IsActive(self):
         import FreeCAD as App
         return App.ActiveDocument is not None

@@ -327,7 +327,7 @@ def strona_aktywna():
 
 class WskaznikOkregow:
     def GetResources(self):
-        return {'MenuText': tr('Ø/R wskazaniem'),
+        return {'CmdType': 'AlterDoc', 'MenuText': tr('Ø/R wskazaniem'),
                 'ToolTip': tr('Tryb ciągły na otwartym arkuszu: najedź na okrąg, półokrąg lub łuk – '
                            'podświetli się z wartością; kliknięcie dodaje wymiar. '
                            'Shift – zamiana Ø/R, Ctrl – drugi wymiar tego samego okręgu, Esc – koniec.'),

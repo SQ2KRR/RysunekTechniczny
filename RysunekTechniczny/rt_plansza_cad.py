@@ -4,7 +4,6 @@ Dwa źródła figur:
 * arkusz wykonawczy — te same kierunki i przekroje co rzuty TechDraw,
 * zaznaczona bryła — podgląd w panelu jeszcze przed utworzeniem arkusza.
 """
-from math import isfinite
 
 import FreeCAD as App
 

@@ -40,6 +40,6 @@ def wiersz(Q, pole, klucz, rodzic):
     b=Q.QToolButton(w); b.setText('▾'); b.setToolTip(tr(opis)); b.setPopupMode(Q.QToolButton.InstantPopup)
     m=Q.QMenu(b)
     for tekst in PRZYKLADY[klucz]:
-        a=m.addAction(tekst); a.triggered.connect(lambda _=False,t=tekst: pole.setText(t))
+        a=m.addAction(tr(tekst)); a.triggered.connect(lambda _=False,t=tr(tekst): pole.setText(t))
     b.setMenu(m); h.addWidget(b)
     return w

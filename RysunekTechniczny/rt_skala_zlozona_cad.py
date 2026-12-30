@@ -1,13 +1,14 @@
 """Skalowanie istniejącej grupy i przekrojów. Szczegóły zachowują własną skalę.
 Transakcja obejmuje układ i podziałkę, bez odtwarzania obiektów i wymiarów.
 """
+from rt_oczekiwanie import obsluz_zdarzenia
 from rt_jezyk import tr
 import math
 import time
 
 from rt_skala_zlozona import WidokSkali, nowe_xy, planuj, sprawdz, weryfikuj_skale
 from rt_dodatkowe_cad import otworz, na_arkusz
-from rt_warsztat import widoki_strony, wymiary_widoku, opis_istniejacego, QtCore
+from rt_warsztat import wymiary_widoku, opis_istniejacego
 from rt_wymiary import obwiednia_z_geometrii
 from rt_wskaznik import widok_grafiki, rez
 from rt_plan_wymiarow import obszar_napisu
@@ -80,7 +81,7 @@ def czekaj(page,g,sek,det,przed,skala,limit=12.,oczekiwane=None):
             return od
         except (ValueError,RuntimeError) as e:
             if time.monotonic()>=koniec: raise RuntimeError('Nie potwierdzono przeliczenia: '+str(e)) from e
-        QtCore.QCoreApplication.processEvents(QtCore.QEventLoop.ExcludeUserInputEvents); time.sleep(.025); page.Document.recompute()
+        obsluz_zdarzenia(.025); page.Document.recompute()
 
 
 def zastosuj(page,skala,odstep=22.):

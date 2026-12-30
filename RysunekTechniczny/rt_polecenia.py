@@ -16,7 +16,7 @@ from rt_zgodnosc import ustaw_enum, raport_bledu, opis_srodowiska, WERSJA
 from rt_szablony import NAZWY, nazwa_szablonu
 from rt_dane_tabliczki import nazwa_modelu, nazwa_rysunku
 from rt_geometria import orientacja_z_kamery, nazwa_kierunku, czy_skosna
-from rt_bryla import zrodla, ksztalt_globalny, obwiednia_rzutu
+from rt_bryla import zrodla, ksztalt_globalny, obwiednia_rzutu  # noqa: F401
 from rt_wymiary import gabaryty, Gabaryty, Wskaznik, UstawieniaWskaznika
 from rt_wskaznik import WskaznikOkregow
 from rt_warsztat import Cechy, Osie, Uporzadkuj, Kontrola, Wymagania
@@ -310,7 +310,7 @@ class Okno(Q.QDialog):
 
 class Polecenie:
     def GetResources(self):
-        return {'MenuText':tr('Nowy rysunek automatyczny'),'ToolTip':tr('Utwórz rzuty, opcjonalny przekrój i gabaryty'),'Pixmap':os.path.join(KATALOG,'ikona.svg')}
+        return {'CmdType': 'AlterDoc', 'MenuText':tr('Nowy rysunek automatyczny'),'ToolTip':tr('Utwórz rzuty, opcjonalny przekrój i gabaryty'),'Pixmap':os.path.join(KATALOG,'ikona.svg')}
     def IsActive(self): return App.ActiveDocument is not None
     def Activated(self):
         try: obs=modele()

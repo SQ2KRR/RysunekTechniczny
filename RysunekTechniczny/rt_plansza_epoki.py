@@ -13,10 +13,11 @@ import hashlib
 import re
 from dataclasses import dataclass, field
 from datetime import date, timedelta
-from math import atan2, ceil, cos, hypot, isfinite, pi, sin, sqrt
+from math import ceil, cos, hypot, pi, sin, sqrt
 from pathlib import Path
 from xml.sax.saxutils import escape
 
+from rt_jezyk import tr
 from rt_kompozycja_plansz import kompozycja, kompozycja_studium
 from rt_scena_epoki import (Bufor, Mapa, ciemnosc, kotwica_cechy, kreski_ogolne, kreski_plaszczyzny,
                             kreski_tworzacych, obrys_cienia, wagi_cienia)
@@ -137,6 +138,8 @@ NAZWISKA = {
 }
 ROK_PATENTU = {'tesla': (1888, 380000, 20000), 'edison': (1880, 222000, 15000)}
 MIESIACE_EN = ('Jan.', 'Feb.', 'Mar.', 'Apr.', 'May', 'June', 'July', 'Aug.', 'Sept.', 'Oct.', 'Nov.', 'Dec.')
+MIESIACE_EN_PELNE = ('January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October',
+                     'November', 'December')
 
 
 def data_patentu(styl, nazwa, jezyk):
@@ -166,7 +169,7 @@ def domyslne_teksty(styl, dane=None, jezyk='pl'):
     wynik.update(tytul=nazwa, slogan='')
     if styl == 'plakat':
         # Plakat: bez aparatu patentowego; podtytuł i autor z danych, nic fikcyjnego.
-        wynik.update(wynalazca=autor, slogan='studium konstrukcyjne z modelu przestrzennego')
+        wynik.update(wynalazca=autor, slogan=tr('studium konstrukcyjne z modelu przestrzennego', jezyk))
         return wynik
     if styl != 'leonardo':
         L = ETYKIETY[jezyk]; e = styl == 'edison'
@@ -266,13 +269,13 @@ class Los:
         return a + (b - a) * self()
 
 
-def data_slownie(tekst):
-    """2026-12-09 → 9 grudnia 2026; inny zapis zostaje bez zmian."""
+def data_slownie(tekst, jezyk='pl'):
+    """2026-12-09 → 9 grudnia 2026 albo 9 December 2026; inny zapis zostaje bez zmian."""
     t = str(tekst or '').strip()
     try:
         r, m, d = (int(a) for a in t.split('-'))
         if 1 <= m <= 12 and 1 <= d <= 31:
-            return f'{d} {MIESIACE[m - 1]} {r}'
+            return f'{d} {MIESIACE_EN_PELNE[m - 1]} {r}' if jezyk == 'en' else f'{d} {MIESIACE[m - 1]} {r}'
     except ValueError:
         pass
     return t
@@ -719,7 +722,6 @@ class Plansza:
 
     def _miejsce_litery(self, ax, ay, rozmiar, bufor, zajetosc, przeszkody):
         """Najbliższe wolne miejsce poza figurą; linia odnośnika możliwie krótka."""
-        import numpy as np
         wys = rozmiar * .75; szer = rozmiar * .75
         najlepszy = None
         # Duży widok główny plakatu: kotwica bywa dalej od sylwetki niż 16 mm,
@@ -797,7 +799,7 @@ class Plansza:
         if self.technologia:
             roz=3.0*k; krok=roz*1.35; szer=W-2*m
             linie=[]
-            for opis in self.technologia:
+            for opis in map(self.slowo, self.technologia):
                 l=''
                 for slowo in opis.split():
                     t=(l+' '+slowo).strip()
@@ -1198,6 +1200,11 @@ class Plansza:
             kat = self.los.u(-2.6, -.6)
             linia(pc, (pc[0] + R * 1.35 * cos(kat), pc[1] + R * 1.35 * sin(kat)), .3, .08)
 
+    def slowo(self, tekst):
+        """Stały napis lub opis cechy w języku planszy; danych użytkownika tu nie podawaj."""
+        wynik = tr(tekst, self.opcje.jezyk)
+        return re.sub(r'(?<=\d),(?=\d)', '.', wynik) if self.opcje.jezyk == 'en' else wynik
+
     def notatki(self, wolne):
         """Notatki z rzeczywistych danych modelu, pismem lustrzanym (opcja)."""
         k = self.k; d = self.dane
@@ -1207,15 +1214,15 @@ class Plansza:
         if nazwa:
             zdania.append(nazwa[:1].upper() + nazwa[1:] + '.')
         if not _puste(d.get('Numer')):
-            zdania.append('Nr: ' + str(d['Numer']).strip() + '.')
+            zdania.append(self.slowo('Nr') + ' ' + str(d['Numer']).strip() + '.')
         from rt_dane_tabliczki import brak_danych
         if not brak_danych(d.get('Material')):
-            zdania.append('Materiał: ' + str(d['Material']).strip() + '.')
+            zdania.append(self.slowo('Materiał: ' + str(d['Material']).strip()) + '.')
         for opis in d.get('_opis', ()):
-            zdania.append(skroc_wyliczenie(str(opis)))
+            zdania.append(self.slowo(skroc_wyliczenie(str(opis))))
         domyslne = {'notatki': ' '.join(zdania),
-                    'legenda': ' '.join(f'{a} — {b}.' for a, b in self.legenda_liter),
-                    'data_leonarda': data_slownie(d.get('Data')) + '.' if not _puste(d.get('Data')) else ''}
+                    'legenda': ' '.join(f'{a} — {self.slowo(b)}.' for a, b in self.legenda_liter),
+                    'data_leonarda': data_slownie(d.get('Data'), self.opcje.jezyk) + '.' if not _puste(d.get('Data')) else ''}
         for pole, dom in domyslne.items():
             wpis = str(self.opcje.teksty.get(pole) or '').strip()
             tekst = dom if not wpis else '' if _puste(wpis) else wpis
@@ -1227,7 +1234,7 @@ class Plansza:
         wolne = [r for r in sorted(wolne, key=lambda r: -r[2] * r[3]) if r[2] >= 38 * k and r[3] >= krok * 2.2]
         # Dane technologiczne mają pierwszeństwo przed opisem ogólnym;
         # edycja notatki użytkownika nie usuwa jawnych danych modelu.
-        akapity = list(self.technologia)+list(bloki); pole_nr = 0; pozostale = []
+        akapity = [self.slowo(o) for o in self.technologia]+list(bloki); pole_nr = 0
         while akapity and pole_nr < len(wolne):
             x, y, w, h = wolne[pole_nr]; pole_nr += 1
             szer = min(w - 4 * k, 96 * k); miejsce = max(1, int((h - 3 * k) // krok))
@@ -1319,11 +1326,11 @@ def _przecina(a, b, c, d):
 
 def _normalna_sciany(f, id_sc):
     """Średnia normalna trójkątów ściany (dla powierzchni bez opisu analitycznego)."""
-    for i, tr in f.siatka:
+    for i, trojkaty in f.siatka:
         if i != id_sc:
             continue
         sx = sy = sz = 0.
-        for a, b, c in tr:
+        for a, b, c in trojkaty:
             ux, uy, uz = b[0] - a[0], b[1] - a[1], b[2] - a[2]
             vx, vy, vz = c[0] - a[0], c[1] - a[1], c[2] - a[2]
             sx += uy * vz - uz * vy; sy += uz * vx - ux * vz; sz += ux * vy - uy * vx

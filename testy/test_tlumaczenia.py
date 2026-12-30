@@ -1,4 +1,4 @@
-"""Każdy polski tekst, który może zobaczyć użytkownik, musi mieć angielski odpowiednik.
+"""Każdy polski tekst, który może zobaczyć użytkownik, musi mieć angielski i rosyjski odpowiednik.
 
 Uruchomienie bez FreeCAD, z głównego folderu repozytorium: python3 -m unittest discover -s testy -p "test_*.py"
 Test czyta kod źródłowy i zbiera teksty, także składane z wartościami: f'Dodano {n} rzutów' → 'Dodano {} rzutów'.
@@ -51,8 +51,13 @@ def teksty(drzewo):
     pominiete = opisy(drzewo)
 
     def idz(wezel):
-        if id(wezel) in pominiete or isinstance(wezel, ast.Compare) or (
-                isinstance(wezel, ast.Expr) and isinstance(wezel.value, ast.Constant)):
+        if id(wezel) in pominiete or (isinstance(wezel, ast.Expr) and isinstance(wezel.value, ast.Constant)):
+            return
+        if isinstance(wezel, ast.Compare):
+            # Porównywane teksty są techniczne, ale pytanie „question(…) != Yes” widzi użytkownik.
+            for w in ast.walk(wezel):
+                if isinstance(w, ast.Call) and getattr(w.func, 'attr', '') == 'question':
+                    yield from idz(w)
             return
         if isinstance(wezel, ast.Call) and getattr(wezel.func, 'attr', '') in TECHNICZNE:
             yield from idz(wezel.func)
@@ -72,7 +77,7 @@ class TestKatalogu(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        cls.katalog = json.loads((KATALOG / 'jezyki/en.json').read_text(encoding='utf-8'))
+        cls.katalog, cls.rosyjski = (json.loads((KATALOG / f'jezyki/{kod}.json').read_text(encoding='utf-8')) for kod in ('en', 'ru'))
 
     def test_kazdy_tekst_ma_tlumaczenie(self):
         zostaja = set((Path(__file__).with_name('bez_tlumaczenia.txt')).read_text(encoding='utf-8').splitlines())
@@ -86,11 +91,17 @@ class TestKatalogu(unittest.TestCase):
         self.assertEqual(list(dict.fromkeys(brakuje)), [])
 
     def test_zgodna_liczba_wstawianych_wartosci(self):
-        self.assertEqual([k for k, v in self.katalog.items() if k.count('{}') != v.count('{}')], [])
+        for katalog in (self.katalog, self.rosyjski):
+            self.assertEqual([k for k, v in katalog.items() if k.count('{}') != v.count('{}')], [])
+
+    def test_rosyjski_ma_te_same_teksty(self):
+        self.assertEqual(sorted(set(self.katalog) ^ set(self.rosyjski)), [])
 
     def test_tlumaczenia_bez_polskich_liter(self):
-        dozwolone = {'Język interfejsu / Interface language'}
-        self.assertEqual([v for k, v in self.katalog.items() if POLSKIE.search(v) and k not in dozwolone], [])
+        # Nazwa menu w trzech językach oraz cytowane napisy planszy patentowej.
+        dozwolone = {k for k in self.katalog if k.startswith(('Język interfejsu /', 'Język etykiet aparatu patentowego'))}
+        for katalog in (self.katalog, self.rosyjski):
+            self.assertEqual([v for k, v in katalog.items() if POLSKIE.search(v) and k not in dozwolone], [])
 
 
 class TestTlumacza(unittest.TestCase):
@@ -113,6 +124,10 @@ class TestTlumacza(unittest.TestCase):
 
     def test_stan_pozycji(self):
         self.assertEqual(self.en('KONFLIKT — wymaga sprawdzenia: Body (21,): Ø13.3'), 'CONFLICT — needs checking: Body (21,): Ø13.3')
+
+    def test_rosyjski(self):
+        self.assertEqual(rt_jezyk.tr('Izometria nieutworzona: FreeCAD nie ukończył obliczeń widoku.', 'ru'),
+                         'Изометрия не создана: FreeCAD не завершил расчёт вида.')
 
     def test_polski_i_nieznany_tekst_bez_zmian(self):
         self.assertEqual(rt_jezyk.tr('Uwagi:', 'pl'), 'Uwagi:')

@@ -2,7 +2,6 @@
 Przezroczysty PNG osadzony w SVG; kontury i rzuty pozostają wektorowe.
 """
 from base64 import b64encode
-from math import sqrt
 from struct import pack
 from zlib import compress, crc32
 

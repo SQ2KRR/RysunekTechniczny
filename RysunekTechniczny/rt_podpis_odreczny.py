@@ -9,24 +9,13 @@ Bez Qt (np. freecadcmd) podpis rysuje atlas wektorowy „tesla_podpis”.
 import unicodedata
 from pathlib import Path
 
-from rt_typografia_historyczna import ZRODLO, EM_PX, sprawdz
+from rt_typografia_historyczna import EM_PX, sprawdz
 
 KROJ = ('herrvonmuellerhoff', 'HerrVonMuellerhoff-Regular.ttf', '0beab30054b3156e719c67d7e0e904d559b49c2b')
 LICENCJA = 'c3b870887c0066ce8e44560a7e00d4de03be662e'
 # Znak łączący (po rozkładzie NFD) → samodzielny glif tego samego kroju.
 DIAKRYTYKI = {0x301: '´', 0x307: '˙', 0x328: '˛'}
 KATALOG = Path(__file__).with_name('fonty_historyczne')
-
-
-def przygotuj(katalog):
-    """Pobiera krój i licencję — wyłącznie na etapie budowy dodatku."""
-    from urllib.request import urlopen
-    folder, nazwa, skrot = KROJ
-    for adres, sk, cel in ((f'{folder}/{nazwa}', skrot, nazwa), (f'{folder}/OFL.txt', LICENCJA, f'{folder}-OFL.txt')):
-        with urlopen(ZRODLO + adres, timeout=30) as odp:
-            dane = odp.read(4 * 1024 * 1024 + 1)
-        sprawdz(dane, sk, adres)
-        (Path(katalog) / cel).write_bytes(dane)
 
 
 class Podpis:

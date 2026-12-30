@@ -5,6 +5,7 @@ a nie w przypadkowym powiększeniu. Rzeczywista wielkość liczy skalę z fizycz
 rozdzielczości ekranu (QScreen), więc 10 mm arkusza ≈ 10 mm na monitorze,
 o ile system zna rzeczywisty rozmiar ekranu.
 """
+from rt_oczekiwanie import obsluz_zdarzenia
 from rt_jezyk import tr
 import FreeCAD as App
 import FreeCADGui as Gui
@@ -19,7 +20,7 @@ def _scena(page):
     """Otwiera kartę arkusza (aktywną) i zwraca jej widok Qt oraz prostokąt papieru."""
     vo = Gui.getDocument(page.Document.Name).getObject(page.Name)
     vo.show()
-    QtCore.QCoreApplication.processEvents(QtCore.QEventLoop.ExcludeUserInputEvents)
+    obsluz_zdarzenia()
     gv = widok_grafiki(page)
     if gv is None:
         raise ValueError('Nie udało się otworzyć arkusza w oknie roboczym.')

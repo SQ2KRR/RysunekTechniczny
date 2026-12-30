@@ -119,7 +119,7 @@ def uklad_zwarty(szer, wys, gleb, lewy, gora, przekroj, format_arkusza,
         elif wypelnij: s=min(20, int(limit*1000)/1000)
         else: s=next((x for x in skale_stylu(styl) if x<=limit+1e-9),0)
         if s<=0 or s>limit+1e-9: continue
-        dx,dy,dz=szer*s,wys*s,gleb*s
+        dx,dy=szer*s,wys*s
         # Niewykorzystany obszar zwiększa odstęp między rzutami, ale nie rozrzuca ich po arkuszu.
         luz_x=wolna_w-mw*s-odstep_min*kol; luz_y=wolna_h-mh*s-odstep_min*rzad
         ox=odstep_min+min(28,max(0,luz_x)*0.45) if kol else 0

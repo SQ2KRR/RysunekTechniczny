@@ -1,7 +1,7 @@
 <!-- Ten plik tworzy SQ2KRR/standard/zbuduj.py. Zmieniaj dane w SQ2KRR/standard/projekty/RysunekTechniczny.json. -->
 <p align="center"><img src="grafiki/naglowek.webp" width="100%" alt="Rysunek Techniczny"></p>
 
-# Rysunek Techniczny 1.4
+# Rysunek Techniczny 1.5
 
 [Polski](README.md) · [English](README.en.md) · **Русский**
 
@@ -11,9 +11,9 @@
 
 | Версия | Состояние | Требования | Лицензия |
 |:---:|:---:|:---:|:---:|
-| 1.4 | для испытаний | FreeCAD 1.0+, TechDraw | [MIT](LICENSE) |
+| 1.5 | для испытаний | FreeCAD 1.0+, TechDraw | [MIT](LICENSE) |
 
-### [⬇ Скачать версию 1.4](https://github.com/SQ2KRR/RysunekTechniczny/raw/main/docs/downloads/RysunekTechniczny-1.4.zip)
+### [⬇ Скачать версию 1.5](https://github.com/SQ2KRR/RysunekTechniczny/raw/main/docs/downloads/RysunekTechniczny-1.5.zip)
 
 <table>
 <tr>
@@ -44,14 +44,14 @@
 ## Первые шаги
 
 1. Откройте модель и выделите готовое тело или Body.
-2. Выберите стиль, например **ISO**, и масштаб. **Fill** подгоняет чертёж под лист.
-3. Нажмите **Generate drawing** (создать чертёж) и прочитайте отчёт.
+2. Выберите стиль, например **ISO**, и масштаб. **Заполнить** подгоняет чертёж под лист.
+3. Нажмите **Создать чертёж** и прочитайте отчёт.
 4. Исправьте размеры и основную надпись в TechDraw, затем сохраните PDF, SVG или PNG.
 
 ## Перед использованием
 
 - Перед изготовлением детали проверьте виды, размеры и допуски.
-- Версия 1.4 проверена в FreeCAD 26.3 под Linux на четырёх деталях, на английском и польском языках. Ошибка в Windows с фланцем и смоделированной резьбой пока не исправлена.
+- Версия 1.5 проверена в FreeCAD 26.3 под Linux на русском, английском и польском языках. Ошибка в Windows с фланцем и смоделированной резьбой пока не исправлена.
 - Исторические листы — современная интерпретация, а не патентные документы.
 
 ## Документация

@@ -6,7 +6,7 @@ class RysunekTechnicznyWorkbench(Gui.Workbench):
     # na etapie rejestracji potrzebne są jedynie FreeCADGui i biblioteka standardowa.
     MenuText = 'Rysunek Techniczny'
     ToolTip = 'Automatyczne rysunki wykonawcze na natywnym TechDraw'
-    WersjaStudio = '1.4'
+    WersjaStudio = '1.5'
 
     def __init__(self):
         # FreeCAD kompiluje InitGui.py z pełną ścieżką. Globalne __file__
@@ -67,7 +67,8 @@ class RysunekTechnicznyWorkbench(Gui.Workbench):
 # W starszej wersji błędy zależności mogły zatrzymać wykonanie przed tym krokiem.
 Gui.addWorkbench(RysunekTechnicznyWorkbench())
 
-# Pisma są używane również przy otwieraniu istniejących arkuszy.
+# Pisma są potrzebne także przy otwieraniu zapisanych arkuszy, zanim ktoś wybierze to środowisko.
+# Rejestracja dziesięciu małych plików trwa kilka milisekund, więc nie opóźnia startu FreeCAD.
 try:
     from rt_kreslarskie_1931 import rejestruj
     rejestruj()

@@ -93,6 +93,7 @@ def przygotuj(katalog,podpis,brepy,ustawienia,pelny_raport,wersja,ident):
 def polecenie_freecad(exe,katalog):
     # Application.cpp w 26.3: -c i pojedynczy argument będący kodem
     # wykonują go, a następnie kończą proces. Nie przekazujemy polecenia przez shell.
+    # Osobny proces ma puste ustawienia i nie widzi dodatków; dopisana ścieżka znika razem z nim.
     kod='import sys; sys.path.insert(0,'+ascii(str(KATALOG))+'); from rt_analiza_worker import main; main()'
     return [str(exe),'--console','--user-cfg',str(katalog/'user.cfg'),'--system-cfg',str(katalog/'system.cfg'),kod]
 

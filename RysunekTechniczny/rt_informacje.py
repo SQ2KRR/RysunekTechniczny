@@ -9,20 +9,28 @@ AUTOR = 'SQ2KRR'
 KATALOG = Path(__file__).resolve().parent
 
 
-def tresc(angielski=False):
-    if angielski:
-        return (f'{NAZWA} {WERSJA}  •  Release\n'
-                f'Author: {AUTOR}  •  2026  •  MIT\n\n'
-                'Creates technical drawings from 3D models in FreeCAD. '
-                'Places views, suggests sections, adds dimensions and recognises features '
-                '(holes, threads, knurling, splines) for callouts.\n\n'
-                'Check dimensions, positions, tolerances and notes before manufacturing.')
-    return (f'{NAZWA} {WERSJA}  •  Wydanie\n'
-            f'Autor: {AUTOR}  •  2026  •  MIT\n\n'
-            'Tworzy rysunki techniczne z modeli 3D w programie FreeCAD. '
-            'Rozmieszcza rzuty, proponuje przekroje, dodaje wymiary i rozpoznaje cechy bryły '
-            '(otwory, gwinty, moletowanie, wielowypusty) z odnośnikami na arkuszu.\n\n'
-            'Przed wykonaniem części sprawdź wymiary, położenie otworów, tolerancje i opisy.')
+OPIS = {
+    'pl': ('Wydanie', 'Autor',
+           'Tworzy rysunki techniczne z modeli 3D w programie FreeCAD. '
+           'Rozmieszcza rzuty, proponuje przekroje, dodaje wymiary i rozpoznaje cechy bryły '
+           '(otwory, gwinty, moletowanie, wielowypusty) z odnośnikami na arkuszu.\n\n'
+           'Przed wykonaniem części sprawdź wymiary, położenie otworów, tolerancje i opisy.'),
+    'en': ('Release', 'Author',
+           'Creates technical drawings from 3D models in FreeCAD. '
+           'Places views, suggests sections, adds dimensions and recognises features '
+           '(holes, threads, knurling, splines) for callouts.\n\n'
+           'Check dimensions, positions, tolerances and notes before manufacturing.'),
+    'ru': ('Выпуск', 'Автор',
+           'Создаёт технические чертежи из 3D-моделей во FreeCAD. '
+           'Размещает виды, предлагает разрезы, ставит размеры и распознаёт элементы '
+           '(отверстия, резьбы, накатку, шлицы) с выносками на листе.\n\n'
+           'Перед изготовлением детали проверьте размеры, положение отверстий, допуски и описания.'),
+}
+
+
+def tresc(kod='pl'):
+    wydanie, autor, opis = OPIS[kod]
+    return f'{NAZWA} {WERSJA}  •  {wydanie}\n{autor}: {AUTOR}  •  2026  •  MIT\n\n{opis}'
 
 
 def srodowisko():
@@ -47,7 +55,7 @@ def pokaz(rodzic=None):
     znak = Q.QLabel()
     znak.setPixmap(okno.windowIcon().pixmap(44, 44))
     naglowek.addWidget(znak)
-    tytul, autor, opis = tresc(jezyk_sesji() == 'en').split('\n', 2)
+    tytul, autor, opis = tresc(jezyk_sesji()).split('\n', 2)
     podpis = Q.QLabel(tr(f'<b>{tytul}</b><br>{autor}'))
     naglowek.addWidget(podpis, 1)
     uklad.addLayout(naglowek)
@@ -112,7 +120,7 @@ def pokaz(rodzic=None):
 
 class PolecenieInformacji:
     def GetResources(self):
-        return {'MenuText': tr('O programie'), 'ToolTip': tr('Rysunek Techniczny — wersja i autor / version and author')}
+        return {'CmdType': 'ForEdit', 'MenuText': tr('O programie'), 'ToolTip': tr('Rysunek Techniczny — wersja i autor / version and author')}
 
     def IsActive(self):
         return True

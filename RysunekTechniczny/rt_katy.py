@@ -4,7 +4,7 @@
 from dataclasses import dataclass
 from math import atan2, degrees, dist, hypot, isfinite
 from rt_powiazania import TOL_POZ, rzutuj
-from rt_plan_calego import Odcinek, zgodny_odcinek
+from rt_plan_calego import zgodny_odcinek
 from rt_geometria import skalarny, wektorowy
 from rt_cechy import jednostkowy, prostopadly, odejmij
 

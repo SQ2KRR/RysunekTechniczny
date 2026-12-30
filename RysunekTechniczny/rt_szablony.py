@@ -7,6 +7,8 @@ NAZWY={k: p.nazwa for k,p in PROFILE.items()}
 POLA={'Nazwa':'Nazwa części','Numer':'Numer rysunku','Material':'Materiał / gatunek','Skala':'Skala','Format':'Format','Autor':'Opracował','Data':'Data','Rewizja':'Rewizja','Arkusz':'Arkusz','Tolerancje':'Tolerancje ogólne','Technologia':'Technologia'}
 
 POLA_EN={'Nazwa':'Part name','Numer':'Drawing number','Material':'Material / grade','Skala':'Scale','Format':'Size','Autor':'Drawn by','Data':'Date','Rewizja':'Revision','Arkusz':'Sheet','Tolerancje':'General tolerances','Technologia':'Process'}
+POLA_RU={'Nazwa':'Название детали','Numer':'Номер чертежа','Material':'Материал / марка','Skala':'Масштаб','Format':'Формат','Autor':'Разработал','Data':'Дата','Rewizja':'Изменение','Arkusz':'Лист','Tolerancje':'Общие допуски','Technologia':'Технология'}
+NAGLOWKI={'pl':POLA,'en':POLA_EN,'ru':POLA_RU}
 
 RZUT='rzutowanie'
 TABLICZKI={'standard':'Standardowa','prosta':'Uproszczona','rozszerzona':'Rozszerzona'}
@@ -54,7 +56,7 @@ def symbol_rzutowania(x,y,szer,wys,h=3.0,metoda='E') :
 
 
 def svg(nazwa,styl,pion=False,postarzenie=100,tabliczka="standard",ramka="auto",metoda='E',*,kontrola_pn=False,jezyk_tabliczki='pl'):
-    if jezyk_tabliczki not in ('pl','en') or (jezyk_tabliczki=='en' and (kontrola_pn or styl not in ('iso','warsztat'))):
+    if jezyk_tabliczki not in NAGLOWKI or (jezyk_tabliczki!='pl' and (kontrola_pn or styl not in ('iso','warsztat'))):
         raise ValueError('Niedozwolony język tabliczki dla tego profilu.')
     if kontrola_pn and (styl!='iso' or ramka!='techniczna' or metoda!='E' or tabliczka!='standard' or (nazwa=='A3' and pion)):
         raise ValueError('Niedozwolony układ kontrolowanego arkusza PN-EN.')
@@ -64,7 +66,7 @@ def svg(nazwa,styl,pion=False,postarzenie=100,tabliczka="standard",ramka="auto",
     profil=PROFILE[styl]; czcionka=profil.pismo; kursywa='italic' if profil.kursywa else 'normal'
     # Zachowanie wyglądu istniejących pięciu szablonów; nowa estetyka tylko dla nowych stylów.
     papier=kolor_papieru(styl,postarzenie) if styl in ('leonardo','tesla') else 'none'
-    etykiety=dict(POLA_EN if jezyk_tabliczki=='en' else POLA)
+    etykiety=dict(NAGLOWKI[jezyk_tabliczki])
     if styl=='lwow': etykiety.update(Material='Materjał',Skala='Podziałka',Autor='Kreślił')
     if styl=='1955': etykiety.update(Autor='Kreślił')
     if styl=='1980': etykiety.update(Autor='Rysował')

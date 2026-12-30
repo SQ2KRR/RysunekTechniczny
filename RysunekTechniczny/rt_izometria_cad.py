@@ -1,4 +1,5 @@
 """Natywna izometria. W razie braku miejsca zachowujemy arkusz wykonawczy."""
+from rt_oczekiwanie import obsluz_zdarzenia
 from rt_jezyk import tr
 from rt_zgodnosc import arkusz_widoku
 import time
@@ -11,7 +12,7 @@ from rt_izometria import osie_izometrii, planuj_izometrie, pomocnicza
 from rt_zgodnosc import ustaw_enum
 from rt_uklad import opis_skali
 from rt_wymiary import obwiednia_z_geometrii
-from rt_warsztat import QtCore, geometria_strony, wymiary_widoku
+from rt_warsztat import geometria_strony, wymiary_widoku
 
 # TechDraw przybliża kontury zaokrągleń, przez co obrys bywa o ułamek procenta większy
 # od wyliczonego z bryły. Kontrola ma wykryć widok nieprzeliczony, a nie tę różnicę.
@@ -33,8 +34,7 @@ def _sprawdz(v,oczekiwane,limit=12., *, nazwa='izometrii'):
                 except (ValueError,RuntimeError) as e: powod=str(e)
             else: powod='Rozmiar izometrii nie zgadza się z modelem.'
         if time.monotonic()>=koniec: raise RuntimeError(powod)
-        QtCore.QCoreApplication.processEvents(QtCore.QEventLoop.ExcludeUserInputEvents)
-        time.sleep(.025); v.Document.recompute()
+        obsluz_zdarzenia(.025); v.Document.recompute()
 
 
 def utworz_izometrie(front):

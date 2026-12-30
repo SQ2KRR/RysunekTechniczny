@@ -94,12 +94,11 @@ class Narzedzie:
            'cechy':('Rozpoznanie dodatkowych cech','Diagnostyka sześciokątów BREP, obrysów siatki oraz metadanych reliefu.'),
            'zapis':('Sprawdź zapis FCStd na kopii','Otwiera tymczasową kopię ostatnio zapisanego dokumentu i porównuje migawki.'),
            'proxy':('Uproszczona ilustracja SVG','Wyłącznie prezentacja: bryła bazowa reliefu lub jawnie wskazane ściany do pominięcia.')}
-        a,b=t[self.tryb]; return dict(MenuText=tr(a),ToolTip=tr(b))
+        a,b=t[self.tryb]; return dict(CmdType='AlterDoc', MenuText=tr(a),ToolTip=tr(b))
     def IsActive(self):
         import FreeCAD as App
         return App.ActiveDocument is not None
     def Activated(self):
-        import FreeCAD as App
         import FreeCADGui as Gui
         from rt_wymiary import komunikat
         t=self.GetResources()['MenuText']

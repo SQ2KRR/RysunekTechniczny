@@ -83,7 +83,7 @@ def wykonaj(page,plan,zablokowane=()):
 
 class RozmiescUzupelnienia:
     def GetResources(self):
-        return {'MenuText':tr('Rozmieść przekroje i szczegóły'),'ToolTip':tr('Uporządkuj złożony arkusz bez zmiany skali i rzutów podstawowych.')}
+        return {'CmdType': 'AlterDoc', 'MenuText':tr('Rozmieść przekroje i szczegóły'),'ToolTip':tr('Uporządkuj złożony arkusz bez zmiany skali i rzutów podstawowych.')}
     def IsActive(self): return App.ActiveDocument is not None
     def Activated(self):
         try:

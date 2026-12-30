@@ -46,10 +46,10 @@ class PlanDokumentacji:
         self.zwarte=zwarte; self.fazy=fazy
     def GetResources(self):
         if self.fazy:
-            return {'MenuText':tr('Zwarte fazy 45°'),'ToolTip':tr('Dodaj natywny wymiar symetrycznej fazy z potwierdzonymi dwiema składowymi.')}
+            return {'CmdType': 'AlterDoc', 'MenuText':tr('Zwarte fazy 45°'),'ToolTip':tr('Dodaj natywny wymiar symetrycznej fazy z potwierdzonymi dwiema składowymi.')}
         if self.zwarte:
-            return {'MenuText':tr('Zwarte rozstawy otworów'),'ToolTip':tr('Proponuj nowe natywne oznaczenia potwierdzonych grup kołowych; istniejących wymiarów nie zmieniamy.')}
-        return {'MenuText':tr('Plan wymiarów kilku arkuszy'),'ToolTip':tr('Zaznacz arkusze tej samej dokumentacji. Jeden wspólny plan i kontrola powtórzeń rozpoznanych cech.')}
+            return {'CmdType': 'AlterDoc', 'MenuText':tr('Zwarte rozstawy otworów'),'ToolTip':tr('Proponuj nowe natywne oznaczenia potwierdzonych grup kołowych; istniejących wymiarów nie zmieniamy.')}
+        return {'CmdType': 'AlterDoc', 'MenuText':tr('Plan wymiarów kilku arkuszy'),'ToolTip':tr('Zaznacz arkusze tej samej dokumentacji. Jeden wspólny plan i kontrola powtórzeń rozpoznanych cech.')}
     def IsActive(self): return App.ActiveDocument is not None
     def Activated(self):
         try:

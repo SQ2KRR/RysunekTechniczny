@@ -3,7 +3,6 @@ Nie rozpoznają funkcji części ani nie są oznaczeniami wykonawczymi.
 Współrzędne w mm papieru (Y w dół); nie modyfikują geometrii.
 """
 from dataclasses import dataclass
-from math import hypot
 
 
 @dataclass(frozen=True)

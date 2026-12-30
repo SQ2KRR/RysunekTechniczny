@@ -1,16 +1,17 @@
 """Zmiana skali i rozmieszczenia istniejącego arkusza, bez odtwarzania wymiarów."""
+from rt_oczekiwanie import obsluz_zdarzenia
 from rt_jezyk import tr
 import os
 import math
 import time
 import FreeCAD as App
 import FreeCADGui as Gui
-from PySide import QtCore, QtGui
+from PySide import QtGui
 try:
     from PySide import QtWidgets as Q
 except ImportError:
     Q=QtGui
-from rt_uklad import FORMATY, STYLE, SKALE, skale_stylu, opis_skali, skala_z_opisu, uklad_zwarty
+from rt_uklad import skale_stylu, opis_skali, skala_z_opisu, uklad_zwarty
 from rt_szablony import NAZWY, nazwa_szablonu, rozpoznaj_szablon
 from rt_zgodnosc import ustaw_enum
 from rt_bryla import ten_sam, ksztalt_globalny, obwiednia_rzutu, osie_widoku
@@ -126,8 +127,7 @@ def zastosuj(page, dane, plan, przenies_reczne=True, limit_s=12, reczne_rzuty=Fa
                 gotowe=all(math.isclose(sprawdz_wartosc(d.getRawValue()),w,rel_tol=1e-5,abs_tol=1e-5) and not any(k in d.State for k in ('Invalid','Error')) for d,w,_,_ in przed)
             if gotowe: break
             if time.monotonic()>=koniec: raise RuntimeError('Nie potwierdzono poprawnej geometrii lub wartości wymiarów po zmianie skali. Cofnięto zmianę.')
-            QtCore.QCoreApplication.processEvents(QtCore.QEventLoop.ExcludeUserInputEvents)
-            time.sleep(.025)
+            obsluz_zdarzenia(.025)
             doc.recompute()
         for d,w,auto,xy in przed:
             if auto: postaw(d,xy)
@@ -145,7 +145,7 @@ def zastosuj(page, dane, plan, przenies_reczne=True, limit_s=12, reczne_rzuty=Fa
 
 class RozmiescArkusz:
     def GetResources(self):
-        return {'MenuText':tr('Skala i rozmieszczenie arkusza'),'ToolTip':tr('Zmień skalę i profil arkusza bez tworzenia rysunku od nowa'),'Pixmap':os.path.join(KATALOG,'ikona_arkusz.svg')}
+        return {'CmdType': 'AlterDoc', 'MenuText':tr('Skala i rozmieszczenie arkusza'),'ToolTip':tr('Zmień skalę i profil arkusza bez tworzenia rysunku od nowa'),'Pixmap':os.path.join(KATALOG,'ikona_arkusz.svg')}
     def IsActive(self): return App.ActiveDocument is not None
     def Activated(self):
         try:

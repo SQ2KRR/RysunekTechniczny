@@ -1,8 +1,8 @@
 """Dodatkowe widoki na otwartym arkuszu. Najpierw propozycja, potem osobne transakcje."""
+from rt_oczekiwanie import obsluz_zdarzenia
 from rt_jezyk import tr
 from rt_zgodnosc import arkusz_widoku
 import time
-from math import dist
 import FreeCAD as App
 import FreeCADGui as Gui
 from rt_bryla import ten_sam, ksztalt_globalny, obwiednia_rzutu, osie_widoku
@@ -17,7 +17,7 @@ from rt_szczegoly_model import symbol
 
 def otworz(page):
     Gui.activeDocument().getObject(page.Name).show()
-    QtCore.QCoreApplication.processEvents(QtCore.QEventLoop.ExcludeUserInputEvents)
+    obsluz_zdarzenia()
 
 
 
@@ -28,8 +28,7 @@ def czekaj_na_arkusz(v,limit_s=12):
         try: return obszar(v)
         except (ValueError,RuntimeError) as e:
             if time.monotonic()>=koniec: raise RuntimeError('Arkusz niegotowy: '+str(e)) from e
-        QtCore.QCoreApplication.processEvents(QtCore.QEventLoop.ExcludeUserInputEvents)
-        time.sleep(.025); v.Document.recompute()
+        obsluz_zdarzenia(.025); v.Document.recompute()
 
 
 def obszar(v):
@@ -179,7 +178,7 @@ def wykonaj_przekroje(v,plany,wykonane=None):
                     r=obwiednia_z_geometrii(d)
                     if r is not None and not any(k in d.State for k in ('Invalid','Error','Touched')) and abs(float(d.getScale())-s)<1e-8: break
                     if time.monotonic()>=koniec: raise RuntimeError('Brak gotowego przekroju.')
-                    QtCore.QCoreApplication.processEvents(QtCore.QEventLoop.ExcludeUserInputEvents); time.sleep(.025); doc.recompute()
+                    obsluz_zdarzenia(.025); doc.recompute()
                 if isinstance(cut,CiecieKieszeni):
                     # Nowa płaszczyzna ma dawać rzeczywistą propozycję głębokości,
                     # a nie tylko geometrycznie przechodzić przez obszar kieszeni.
@@ -211,7 +210,7 @@ def wykonaj_przekroje(v,plany,wykonane=None):
 class DodatkoweWidoki:
     def __init__(self,rodzaj): self.rodzaj=rodzaj
     def GetResources(self):
-        return {'MenuText':tr('Zaproponuj szczegóły' if self.rodzaj=='szczegoly' else 'Zaproponuj dodatkowe przekroje'), 'ToolTip':tr('Wybierz rzut na otwartym arkuszu. Zatwierdź propozycje; istniejące widoki pozostaną bez zmian.')}
+        return {'CmdType': 'AlterDoc', 'MenuText':tr('Zaproponuj szczegóły' if self.rodzaj=='szczegoly' else 'Zaproponuj dodatkowe przekroje'), 'ToolTip':tr('Wybierz rzut na otwartym arkuszu. Zatwierdź propozycje; istniejące widoki pozostaną bez zmian.')}
     def IsActive(self): return App.ActiveDocument is not None
     def Activated(self):
         try:

@@ -3,6 +3,7 @@
 Wszystkie nowe wymiary są natywne. Propozycje zatwierdza użytkownik; położenia
 ręczne pozostają niezmienione. Nie tworzymy tolerancji na podstawie geometrii.
 """
+from rt_oczekiwanie import obsluz_zdarzenia
 from rt_jezyk import tr
 from rt_zgodnosc import arkusz_widoku
 from rt_zgodnosc import krawedzie_rzutu
@@ -517,7 +518,7 @@ def utworz_wymiary(v,wpisy,polozenia):
                 d.recompute()
                 doc.recompute()
             def zdarzenia():
-                QtCore.QCoreApplication.processEvents(QtCore.QEventLoop.ExcludeUserInputEvents)
+                obsluz_zdarzenia()
                 if 'Touched' in d.State:
                     import time
                     time.sleep(.025)
@@ -561,7 +562,7 @@ def utworz_wymiary(v,wpisy,polozenia):
 
 class Cechy:
     def GetResources(self):
-        return {'MenuText':tr('Wymiaruj cechy'),'ToolTip':tr('Propozycje Ø/R, wymiarów od bazy, rozstawów osi i wskazanych odcinków'), 'Pixmap':os.path.join(KATALOG,'ikona_cechy.svg')}
+        return {'CmdType': 'AlterDoc', 'MenuText':tr('Wymiaruj cechy'),'ToolTip':tr('Propozycje Ø/R, wymiarów od bazy, rozstawów osi i wskazanych odcinków'), 'Pixmap':os.path.join(KATALOG,'ikona_cechy.svg')}
     def IsActive(self): return App.ActiveDocument is not None
     def Activated(self):
         try:
@@ -595,7 +596,7 @@ class Cechy:
 
 class Osie:
     def GetResources(self):
-        return {'MenuText':tr('Osie i środki'),'ToolTip':tr('Natywne oznaczenia środków oraz osi wybranego widoku'), 'Pixmap':os.path.join(KATALOG,'ikona_osie.svg')}
+        return {'CmdType': 'AlterDoc', 'MenuText':tr('Osie i środki'),'ToolTip':tr('Natywne oznaczenia środków oraz osi wybranego widoku'), 'Pixmap':os.path.join(KATALOG,'ikona_osie.svg')}
     def IsActive(self): return App.ActiveDocument is not None
     def Activated(self):
         try:
@@ -616,7 +617,7 @@ class Osie:
 
 class Uporzadkuj:
     def GetResources(self):
-        return {'MenuText':tr('Uporządkuj wymiary'),'ToolTip':tr('Przeplanuj automatyczne, nieprzesunięte wymiary wybranego rzutu'), 'Pixmap':os.path.join(KATALOG,'ikona_uklad.svg')}
+        return {'CmdType': 'AlterDoc', 'MenuText':tr('Uporządkuj wymiary'),'ToolTip':tr('Przeplanuj automatyczne, nieprzesunięte wymiary wybranego rzutu'), 'Pixmap':os.path.join(KATALOG,'ikona_uklad.svg')}
     def IsActive(self): return App.ActiveDocument is not None
     def Activated(self):
         try:
@@ -720,7 +721,7 @@ def raport_strony(page):
 
 class Kontrola:
     def GetResources(self):
-        return {'MenuText':tr('Kontrola rysunku'),'ToolTip':tr('Raport potencjalnych braków i kolizji bez zmiany arkusza'), 'Pixmap':os.path.join(KATALOG,'ikona_kontrola.svg')}
+        return {'CmdType': 'ForEdit', 'MenuText':tr('Kontrola rysunku'),'ToolTip':tr('Raport potencjalnych braków i kolizji bez zmiany arkusza'), 'Pixmap':os.path.join(KATALOG,'ikona_kontrola.svg')}
     def IsActive(self): return App.ActiveDocument is not None
     def Activated(self):
         try:
@@ -737,7 +738,7 @@ class Kontrola:
 
 class Wymagania:
     def GetResources(self):
-        return {'MenuText':tr('Wymagania wykonawcze'),'ToolTip':tr('Edytuj dane tabliczki lub otwórz natywne ustawienia wybranego wymiaru'), 'Pixmap':os.path.join(KATALOG,'ikona_wymagania.svg')}
+        return {'CmdType': 'AlterDoc', 'MenuText':tr('Wymagania wykonawcze'),'ToolTip':tr('Edytuj dane tabliczki lub otwórz natywne ustawienia wybranego wymiaru'), 'Pixmap':os.path.join(KATALOG,'ikona_wymagania.svg')}
     def IsActive(self): return App.ActiveDocument is not None
     def Activated(self):
         try:

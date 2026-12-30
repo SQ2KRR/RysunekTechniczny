@@ -1,4 +1,5 @@
 """Powiększone szczegóły z natywnych DrawViewDetail; bez zmiany rzutu źródłowego."""
+from rt_oczekiwanie import obsluz_zdarzenia
 from rt_jezyk import tr
 from rt_zgodnosc import arkusz_widoku
 import math
@@ -6,7 +7,7 @@ import time
 import FreeCAD as App
 import FreeCADGui as Gui
 import Part
-from PySide import QtCore, QtGui
+from PySide import QtGui
 try:
     from PySide import QtWidgets as Q
 except ImportError:
@@ -17,7 +18,7 @@ from rt_zgodnosc import ustaw_enum
 from rt_wymiary import obwiednia_z_geometrii, komunikat
 from rt_warsztat import wybor_widoku, geometria_strony, wymiary_widoku, opis_istniejacego
 from rt_plan_wymiarow import obszar_napisu
-from rt_wskaznik import widok_grafiki, rez
+from rt_wskaznik import widok_grafiki, rez  # noqa: F401
 
 
 def sugeruj_srodek(v,pod):
@@ -40,7 +41,7 @@ def sugeruj_srodek(v,pod):
 
 
 def pozycja_arkusza(v,r,s):
-    page=arkusz_widoku(v); b=obwiednia_z_geometrii(v)
+    b=obwiednia_z_geometrii(v)
     przeszkody,granice=geometria_strony(v)
     if granice is None or b is None: return None
     # Obszary napisów źródła i zapas na groty oraz podpis szczegółu.
@@ -74,7 +75,7 @@ def utworz_szczegol(v,x,y,r,s,xy,limit_s=12,obwiednia_max=None):
             b=obwiednia_z_geometrii(d)
             if b is not None and abs(float(d.getScale())-s)<1e-8 and not any(k in d.State for k in (('Invalid','Error','Touched') if obwiednia_max is not None else ('Invalid','Error'))): break
             if time.monotonic()>=koniec: raise RuntimeError('Nie uzyskano gotowej geometrii szczegółu; zmień środek lub promień i ponów. Pozostałe rzuty zachowano.')
-            QtCore.QCoreApplication.processEvents(QtCore.QEventLoop.ExcludeUserInputEvents); time.sleep(.025); doc.recompute()
+            obsluz_zdarzenia(.025); doc.recompute()
         if obwiednia_max is not None and (any(abs(a)>obwiednia_max for a in b) or abs(float(d.X)-xy[0])>1e-6 or abs(float(d.Y)-xy[1])>1e-6):
             raise ValueError("Geometria szczegółu przekracza przewidzianą obwiednię.")
         doc.commitTransaction()
@@ -85,7 +86,7 @@ def utworz_szczegol(v,x,y,r,s,xy,limit_s=12,obwiednia_max=None):
 
 class Szczegol:
     def GetResources(self):
-        return {'MenuText':tr('Szczegół powiększony 2:1 i więcej'),'ToolTip':tr('Wybierz rzut, krawędź lub wierzchołek. Ustaw zakres i niezależną podziałkę.')}
+        return {'CmdType': 'AlterDoc', 'MenuText':tr('Szczegół powiększony 2:1 i więcej'),'ToolTip':tr('Wybierz rzut, krawędź lub wierzchołek. Ustaw zakres i niezależną podziałkę.')}
     def IsActive(self): return App.ActiveDocument is not None
     def Activated(self):
         try:

@@ -5,3 +5,4 @@ __pycache__/
 *.FCStd1
 *.zip
 .venv/
+!docs/downloads/*.zip

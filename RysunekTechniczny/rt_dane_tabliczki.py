@@ -1,5 +1,5 @@
 """Neutralne wartości początkowe; żadnych zgadywanych wymagań wykonawczych."""
-from rt_jezyk import tr
+from rt_jezyk import JEZYKI, katalog, tr
 
 KLUCZE_PREFERENCJI={'Material':'PoleMaterialV7','Autor':'Autor','Rewizja':'PoleRewizjaV7','Tolerancje':'PoleTolerancjeV7','Technologia':'PoleTechnologiaV7', **{k:'Pole'+k+'V8' for k in ('Masa','Litera','Jednostka','Sprawdzil','Zatwierdzil')}}
 
@@ -7,9 +7,14 @@ def domyslne(nazwa,data):
     return dict(Nazwa=nazwa,Numer='001',Material=tr('Nie ustalono'),Autor=tr('Do uzupełnienia'),Data=data,Rewizja='A',Tolerancje=tr('Nie ustalono'),Technologia=tr('Nie ustalono'),Masa='—',Litera='—',Jednostka=tr('Warsztat'),Sprawdzil='—',Zatwierdzil='—')
 
 
-def brak_danych(wartosc):
-    return str(wartosc or '').strip().casefold() in ('','—','-','–','nie ustalono','do uzupełnienia','not specified','unspecified','to be completed','iso 2768:2026 — ustal klasę')
+_BRAK = ('Nie ustalono', 'Do uzupełnienia', 'ISO 2768:2026 — ustal klasę')
+# Rysunek mógł powstać w innym języku interfejsu niż obecny, dlatego sprawdzamy wszystkie katalogi.
+PUSTE = {'', '—', '-', '–', 'not specified', 'unspecified'} | {
+    katalog(kod).get(t, t).casefold() for kod in JEZYKI for t in _BRAK}
 
+
+def brak_danych(wartosc):
+    return str(wartosc or '').strip().casefold() in PUSTE
 
 
 def nazwa_modelu(obs):

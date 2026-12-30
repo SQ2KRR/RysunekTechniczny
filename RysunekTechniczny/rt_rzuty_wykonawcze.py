@@ -4,7 +4,7 @@ Nie zmieniamy istniejących referencji ani wymiarów. Plan można testować bez 
 from rt_jezyk import tr
 from rt_zgodnosc import arkusz_widoku
 from math import isfinite, dist
-from rt_geometria import skalarny, wektorowy
+from rt_geometria import wektorowy
 from rt_uklad import FORMATY, skale_stylu, STYLE, rozmiar_tabliczki
 
 OSIE = ((0,0,1),(0,0,-1),(1,0,0),(-1,0,0),(0,1,0),(0,-1,0))

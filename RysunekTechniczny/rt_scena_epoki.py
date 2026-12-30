@@ -7,7 +7,7 @@ o tym, jak te same dane zostaną narysowane. Nie dorysowujemy krawędzi, któryc
 nie ma w HLR, ani cieni bez zgodnej z rzutem siatki ścian.
 """
 from dataclasses import dataclass, field
-from math import atan2, ceil, cos, floor, hypot, isfinite, pi, sin, sqrt
+from math import ceil, cos, floor, hypot, isfinite, pi, sin, sqrt
 
 try:  # FreeCAD dostarcza numpy; bez niego działamy wolniej, w mniejszej rozdzielczości.
     import numpy as np

@@ -1,4 +1,5 @@
 """Karta epoki w obszarze MDI i miniatura rzeczywistego arkusza wykonawczego."""
+from rt_oczekiwanie import obsluz_zdarzenia
 from rt_jezyk import tr
 from PySide import QtCore, QtGui, QtSvg, QtWidgets as Q
 import FreeCAD as App
@@ -245,7 +246,7 @@ class Rysowanie(Q.QWidget):
         else: u.addWidget(self.etykieta(tekst,profil.pismo),1)
         l=Q.QLabel(tr('Trwa opracowanie geometrii i wymiarów.')); l.setAlignment(QtCore.Qt.AlignCenter); u.addWidget(l)
         self.show(); self.raise_(); self.repaint()
-        QtCore.QCoreApplication.processEvents(QtCore.QEventLoop.ExcludeUserInputEvents)
+        obsluz_zdarzenia()
     @staticmethod
     def etykieta(tekst,rodzina):
         l=Q.QLabel(tr(tekst)); l.setAlignment(QtCore.Qt.AlignCenter); l.setWordWrap(True)

@@ -7,7 +7,7 @@ from hashlib import sha256
 import json
 from pathlib import Path
 from tempfile import NamedTemporaryFile
-from rt_wymagania import Decyzja, KLUCZE, POLA, puste
+from rt_wymagania import Decyzja, KLUCZE, POLA
 
 PRZENOSNE = ('material', 'polfabrykat', 'tolerancje')
 LIMIT = 16384

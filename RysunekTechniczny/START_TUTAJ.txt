@@ -1,4 +1,4 @@
-Rysunek Techniczny 1.1  |  SQ2KRR  |  Wydanie / Release
+Rysunek Techniczny 1.5  |  SQ2KRR  |  Wydanie / Release
 
 PL   Zamknij FreeCAD. Przenieś poprzednią wersję poza Mod. Wypakuj folder
      RysunekTechniczny do Mod. Sprawdź Mod/RysunekTechniczny/InitGui.py.
@@ -10,3 +10,8 @@ EN   Close FreeCAD. Move the old version outside Mod. Extract the folder
      RysunekTechniczny into Mod. Check Mod/RysunekTechniczny/InitGui.py.
      Start FreeCAD, select Rysunek Techniczny and a solid in the tree.
      See README.md and ⋯ → About for installation and usage.
+
+RU   Закройте FreeCAD. Уберите прежнюю версию из Mod. Распакуйте папку
+     RysunekTechniczny в Mod. Проверьте Mod/RysunekTechniczny/InitGui.py.
+     Запустите FreeCAD, выберите Rysunek Techniczny и тело в дереве.
+     Язык: ⋯ → Język interfejsu / Interface language.

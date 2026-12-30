@@ -2,8 +2,8 @@
 Wszystkie obwiednie są w mm papieru. Brak wyniku nie upoważnia do przesuwania.
 """
 from dataclasses import dataclass
-from math import dist, isfinite
-from rt_dodatkowe_widoki import miejsce, miesci, poprawny, obrys
+from math import dist
+from rt_dodatkowe_widoki import miejsce, miesci, poprawny, obrys  # noqa: F401
 
 
 @dataclass(frozen=True)

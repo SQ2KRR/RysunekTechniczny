@@ -39,36 +39,6 @@ def normalizuj(tekst):
     return tekst
 
 
-def przygotuj(katalog):
-    """Wyłącznie na etapie budowania; sieć i fontTools nie są potrzebne w FreeCAD."""
-    from io import BytesIO
-    from urllib.request import urlopen
-    from fontTools.ttLib import TTFont
-    katalog = Path(katalog)
-    zasoby = {}
-    def pobierz(adres, skrot):
-        with urlopen(ZRODLO + adres, timeout=30) as odp:
-            dane = odp.read(4 * 1024 * 1024 + 1)
-        sprawdz(dane, skrot, adres)
-        return dane
-    for folder, nazwa, skrot, _ in KROJE.values():
-        dane = pobierz(folder + '/' + nazwa, skrot)
-        with TTFont(BytesIO(dane)) as font:
-            brak = set(map(ord, ZNAKI)) - set(font.getBestCmap())
-            if brak:
-                raise ValueError(nazwa + ': brak znaków ' + ''.join(map(chr, sorted(brak))))
-        zasoby[nazwa] = dane
-    for folder, skrot in LICENCJE.items():
-        zasoby[folder + '-OFL.txt'] = pobierz(folder + '/OFL.txt', skrot)
-    # Zapis dopiero po sprawdzeniu kompletu. Istniejących innych plików nie usuwamy.
-    katalog.mkdir(parents=True, exist_ok=True)
-    for nazwa, dane in zasoby.items():
-        cel = katalog / nazwa
-        tymczasowy = cel.with_suffix(cel.suffix + '.tmp')
-        tymczasowy.write_bytes(dane)
-        tymczasowy.replace(cel)
-
-
 def _qt():
     from PySide import QtGui
     return QtGui
@@ -144,10 +114,3 @@ class Typografia:
         ET.SubElement(grupa, 'title').text = tekst
         ET.SubElement(grupa, 'path', {'d': ' '.join(elementy), 'fill-rule': 'nonzero'})
         return ET.tostring(grupa, encoding='unicode')
-
-
-if __name__ == '__main__':
-    import argparse
-    parser = argparse.ArgumentParser(description='Przygotowanie zasobów typografii do pakietu dodatku.')
-    parser.add_argument('katalog', type=Path)
-    przygotuj(parser.parse_args().katalog)

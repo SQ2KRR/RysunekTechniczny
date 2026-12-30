@@ -1,5 +1,5 @@
 """Niezależna od Qt logika wspólnego panelu i obliczeniowego podglądu układu."""
-from rt_uklad import FORMATY, uklad_zwarty, opis_skali
+from rt_uklad import FORMATY, uklad_zwarty
 from rt_szablony import svg
 
 GRUPY = (

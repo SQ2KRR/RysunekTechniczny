@@ -172,7 +172,7 @@ def utrwal(page,oczekiwany):
 
 class PunktKontrolny:
     def GetResources(self):
-        return {'MenuText':tr('Zapisz punkt kontrolny rewizji'),'ToolTip':tr('Zapisz aktualne odniesienia w FCStd po sprawdzeniu rysunku. Kolejne zmiany wykryje kontrola.')}
+        return {'CmdType': 'AlterDoc', 'MenuText':tr('Zapisz punkt kontrolny rewizji'),'ToolTip':tr('Zapisz aktualne odniesienia w FCStd po sprawdzeniu rysunku. Kolejne zmiany wykryje kontrola.')}
     def IsActive(self):
         import FreeCAD as App
         return App.ActiveDocument is not None

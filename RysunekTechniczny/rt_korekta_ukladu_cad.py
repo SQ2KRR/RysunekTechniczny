@@ -151,7 +151,7 @@ def korekta(page,dozwolone):
 
 class KorektaKolizji:
     def GetResources(self):
-        return {'MenuText':tr('Korekta kolizji arkusza'),'ToolTip':tr('Przeplanuj tylko nieprzesunięte automatyczne wymiary liniowe, z kontrolą całego arkusza.')}
+        return {'CmdType': 'AlterDoc', 'MenuText':tr('Korekta kolizji arkusza'),'ToolTip':tr('Przeplanuj tylko nieprzesunięte automatyczne wymiary liniowe, z kontrolą całego arkusza.')}
     def IsActive(self):
         import FreeCAD as App
         return App.ActiveDocument is not None
@@ -164,7 +164,7 @@ class KorektaKolizji:
         try:
             zaz=Gui.Selection.getSelection()
             if len(zaz)!=1 or zaz[0].TypeId!='TechDraw::DrawPage': raise ValueError('Zaznacz jeden arkusz TechDraw.')
-            page=zaz[0]; doc=page.Document
+            page=zaz[0]
             if Q.QMessageBox.question(Gui.getMainWindow(),tr('Korekta kolizji'),tr('Spróbować poprawić położenie automatycznych wymiarów liniowych? Ręczne wymiary i widoki pozostaną nieruchome.'))!=Q.QMessageBox.Yes: return
             if App.ActiveDocument is None or not ten_sam(App.ActiveDocument.getObject(page.Name),page): raise ValueError('Zmieniono dokument.')
             n=korekta(page,{d.Name for v in widoki_strony(page) for d in wymiary_widoku(v)})

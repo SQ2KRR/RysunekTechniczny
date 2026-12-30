@@ -1,7 +1,7 @@
 """Awaryjne, lokalne kroje Qt. Nie pobiera i nie instaluje czcionek.
 Stosowany tylko przy nieobecnych zasobach, nigdy przy błędzie ich integralności.
 """
-from rt_typografia_historyczna import EM_PX, ZNAKI
+from rt_typografia_historyczna import EM_PX
 
 RODZINY = {
     'leonardo_codex': (('Fondamento','Segoe Print','Lucida Handwriting','URW Chancery L','Z003','Times New Roman','Liberation Serif','DejaVu Serif'), True),

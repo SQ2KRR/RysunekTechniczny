@@ -33,7 +33,7 @@ class Wyglad:
     jezyk_tabliczki: str = 'pl'
 
     def __post_init__(self):
-        if self.jezyk_tabliczki not in ('pl','en') or (self.jezyk_tabliczki=='en' and (self.kontrola_pn or self.styl not in ('iso','warsztat'))):
+        if self.jezyk_tabliczki not in ('pl','en','ru') or (self.jezyk_tabliczki!='pl' and (self.kontrola_pn or self.styl not in ('iso','warsztat'))):
             raise ValueError('Niedozwolony język tabliczki dla tego profilu.')
         if type(self.kontrola_pn) is not bool:
             raise ValueError('Nieprawidłowa wersja profilu PN-EN.')

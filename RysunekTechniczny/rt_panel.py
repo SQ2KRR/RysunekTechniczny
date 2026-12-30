@@ -4,7 +4,8 @@ Niemodalny panel, bez zmian globalnych preferencji TechDraw. Wszystkie
 dotychczasowe funkcje pozostają dostępne — rzadziej używane są w zwijanej
 sekcji „Zaawansowane” i w menu ⋯, a nie usunięte.
 """
-from rt_jezyk import tr, jezyk_sesji
+from rt_oczekiwanie import obsluz_zdarzenia, trwa
+from rt_jezyk import JEZYKI, jezyk_planszy, jezyk_sesji, tr
 import FreeCAD as App
 import FreeCADGui as Gui
 from PySide import QtCore, QtGui, QtSvg
@@ -19,7 +20,7 @@ from rt_szablony import TABLICZKI, POLA, pola_stylu
 from rt_gost_pl import POLA_DODATKOWE
 from datetime import date
 from time import monotonic
-from rt_panel_model import GRUPY, planuj, podglad
+from rt_panel_model import GRUPY, planuj, podglad  # noqa: F401
 from rt_uklad import opis_skali, skala_z_opisu
 from rt_zgodnosc import raport_bledu
 from rt_dane_tabliczki import nazwa_modelu, nazwa_dokumentu, nazwa_nowego_modelu
@@ -72,7 +73,6 @@ class Panel(Q.QDockWidget):
         from dataclasses import replace
         from rt_ramki import RAMKI
         r=self.pref.GetString('Ramka_'+self.styl,wczytany.ramka)
-        from dataclasses import replace
         if self.styl in ('iso','warsztat'): wczytany=replace(wczytany,metoda=self.metoda.currentData() or 'E',barwy_siatki=self.barwy_siatki,siatka=self.siatka.currentData() or 'brak',siatka_druk=self.siatka_druk.isChecked())
         self.ustaw_wyglad(replace(wczytany,ramka=r if r in RAMKI else 'auto')); self.zaznacz_styl(self.styl)
         self.timer=QtCore.QTimer(self); self.timer.setSingleShot(True); self.timer.setInterval(120); self.timer.timeout.connect(self.odswiez)
@@ -400,7 +400,7 @@ class Panel(Q.QDockWidget):
         self.tabliczka.setToolTip(tr('Układ pól tabliczki. GOST i Szkoła lwowska mają własne tabliczki historyczne.'))
         f.addRow(tr('Tabliczka'),self.tabliczka)
         self.jezyk_tabliczki=Q.QComboBox()
-        for kod,nazwa in (('pl','Polski'),('en','English')): self.jezyk_tabliczki.addItem(nazwa,kod)
+        for kod,nazwa in JEZYKI.items(): self.jezyk_tabliczki.addItem(nazwa,kod)
         self.jezyk_tabliczki.setCurrentIndex(max(0,self.jezyk_tabliczki.findData(self.pref.GetString('JezykTabliczkiV1',jezyk_sesji()))))
         self.jezyk_tabliczki.setToolTip(tr('Język nagłówków nowej tabliczki ISO lub warsztatowej. Nie tłumaczy danych użytkownika. Osobny arkusz PN-EN pozostaje polski.'))
         f.addRow(tr('Język tabliczki'),self.jezyk_tabliczki)
@@ -472,9 +472,9 @@ class Panel(Q.QDockWidget):
             p=S.przelacznik(n,self.pref.GetBool('Plansza'+kk,d),opis); p.toggled.connect(lambda v,kk=kk:self.pref.SetBool('Plansza'+kk,v))
             self.przelaczniki_planszy[kk]=p; siatka.addWidget(p,i//2,i%2)
         f.addRow(siatka)
-        self.jezyk_planszy=S.Segmenty([('pl','Polski'),('en','Angielski (jak oryginał)')],self.pref.GetString('JezykPlanszy',jezyk_sesji()))
+        self.jezyk_planszy=S.Segmenty([('pl','Polski'),('en','Angielski')],self.pref.GetString('JezykPlanszy',jezyk_planszy()))
         self.jezyk_planszy.zmieniono.connect(lambda v:(self.pref.SetString('JezykPlanszy',v),self.odswiez_opisy(),self.zaplanuj_podglad()))
-        self.jezyk_planszy.setToolTip(tr('Język etykiet aparatu patentowego: ŚWIADKOWIE / WITNESSES, Opatentowano / Patented. Tytuł i nazwiska są z pól poniżej.'))
+        self.jezyk_planszy.setToolTip(tr('Język stałych napisów planszy: podpisów rzutów, danych technicznych, etykiet patentu. Tytuł i nazwiska są z pól poniżej.'))
         f.addRow(tr('Opisy'),self.jezyk_planszy)
         self.opisy_planszy=Q.QWidget(); f2=Q.QFormLayout(self.opisy_planszy); f2.setContentsMargins(0,0,0,0)
         self.pola_planszy={}
@@ -633,7 +633,7 @@ class Panel(Q.QDockWidget):
             sub=m.addMenu(tr(nazwa))
             for i,n in dost: sub.addAction(tr(n),lambda i=i:self.polecenie(i))
         m.addSeparator()
-        from rt_jezyk import JEZYKI, KLUCZ, ustaw
+        from rt_jezyk import KLUCZ, ustaw
         menu_jezyka=m.addMenu(tr('Język interfejsu / Interface language'))
         grupa_jezyka=QtGui.QActionGroup(menu_jezyka) if hasattr(QtGui,'QActionGroup') else Q.QActionGroup(menu_jezyka)
         for kod, etykieta in [('auto','Zgodnie z systemem / System language'), *JEZYKI.items()]:
@@ -718,7 +718,6 @@ class Panel(Q.QDockWidget):
             self.przelaczniki_planszy['Podpisy'].setVisible(k!='plakat')
             self.przelaczniki_planszy['Naglowek'].setVisible(k in ('tesla','edison'))
             for w in self.opcje_plakatu: w.setVisible(k=='plakat')
-            self.jezyk_planszy.setEnabled(k in ('tesla','edison'))
             self.odswiez_opisy()
         opis=OPISY.get(k,(PROFILE[k].epoka if k in PROFILE else '','Styl archiwalny zachowany dla zgodności.'))[1]
         opis=tr(opis)
@@ -908,6 +907,7 @@ class Panel(Q.QDockWidget):
 
     def odswiez_podglad(self,wymus=False):
         if self.zajety or (not wymus and (not self.isVisible() or not self.auto_podglad.isChecked())): return
+        if trwa(): self.timer_podgladu.start(); return
         self.wykonaj('Podgląd', self._odswiez_podglad)
 
     def _odswiez_podglad(self):
@@ -1050,6 +1050,7 @@ class Panel(Q.QDockWidget):
     def odswiez(self):
         """Opis stylu i stan przycisków. Podgląd rysuje osobny licznik (odswiez_podglad)."""
         if self.zajety: return
+        if trwa(): self.timer.start(); return  # polecenie z menu właśnie czeka na geometrię
         try:
             w=self.wyglad()
             for edytor in (*self._edytory_stylizacji,self.stylizuj,self.przycisk_wyglad_arkusza):
@@ -1072,7 +1073,7 @@ class Panel(Q.QDockWidget):
                 fmt,_,ori,_=rozpoznaj_szablon(page.Template.Template)
                 self.krok4.streszczenie.setText(tr('Arkusz: '+fmt+', '+opis_skali(float(page.Scale))))
             else: self.krok4.streszczenie.setText(tr('Plan: '+plan['format']+', '+opis_skali(plan['skala'])))
-        except Exception as e:
+        except Exception:
             self.krok4.streszczenie.setText(tr('—'))
         przekroj=self.przekroj.currentText()
         czesci=['główny']+[n for n,c in (('góra',self.gora),('lewy',self.lewy),('przeciwległy',self.przeciwlegly),('izometria',self.izometria)) if c.isChecked()]
@@ -1318,6 +1319,7 @@ class Panel(Q.QDockWidget):
 
     def skala_na_zywo(self):
         if not self.cel_skali or self.zajety or not self.isVisible(): return
+        if trwa(): self.timer_skali.start(); return
         def akcja():
             from rt_arkusz import dane_arkusza,zastosuj
             page=self.wybrany_arkusz()
@@ -1409,10 +1411,11 @@ class Panel(Q.QDockWidget):
             okno.setRange(0, razem)
             if razem and not okno.wasCanceled():
                 okno.setValue(n)
+            # Pełna obsługa zdarzeń jest konieczna, aby działał przycisk „Przerwij”; okno jest modalne.
             QtCore.QCoreApplication.processEvents()
             if okno.wasCanceled(): raise InterruptedError('Przerwano na granicy etapu.')
         else:
-            QtCore.QCoreApplication.processEvents(QtCore.QEventLoop.ExcludeUserInputEvents)
+            obsluz_zdarzenia()
 
     def wykonaj(self,operacja,fn):
         if self.zajety: return
@@ -2222,7 +2225,7 @@ class Panel(Q.QDockWidget):
 
     def odbitka_historyczna(self,*_,page=None):
         def akcja():
-            from rt_odbitka_epoki import PROFILY, z_arkusza, obraz_qt, zapisz_png
+            from rt_odbitka_epoki import PROFILY, z_arkusza, obraz_qt
             strona=page if page is not None else self.arkusz_do_planszy()
             if strona is None: return 'Anulowano.'
             w=self.wyglad()
@@ -2275,6 +2278,6 @@ def ukryj():
 class PoleceniePanelu:
     def GetResources(self):
         from pathlib import Path
-        return {'MenuText':tr('Panel Rysunek Techniczny'),'ToolTip':tr('Otwórz panel: model → styl → rzuty → arkusz → opracuj'),'Pixmap':str(Path(__file__).with_name('ikona.svg'))}
+        return {'CmdType': 'ForEdit', 'MenuText':tr('Panel Rysunek Techniczny'),'ToolTip':tr('Otwórz panel: model → styl → rzuty → arkusz → opracuj'),'Pixmap':str(Path(__file__).with_name('ikona.svg'))}
     def IsActive(self): return True
     def Activated(self): pokaz()

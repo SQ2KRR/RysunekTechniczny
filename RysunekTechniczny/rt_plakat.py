@@ -10,7 +10,7 @@ Moduł nie importuje FreeCAD — działa na figurach rt_scena_epoki.Figura.
 """
 import re
 from dataclasses import replace
-from math import cos, hypot, pi, sin
+from math import cos, pi, sin
 from xml.sax.saxutils import escape
 
 from rt_kompozycja_plansz import Pole
@@ -72,7 +72,7 @@ class Plakat(Plansza):
         self.tusz = self.paleta['tusz'] if opcje.kolor_modelu == 'pioro' else '#202020'
         self.warstwy = {n: [] for n in WARSTWY}
         from rt_plansza_epoki import teksty_epoki
-        self.teksty = teksty_epoki('plakat', self.dane, opcje.teksty, 'pl')
+        self.teksty = teksty_epoki('plakat', self.dane, opcje.teksty, opcje.jezyk)
         self.wymiary_rzutow = opcje.wymiary
         self.skala_rzutow = None
         self.siatka_rzutow = (1, 1)
@@ -231,6 +231,8 @@ class Plakat(Plansza):
     def pisz(self, tekst, x, y, rozmiar, rola='notatka', wyrownanie='left', limit=None, obrot=None, krycie=.9):
         """Dopasowanie tekstu w wąskich polach bez przerywania generowania plakatu."""
         tekst = self._tekst_jednowierszowy(tekst)
+        if self.opcje.jezyk == 'en' and re.fullmatch(r'[\d ,:]+( mm)?', tekst):
+            tekst = tekst.replace(',', '.')  # sama liczba, np. wymiar lub podziałka
         if not tekst:
             return None
         if rozmiar <= 0 or (limit is not None and limit <= 0):
@@ -312,7 +314,7 @@ class Plakat(Plansza):
             self.pisz(podtytul, srodek, y + 31 * k, 5.4 * k, 'naglowek', 'center', limit=w * .7)
         nr = self.dane.get('Numer')
         if not _puste(nr):
-            self.pisz('Nr ' + str(nr).strip(), x + w, y + 6 * k, 4.2 * k, 'metadane', 'right')
+            self.pisz(self.slowo('Nr') + ' ' + str(nr).strip(), x + w, y + 6 * k, 4.2 * k, 'metadane', 'right')
 
     def ozdobnik(self, cx, cy, szer):
         """Linia pod tytułem: zwężające się pociągnięcia i romb pośrodku."""
@@ -625,7 +627,7 @@ class Plakat(Plansza):
             czysta = self._nazwa_wzgledna(f) or czysta
         nazwa = nazwy.get(czysta.casefold(), czysta.lower() if f.rola != 'przekroj' else czysta)
         y = pole.cy + pole.h / 2 + (14 if rzut and self.wymiary_rzutow else 7) * k
-        self.pisz(nazwa, pole.cx, y, 4.6 * k, 'figura', 'center')
+        self.pisz(self.slowo(nazwa), pole.cx, y, 4.6 * k, 'figura', 'center')
 
     # ------------------------------------------------ wymiary
     def wymiary(self, f, mapa):
@@ -683,12 +685,12 @@ class Plakat(Plansza):
             return
         if self.kolor_modelu=='rozstrzelony':
             # Pełny pas przeznaczony na spis części. Numery odnoszą się do kopii brył.
-            self.pisz('Części zespołu',x,y+5*k,5*k,'naglowek')
+            self.pisz(self.slowo('Części zespołu'),x,y+5*k,5*k,'naglowek')
             liczba=max(1,len(self.legenda_liter)); kolumny=min(4,max(2,(liczba+4)//5))
             rzedy=(liczba+kolumny-1)//kolumny; krok=min(5*k,(h-10*k)/max(1,rzedy))
             for i,(a,b) in enumerate(self.legenda_liter):
                 kol,r=divmod(i,rzedy)
-                self.pisz(a+' — '+self.nazwa_cechy(b),x+kol*w/kolumny,y+10*k+r*krok,min(3.6*k,krok*.74),limit=w/kolumny-2*k)
+                self.pisz(a+' — '+self.slowo(self.nazwa_cechy(b)),x+kol*w/kolumny,y+10*k+r*krok,min(3.6*k,krok*.74),limit=w/kolumny-2*k)
             return
         # Dane techniczne mają najdłuższe wiersze — szersza karta.
         s1, s2 = (w - 8 * k) * .38, (w - 8 * k) * .29
@@ -699,7 +701,7 @@ class Plakat(Plansza):
 
     def tytul_karty(self, tekst, x, y, w):
         k = self.k
-        self.pisz(tekst, x, y + 6 * k, 6.2 * k, 'naglowek')
+        self.pisz(self.slowo(tekst), x, y + 6 * k, 6.2 * k, 'naglowek')
         self.linia((x, y + 8.4 * k), (x + w * .62, y + 8.4 * k), .14)
         return y + 13 * k
 
@@ -751,7 +753,7 @@ class Plakat(Plansza):
         x, y, w, h = r
         y = self.tytul_karty('Dane techniczne', x, y, w)
         rozmiar = (3.7 if self.opcje.pion else 3.5) * self.k  # niższe pasmo w układzie poziomym
-        self.lista(self.dane_techniczne(), x, y, w, r[1] + h - 2 * self.k, rozmiar)
+        self.lista([self.slowo(z) for z in self.dane_techniczne()], x, y, w, r[1] + h - 2 * self.k, rozmiar)
 
     def karta_notatek(self, r):
         x, y, w, h = r; k = self.k
@@ -775,7 +777,7 @@ class Plakat(Plansza):
         if self.uzyte_litery:
             # Legenda objaśnia litery widoczne na plakacie, a nie wszystkie cechy modelu.
             litery = tuple((a, b) for a, b in litery if b in self.uzyte_litery)
-        wpisy = [f'{a} — {self.nazwa_cechy(b)}' for a, b in litery]
+        wpisy = [f'{a} — {self.slowo(self.nazwa_cechy(b))}' for a, b in litery]
         if not wpisy:
             return
         for rozmiar in (3.6 * k, 3.3 * k, 3.0 * k):
@@ -823,6 +825,7 @@ class Plakat(Plansza):
         x, y, w, h = r; k = self.k
         wiersze = [('Rysunek', self.dane.get('Nazwa') or ''), ('Rysował', self.teksty.get('wynalazca') or ''),
                    ('Data', self.dane.get('Data') or ''), ('Podziałka', opis_podzialki(self.skala_rzutow) if self.skala_rzutow else '—')]
+        wiersze = [(self.slowo(e), v) for e, v in wiersze]
         wys = min(h / len(wiersze), 8.5 * k)
         rozmiar_e = min(3.6 * k, wys * .55)
         kol = min(w * .55, max(self.szerokosc(e, rozmiar_e, 'metadane') for e, _ in wiersze) + 3 * k)

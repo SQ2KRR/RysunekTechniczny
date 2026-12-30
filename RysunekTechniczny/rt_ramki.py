@@ -17,7 +17,7 @@ def oprawa(w,h,marginesy,styl,ramka='auto',*,kontrola_pn=False):
     """Zachowuje stały wewnętrzny obrys. Warianty graficzne nie zmieniają skali."""
     k=rodzaj(styl,ramka); l,r,t,b=marginesy; x=w-r; y=h-b
     if k in ('prosta','gruba'): return ''
-    a=[]; grub=.25
+    a=[]
     def prost(xx,yy,ww,hh,fill='none',s=.25):
         a.append(f'<rect x="{xx:g}" y="{yy:g}" width="{ww:g}" height="{hh:g}" fill="{fill}" stroke="black" stroke-width="{s:g}"/>')
     def lin(x1,y1,x2,y2,s=.25):

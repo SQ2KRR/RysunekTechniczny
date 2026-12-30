@@ -3,5 +3,5 @@
 /grafiki export-ignore
 /testy export-ignore
 /.github export-ignore
-/build_release.py export-ignore
-/sync_release_source.py export-ignore
+/narzedzia export-ignore
+/pyproject.toml export-ignore

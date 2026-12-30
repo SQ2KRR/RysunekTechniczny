@@ -1,10 +1,11 @@
 """Lokalizacja prezentacji, niezależna od danych i identyfikatorów CAD."""
 import json
+import os
 import re
 from functools import lru_cache
 from pathlib import Path
 
-JEZYKI = {'pl': 'Polski', 'en': 'English'}
+JEZYKI = {'pl': 'Polski', 'en': 'English', 'ru': 'Русский'}
 LACZNIKI = ('\n', '; ', '. ', ' — ', ': ', ' / ', ', ', ' • ')
 # Stan pozycji raportu przed opisem, np. „DO UZUPEŁNIENIA: …” albo „ISTNIEJE — Przekroj: …”.
 STAN = re.compile(r'([A-ZĄĆĘŁŃÓŚŹŻ]{2,}(?: [A-ZĄĆĘŁŃÓŚŹŻ]+)*)(?: — ([^:]+))?: (.+)', re.S)
@@ -12,6 +13,9 @@ KLUCZ = 'JezykInterfejsuV1'
 PREF = 'User parameter:BaseApp/Preferences/Mod/RysunekTechniczny'
 
 def jezyk(pref=None, system=None):
+    wymuszony = os.environ.get('SQ2KRR_JEZYK', '')  # próby i zrzuty okien we wskazanym języku
+    if pref is None and wymuszony in JEZYKI:
+        return wymuszony
     if pref is None:
         try:
             import FreeCAD as App
@@ -27,13 +31,14 @@ def jezyk(pref=None, system=None):
             system = QtCore.QLocale().name()
         except ImportError:
             system = 'pl'
-    return 'pl' if str(system).lower().split('_')[0].split('-')[0] == 'pl' else 'en'
+    kod = str(system).lower().split('_')[0].split('-')[0]
+    return kod if kod in JEZYKI else 'en'
 
 @lru_cache(maxsize=1)
 def jezyk_sesji():
     return jezyk()
 
-@lru_cache(maxsize=2)
+@lru_cache(maxsize=3)
 def katalog(kod):
     if kod == 'pl':
         return {}
@@ -47,7 +52,7 @@ def katalog(kod):
     except (OSError, ValueError):
         return {}  # Brak katalogu nie blokuje dodatku; pozostaje język źródłowy.
 
-@lru_cache(maxsize=2)
+@lru_cache(maxsize=3)
 def _szablony(kod):
     """[(najdłuższy stały fragment, wyrażenie, tłumaczenie)] dla wpisów z {}; najdokładniejsze pierwsze."""
     wynik = []
@@ -117,7 +122,12 @@ def tr(tekst, kod=None):
 
 def przecinek():
     """Znak dziesiętny zgodny z językiem, taki sam jak w wymiarach TechDraw."""
-    return ',' if jezyk_sesji() == 'pl' else '.'
+    return '.' if jezyk_sesji() == 'en' else ','
+
+
+def jezyk_planszy():
+    """Plansze historyczne mają napisy tylko po polsku i angielsku; ich pisma nie mają cyrylicy."""
+    return 'pl' if jezyk_sesji() == 'pl' else 'en'
 
 
 def ustaw(pref, kod, zapisz):

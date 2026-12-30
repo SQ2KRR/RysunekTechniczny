@@ -73,7 +73,7 @@ def przywroc_oznaczenie(wym):
 
 class Gwint:
     def GetResources(self):
-        return {'MenuText':tr('Oznacz gwint'),'ToolTip':tr('Nadaj wymiarowi oznaczenie gwintu na podstawie danych modelu lub specyfikacji'),'Pixmap':os.path.join(KATALOG,'ikona_gwint.svg')}
+        return {'CmdType': 'AlterDoc', 'MenuText':tr('Oznacz gwint'),'ToolTip':tr('Nadaj wymiarowi oznaczenie gwintu na podstawie danych modelu lub specyfikacji'),'Pixmap':os.path.join(KATALOG,'ikona_gwint.svg')}
     def IsActive(self): return App.ActiveDocument is not None
     def Activated(self):
         try:

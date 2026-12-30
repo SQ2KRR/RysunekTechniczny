@@ -8,7 +8,7 @@ import Part
 from math import isfinite
 from rt_katy import z_punktow,z_krawedzi,stozki,klucz,dwusieczna
 from rt_plan_calego import Odcinek,zgodny_odcinek
-from rt_warsztat import (wybor_widoku,proste_widoczne,punkty_widoku,wymiary_widoku,plan,utworz_wymiary,Q,QtCore)
+from rt_warsztat import (wybor_widoku,proste_widoczne,punkty_widoku,wymiary_widoku,plan,utworz_wymiary,Q)
 from rt_bryla import ten_sam
 from rt_format_wymiaru import format_liczbowy
 from rt_tekst_natywny_cad import zwykly
@@ -82,7 +82,7 @@ def wykonaj(v,pod,oczekiwane):
 
 class Katy:
     def GetResources(self):
-        return {'MenuText':tr('Wymiaruj kąty'), 'ToolTip':tr('Dwie stykające się proste, trzy wierzchołki (środkowy jest wierzchołkiem kąta) lub przekrój osiowy stożka.')}
+        return {'CmdType': 'AlterDoc', 'MenuText':tr('Wymiaruj kąty'), 'ToolTip':tr('Dwie stykające się proste, trzy wierzchołki (środkowy jest wierzchołkiem kąta) lub przekrój osiowy stożka.')}
     def IsActive(self): return App.ActiveDocument is not None
     def Activated(self):
         try:
