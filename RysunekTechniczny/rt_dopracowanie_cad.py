@@ -58,10 +58,12 @@ def dopracuj(strony, obs, rozpoznania, nowe):
 
     for krok in (lambda: uzupelnij_wymiary(strony, obs, rozpoznania, wpusty),
                  lambda: wymiary_czesci(strony, obs, rozpoznania, utworzone(), konieczne),
+                 lambda: okregi(strony, utworzone()),   # skraca napis, więc przed układaniem linii wymiarowych
                  lambda: uporzadkuj(strony, utworzone(), konieczne),
                  lambda: dosun_arkusze(strony),
                  lambda: dopasuj_do_arkusza(strony, utworzone()),
                  lambda: dosun_arkusze(strony),
+                 lambda: wiecej_miejsca(strony, utworzone()),
                  lambda: osie_arkuszy(strony, obs, rozpoznania),
                  lambda: linie_umowne(strony, obs, rozpoznania, utworzone()),
                  lambda: objasnij(strony, obs, rozpoznania, utworzone())):
@@ -73,6 +75,20 @@ def dopracuj(strony, obs, rozpoznania, nowe):
             uwagi.append(f'Dopracowanie arkusza: {type(e).__name__}: {e}')
         uwagi.extend(przelicz(strony))
     return uwagi
+
+
+def okregi(strony, nowe):
+    from rt_osie_otworow_cad import okregi_podzialowe
+    from rt_polecenia import USTAWIENIA
+    norma = App.ParamGet(USTAWIENIA).GetString('Norma', 'iso')
+    for page in strony:
+        okregi_podzialowe(page, nowe, norma)
+    return []
+
+
+def wiecej_miejsca(strony, nowe):
+    from rt_wiecej_miejsca_cad import daj_miejsce
+    return [opis for opis in (daj_miejsce(page, nowe) for page in strony) if opis]
 
 
 def _rzuty_czesci(page, zrodlo):
@@ -96,15 +112,18 @@ def linie_umowne(strony, obs, rozpoznania, nowe):
     """Gwint według normy i zaokrąglone końce rowków."""
     from rt_bryla import ksztalt_globalny
     from rt_gwint_zewnetrzny import gwint_obiektu, narysuj, oznacz
-    from rt_porzadek_cad import konce_rowkow
+    from rt_porzadek_cad import konce_rowkow, otwory_na_walcu, ukryj_szwy
     from rt_rowki import rowki
     if len(obs) != 1:
         return []
     gwint, uwagi = gwint_obiektu(obs[0]), []
-    wpusty = rowki(ksztalt_globalny(obs[0]), rozpoznania[0])
+    ksztalt = ksztalt_globalny(obs[0])
+    wpusty = rowki(ksztalt, rozpoznania[0])
     for page in strony:
         widoki = _rzuty_czesci(page, obs[0])
         konce_rowkow(widoki, wpusty)
+        otwory_na_walcu(widoki, rozpoznania[0].cechy)
+        ukryj_szwy(widoki, ksztalt)
         if gwint is not None:
             narysuj(page, widoki, gwint)
     if gwint is not None:

@@ -47,9 +47,12 @@ def utworz_izometrie(front):
     przeszkody=[*przeszkody,*((a-x0,b-x0,c-y0,d-y0) for a,b,c,d in wymiary_na_arkuszu(page))]
     obs=list(front.Source)
     try:
+        from rt_widok_pogladowy import osie_najlepsze
         from rt_czolo import osie_izometrii_czola
-        n,x=osie_izometrii_czola([ksztalt_globalny(o) for o in obs],tuple(front.Direction),tuple(front.XDirection))
-    except Exception:
+        ksztalty=[ksztalt_globalny(o) for o in obs]
+        kierunki=tuple(front.Direction),tuple(front.XDirection)
+        n,x=osie_najlepsze(ksztalty[0],*kierunki) if len(ksztalty)==1 else osie_izometrii_czola(ksztalty,*kierunki)
+    except Exception:   # widok poglądowy jest dodatkiem; nietypowa powierzchnia nie może zatrzymać rysunku
         n,x=osie_izometrii(tuple(front.Direction),tuple(front.XDirection))
     nv,xv=App.Vector(*n),App.Vector(*x)
     roz,_=obwiednia_rzutu([ksztalt_globalny(o) for o in obs],nv,xv)

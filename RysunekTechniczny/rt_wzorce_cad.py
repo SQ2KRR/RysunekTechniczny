@@ -12,7 +12,7 @@ from rt_autotest import Oczekiwany
 
 V = App.Vector
 OS_X = V(1, 0, 0)
-D, R, M, F = 'srednica', 'promien', 'gwint', 'faza'
+D, R, M, F, K = 'srednica', 'promien', 'gwint', 'faza', 'kat'
 
 
 @dataclass(frozen=True)
@@ -22,6 +22,7 @@ class Wzorzec:
     buduj: object
     wymiary: tuple
     obrotowa: bool = False
+    przekroje: int = 0      # tyle przekrojów potrzebuje wykonawca
 
 
 def walek(*stopnie):
@@ -169,6 +170,11 @@ def _w(rodzaj, wartosc, opis, liczba=1):
 def _l(os, od, do, opis):
     """Długość między dwoma miejscami części; położenia są w układzie modelu."""
     return Oczekiwany('dlugosc', round(do - od, 3), opis, os=os, zakres=(od, do))
+
+
+def _k(stopnie, opis, os, dno):
+    """Kąt pochylonych ścian rowka. dno: węższy albo szerszy koniec, który zastępuje kąt."""
+    return Oczekiwany(K, stopnie, opis, os=os, zakres=tuple(round(p, 3) for p in dno))
 
 
 WZORCE = (

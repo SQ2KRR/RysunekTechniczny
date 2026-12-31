@@ -53,7 +53,7 @@ def grupy_osi(cechy):
     for c in cechy:
         if c.rodzaj not in RODZAJE_OSIOWE or c.os is None or c.zakres is None or not c.srednica:
             continue
-        if c.dane.get('kat', pi) < pi - 1e-6:
+        if c.dane.get('kat', pi) < pi - 1e-3:   # koniec rowka to dokładnie pół okręgu, z błędem obliczeń w obie strony
             continue  # zaokrąglone naroże kieszeni nie ma osi wykonawczej
         g = next((g for g in grupy if ta_sama_os(g.os, c.os)), None)
         if g is None:
@@ -84,7 +84,8 @@ def odcinki_osi(v, u, g):
             koniec = max(c.zakres, key=lambda t: u.glebia(c.os.punkt_na(t)))
             srodek = widoczny_okrag(u, c.os.punkt_na(koniec), c.srednica / 2)
             if srodek is not None:
-                return _krzyz(u, srodek, g.promien)
+                # Przekrój przez cieńszy czop nie pokazuje grubszego, więc jego promień wyciągałby osie daleko poza zarys.
+                return _krzyz(u, srodek, c.srednica / 2 if v.isDerivedFrom('TechDraw::DrawViewSection') else g.promien)
         return []
     if abs(_dot(u.d, g.os.kierunek)) > 1e-4:
         return []  # oś ukośna do widoku: bez linii
@@ -131,6 +132,45 @@ def narysuj_osie(page, widoki, cechy):
     return razem
 
 
+def bez_koncow_rowkow(zrodlo, r):
+    """Zaokrąglone końce rowka wpustowego opisuje jego długość. Oś na jednym z nich wyglądałaby jak osobny otwór."""
+    from rt_bryla import ksztalt_globalny
+    from rt_rowki import rowki
+    wpusty = rowki(ksztalt_globalny(zrodlo), r)
+    return [c for c in r.cechy if not any(w.obejmuje(c) for w in wpusty)]
+
+
+def okregi_podzialowe(page, nowe, norma):
+    """Cienki okrąg przez środki otworów i krótki napis: okrąg pokazuje, czego dotyczy średnica, a liczba otworów stoi już przy Ø."""
+    import re
+    from rt_wymiary_czesci_cad import wierzcholki
+    ile = 0
+    for d in [page.Document.getObject(n) for n in nowe]:
+        opis = re.fullmatch(r'(Ø\S+) PCD; (\d+ × Ø\S+) \([^)]*\)', str(getattr(d, 'FormatSpec', '')))
+        if not opis:
+            continue
+        v = d.References2D[0][0]
+        konce = [p for n, p in wierzcholki(v) if n in {r for _, pod in d.References2D for r in pod}]
+        if len(konce) != 2:
+            continue
+        srodek = tuple(sum(p) / 2 for p in zip(*konce))
+        luk_osiowy(v, srodek, sqrt(sum((a - b) ** 2 for a, b in zip(*konce))) / 2)
+        ile += 1
+        osobno = [q for q in page.Views if q.Name in nowe and str(getattr(q, 'Type', '')) == 'Diameter'
+                  and str(q.FormatSpec).replace(' ', '').startswith(opis[2].replace(' ', '').split('Ø')[0] + 'Ø')]
+        if osobno:
+            # ASME zamieni „PCD” na „BC”, bo tam średnica okręgu śrub zawsze ma dopisek.
+            d.FormatSpec = opis[1] if norma == 'iso' else opis[1] + ' PCD'
+    return ile
+
+
+def luk_osiowy(v, srodek, r):
+    import FreeCAD as App
+    from rt_objasnienia_cad import StylLinii
+    with StylLinii(STYL_OSI):
+        v.makeCosmeticCircleArc(App.Vector(*srodek, 0), r, 0., 360., STYL_OSI, GRUBOSC_OSI)
+
+
 def osie_arkuszy(strony, obs, rozpoznania):
     """Osie dla każdej bryły źródłowej na arkuszach, które ją pokazują."""
     from rt_bryla import ten_sam
@@ -145,7 +185,7 @@ def osie_arkuszy(strony, obs, rozpoznania):
             doc = page.Document
             doc.openTransaction(tr('Osie otworów'))
             try:
-                n = narysuj_osie(page, widoki, r.cechy)
+                n = narysuj_osie(page, widoki, bez_koncow_rowkow(src, r))
                 doc.commitTransaction()
             except Exception as e:
                 doc.abortTransaction()

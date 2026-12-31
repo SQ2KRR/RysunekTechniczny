@@ -3,13 +3,13 @@ Pokrycie osi jest warunkiem geometrycznym, nie dowodem widoczności HLR.
 """
 from dataclasses import dataclass
 from math import dist, isfinite
-from rt_cechy import jednostkowy, prostopadly, odejmij, zaproponuj_osie
+from rt_cechy import jednostkowy, prostopadly, odejmij, tylko_zgodne, zaproponuj_osie
 from rt_geometria import skalarny, wektorowy
 from rt_otwory import os_kanoniczna
 from rt_powiazania import rownolegle, RODZAJE_OTWOROW
 from rt_uklad import uklad_zwarty, opis_skali
 from rt_dobor_dowodowy import pokrycie_wlotow, ekspozycja_plaszczyzn
-from rt_osie_klasyczne import kanal_glowny, ramki_kanalu, ciecie_kanalu, strona_bocznego_kanalu, boczne_osie_w_cieciu
+from rt_osie_klasyczne import kanal_glowny, os_walka, ramki_kanalu, ramki_walka, ciecie_kanalu, strona_bocznego_kanalu, boczne_osie_w_cieciu
 
 
 @dataclass(frozen=True)
@@ -136,11 +136,16 @@ def planuj(cechy,zs,rozmiary,ustawienia,pojedyncza=False):
                 dodaj(tuple(znak*v for v in n),tuple(-v for v in x))
         # Dla obróconej płyty poziom rzutu wyznaczamy z prawdziwej
         # płaszczyzny bocznej, a nie z przypadkowej globalnej osi.
-        for f in sorted(cechy,key=lambda c:(-c.pole,c.zrodlo,c.sciana)):
-            if f.rodzaj!='plaska' or not f.os or abs(skalarny(f.os,n0))>1e-7: continue
+        boczne=[f.os for f in sorted(cechy,key=lambda c:(-c.pole,c.zrodlo,c.sciana))
+                if f.rodzaj=='plaska' and f.os and abs(skalarny(f.os,n0))<=1e-7]
+        for b in tylko_zgodne([x0,*boczne],cechy)[1:] if boczne else ():
             for znak in (1,-1):
-                dodaj(n0,tuple(znak*v for v in f.os))
-                dodaj(tuple(-v for v in n0),tuple(znak*v for v in f.os))
+                dodaj(n0,tuple(znak*v for v in b))
+                dodaj(tuple(-v for v in n0),tuple(znak*v for v in b))
+        walek=os_walka(cechy) if pojedyncza else None
+        if walek:
+            ramki.clear()
+            for n,x in ramki_walka(walek,cechy): dodaj(n,x)
     if wyciagniecie:
         # Płyta z wyciągnięcia: rzut główny patrzy wzdłuż wyciągnięcia, bo tylko tam widać
         # cały kształt; reszta bryły to jedna grubość.

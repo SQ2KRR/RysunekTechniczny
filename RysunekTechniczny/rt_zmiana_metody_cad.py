@@ -12,7 +12,7 @@ import FreeCAD as App
 import FreeCADGui as Gui
 
 from rt_jezyk import tr
-from rt_rzutowanie import METODY, NAZWY, odbicie, z_arkusza, zmiesc, zsuniecie
+from rt_rzutowanie import METODY, NAZWY, odbicie, wystaje, z_arkusza, zmiesc, zsuniecie
 from rt_zgodnosc import ustaw_enum
 
 
@@ -49,7 +49,7 @@ def sprawdz(page, metoda):
         raise ValueError('Arkusz PN-EN jest z założenia europejski. Utwórz zwykły arkusz ISO.')
 
 
-def blok(widok, page):
+def blok(widok, page, odnosniki=True):
     """Rzut z wymiarami, odnośnikami i podpisem przekroju w mm arkusza."""
     from rt_audyt_ukladu import przesun_prostokat
     from rt_dodatkowe_cad import na_arkusz
@@ -66,7 +66,7 @@ def blok(widok, page):
         czesci.append((obrys[0], obrys[1], obrys[2] - 13, obrys[2]))
     czesci = [przesun_prostokat(r, poczatek) for r in czesci]
     czesci += [obwiednia_balonu(b) for b in page.Views
-               if b.TypeId == 'TechDraw::DrawViewBalloon' and getattr(b.SourceView, 'Name', '') == widok.Name]
+               if odnosniki and b.TypeId == 'TechDraw::DrawViewBalloon' and getattr(b.SourceView, 'Name', '') == widok.Name]
     return poczatek, (min(r[0] for r in czesci), max(r[1] for r in czesci),
                       min(r[2] for r in czesci), max(r[3] for r in czesci))
 
@@ -85,14 +85,18 @@ def przesun(page, ruch, glowny):
             v.X, v.Y = float(v.X) + ruch[v.Name][0], float(v.Y) + ruch[v.Name][1]
 
 
-def wymien_tabliczke(page, **zmiany):
-    """Szablon z nowym symbolem rzutowania albo jednostką; wpisy użytkownika w tabliczce zostają."""
+def wymien_tabliczke(page, nowy_format=None, **zmiany):
+    """Szablon z nowym symbolem rzutowania, jednostką albo formatem; wpisy użytkownika w tabliczce zostają."""
     from rt_szablony import rozpoznaj_szablon
+    from rt_uklad import nazwa_formatu
     from rt_wyglad import domyslny, plik_szablonu
     from rt_wyglad_cad import katalog_szablonow, profil_arkusza
     fmt, styl, orientacja, tabliczka = rozpoznaj_szablon(page.Template.Template)
     wyglad = replace(profil_arkusza(page) or domyslny(styl), **zmiany)
     pola = dict(page.Template.EditableTexts)
+    if nowy_format:
+        fmt = nowy_format
+        pola['Format'] = nazwa_formatu(fmt)
     page.Template.Template = plik_szablonu(katalog_szablonow(), fmt, orientacja == 'P', tabliczka, wyglad)
     page.Document.recompute()
     page.Template.EditableTexts = {**dict(page.Template.EditableTexts), **pola}
@@ -118,9 +122,9 @@ def liczba_zaslonietych(page):
         return 0   # arkusza, którego nie umiemy sprawdzić, nie poprawiamy, ale rzutowanie wolno zmienić
 
 
-def _bloki(page):
+def _bloki(page, odnosniki=True):
     from rt_warsztat import widoki_strony
-    dane = {v.Name: blok(v, page) for v in widoki_strony(page)}
+    dane = {v.Name: blok(v, page, odnosniki) for v in widoki_strony(page)}
     return {n: r for n, (_, r) in dane.items()}, {n: xy for n, (xy, _) in dane.items()}
 
 
@@ -147,12 +151,21 @@ def upakuj(page):
     grupy = grupy_rzutow(page)
     if len(grupy) != 1:
         return False
-    bloki, poczatki = _bloki(page)
-    if mieszcza_sie(page, bloki):
+    if mieszcza_sie(page, _bloki(page)[0]):
         return False
     ramka, tabliczki = granice(page)
     glowny = grupy[0].Anchor.Name
-    przesun(page, zmiesc(zsuniecie(bloki, poczatki, glowny), bloki, poczatki, glowny, ramka, tabliczki), glowny)
+    same_rzuty, proby = _bloki(page, odnosniki=False)[0], []
+    # Długi odnośnik potrafi stanąć nad sąsiednim rzutem i sam znajdzie nowe miejsce, więc druga próba go pomija.
+    for nr, odnosniki in enumerate((True, False)):
+        bloki, poczatki = _bloki(page, odnosniki)
+        ruch = zmiesc(zsuniecie(bloki, poczatki, glowny), bloki, poczatki, glowny, ramka, tabliczki)
+        proby.append((wystaje(same_rzuty, ruch, ramka), nr, ruch))
+    najlepsza = min(proby, key=lambda p: p[:2])
+    # Rzut wypchnięty za ramkę jest gorszy od ciasnego, dlatego nieudane zsunięcie zostawia arkusz w spokoju.
+    if najlepsza[0] > wystaje(same_rzuty, dict.fromkeys(same_rzuty, (0., 0.)), ramka):
+        return False
+    przesun(page, najlepsza[2], glowny)
     page.Document.recompute()
     return True
 
@@ -164,13 +177,14 @@ def popraw_wymiary(page, wycentruj=False):
     from rt_objasnienia_cad import odsun_odnosniki
     from rt_porzadek_cad import ustaw_pasy, ustaw_srednice
     from rt_proces_cad import gotowy
+    from rt_rowki_pochyle_cad import ustaw_katy
     nazwy = set(pomiary(page))
     kroki = [lambda: ustaw_pasy(page, nazwy, na_arkuszu=False), lambda: dosun_do_ramki(page), lambda: ustaw_pasy(page, nazwy)]
     if wycentruj:
         kroki[1] = lambda: wycentruj_kompozycje(page, transakcja=False) or dosun_do_ramki(page, razem=True)
         kroki.insert(2, lambda: upakuj(page))
         kroki += [lambda: dosun_do_ramki(page, razem=True), lambda: upakuj(page),
-                  lambda: ustaw_srednice(page, nazwy), lambda: odsun_odnosniki(page)]
+                  lambda: ustaw_katy(page, nazwy), lambda: ustaw_srednice(page, nazwy), lambda: odsun_odnosniki(page)]
     for krok in kroki:
         krok()
         gotowy(page)

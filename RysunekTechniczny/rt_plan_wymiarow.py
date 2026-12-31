@@ -74,6 +74,22 @@ def obszar_napisu(w, xy):
     return prostokat(xy, szer, wys)
 
 
+# Zmierzone na wydruku, w wysokościach pisma TechDraw: szerokość znaku i wysokość cyfry.
+ZNAK, CYFRA = .84, 1.
+
+
+def obrys_napisu(w, xy, zapas=.4):
+    """Miejsce, które napis naprawdę zajmuje. obszar_napisu jest dużo większy, bo służy do planowania
+    z zapasem; przy ocenie gotowego arkusza zgłaszałby zasłonięcia, których nikt nie zobaczy."""
+    wiersze = w.napis.splitlines() or ['']
+    szer = ZNAK*max(map(len,wiersze))*w.pismo + 2*zapas
+    wys = (CYFRA + 1.4*(len(wiersze)-1))*w.pismo + 2*zapas
+    if w.napis_poziomo or w.rodzaj == 'DistanceX': return prostokat(xy, szer, wys)
+    if w.rodzaj == 'DistanceY': return prostokat(xy, *((wys,szer) if w.tekst_wzdluz else (szer,wys)))
+    # Napis na odnośniku biegnie ukośnie, zwykle pod kątem około 45°.
+    return prostokat(xy, .75*szer, .75*szer)
+
+
 def napis_z_formatu(fmt, wartosc):
     """Przybliżony napis z FormatSpec (%.2w, Ø%.0f…), gdy FreeCAD nie udostępnia getText()."""
     import re

@@ -97,6 +97,23 @@ def kandydaci_kierunkow(cechy):
     return wynik
 
 
+def zgodnosc_z_bryla(n, cechy):
+    """Udział pola ścian równoległych albo prostopadłych do kierunku.
+    Skos żebra ma dużą ścianę, ale patrząc wzdłuż jej normalnej, podstawa i ściana wspornika
+    stoją ukośnie i nie da się ich zwymiarować.
+    """
+    osiowe=[c for c in cechy if c.rodzaj in ('plaska','walcowa') and c.os]
+    suma=sum(c.pole for c in osiowe)
+    if not suma: return 1.
+    return sum(c.pole for c in osiowe if min(d:=abs(skalarny(n,c.os)),abs(1-d))<TOL_KAT)/suma
+
+
+def tylko_zgodne(kierunki, cechy):
+    """Kierunki, w których bryła stoi prosto. Tolerancja dopuszcza drobne skosy i fazy."""
+    oceny=[zgodnosc_z_bryla(n,cechy) for n in kierunki]
+    return [n for n,o in zip(kierunki,oceny) if o>=max(oceny)-.1]
+
+
 def ocen_kierunek(n, cechy):
     """Heurystyka ekspozycji powierzchni, nie obliczenie widoczności HLR."""
     plaskie=[c for c in cechy if c.rodzaj=='plaska' and c.os]
@@ -112,7 +129,7 @@ def ocen_kierunek(n, cechy):
 
 
 def zaproponuj_osie(cechy):
-    n=max(kandydaci_kierunkow(cechy),key=lambda n:round(ocen_kierunek(n,cechy),10))
+    n=max(tylko_zgodne(kandydaci_kierunkow(cechy),cechy),key=lambda n:round(ocen_kierunek(n,cechy),10))
     # Dla dominującego walca zewnętrznego w widoku bocznym oś wału jest pozioma.
     walce=[c for c in cechy if c.rodzaj=='walcowa' and c.pelna and c.strona=='zewnetrzna'
            and abs(skalarny(n,c.os))<TOL_KAT]

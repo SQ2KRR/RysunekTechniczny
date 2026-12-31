@@ -1,6 +1,6 @@
 # Plan poprawek wymiarowania
 
-Plan powstał z autotestu wersji 1.9: dodatek rysuje części o znanych wymiarach, a test porównuje rysunek z listą wymiarów potrzebnych wykonawcy i z zasadami norm. Wersja 2.0 naprawiła wykryte błędy. Wersja 2.1 dokłada dziewięć trudniejszych części i poprawia to, co na nich wyszło.
+Plan powstał z autotestu wersji 1.9: dodatek rysuje części o znanych wymiarach, a test porównuje rysunek z listą wymiarów potrzebnych wykonawcy i z zasadami norm. Wersja 2.0 naprawiła wykryte błędy. Wersja 2.1 dokłada dziewięć trudniejszych części, a 2.3 dziesięć warsztatowych, i każda poprawia to, co na nich wyszło.
 
 Autotest uruchamiasz z menu **☰ → Dane wykonawcze i kontrola → Autotest na częściach wzorcowych**.
 
@@ -35,12 +35,27 @@ FreeCAD 26.3 pod Linuksem, rzutowanie europejskie i amerykańskie.
 | Płytka ze ściętym narożem | błędy | dobrze |
 | Sworzeń z gwintem M20 × 1,5 i podcięciem | błędy | dobrze |
 
+### Części warsztatowe
+
+| Część | Wersja 2.2 | Wersja 2.3 |
+|---|---|---|
+| Tulejka dystansowa (łatwa) | dobrze | dobrze |
+| Płyta montażowa z otworami trzech średnic | dobrze, napis na linii | dobrze |
+| Korpus z otworami z trzech stron | zapis 25,00 obok 25 | dobrze |
+| Dźwignia z dwoma uchami | brak promieni, długość liczona od łuku | dobrze |
+| Koło pasowe z rowkiem klinowym | oś pionowo, brak kąta, powtórzony rzut | dobrze |
+| Obudowa ze słupkami | wymiary poza ramką, każdy promień osobno | dobrze |
+| Prowadnica na jaskółczy ogon | brak szerokości, położenia i kąta rowka | dobrze |
+| Wał z dwoma rowkami wpustowymi | wymiary drugiego rowka na przekroju pierwszego | dobrze |
+| Wspornik z żebrem | rzut obrócony o 52°, brak prawie wszystkich wymiarów | dobrze |
+| Nakrętka M16 z modelowanym gwintem | brak M16, wymiary zwojów | dobrze |
+
 „Dobrze” znaczy: bez błędów. Raport może nadal wymieniać miejsca do obejrzenia i wymiary, które wynikają z pozostałych.
 
 ## Co zostało
 
-1. **Przekrój przez drugi rowek**, gdy na arkuszu brakuje miejsca. Raport o tym mówi; pomaga większy arkusz.
-2. **Gwint wewnętrzny z prawdziwymi zwojami** i gwint uproszczony z Gwintownika nie dostają oznaczenia automatycznie. Gwint z operacji Hole dostaje.
+1. **Podpis przekroju** potrafi przeciąć linia pomocnicza otworu, który wychodzi dołem. Raport o tym mówi.
+2. **Gwint uproszczony z Gwintownika** (gładki walec bez zwojów) nie dostaje oznaczenia automatycznie. Gwint z operacji Hole i gwint ze zwojami dostają.
 3. **Zmiana rzutowania bardzo pełnego arkusza** potrafi zostawić zasłonięty napis. Rysunek utworzony od razu w wybranym rzutowaniu tego nie ma.
 4. **Style inne niż ISO i warsztatowy** nie mają jeszcze przekroju przez rowek ani umownego gwintu. Nie mają też zapisu ASME.
 5. **Zapis ASME Y14.5** (od wersji 2.2) obejmuje liczby, oznaczenia i tabliczkę. Tolerancji geometrycznych z ramką dodatek jeszcze nie proponuje.

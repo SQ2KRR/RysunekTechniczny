@@ -6,9 +6,10 @@ kieszeń bez głębokości. Tutaj wystarczą: płaskie dno z wolną drogą do wl
 wznosząca się przy nim ściana i płaska powierzchnia, od której wnękę wykonano.
 """
 from collections import defaultdict
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 from rt_objasnienia_cad import Uklad, _dot
+from rt_promien_cad import Promienie
 from rt_wyciagniecie import _normalna, _v, dna_wnek
 
 TOL = 1e-5
@@ -22,6 +23,7 @@ class Glebokosc:
     dno: float          # poziomy wzdłuż normalnej
     wlot: float
     punkty: tuple       # wierzchołki dna w układzie modelu
+    pod_dnem: float = 0.     # ile części jest za dnem sięgającym krawędzi części; 0 dla zamkniętej wnęki
 
     @property
     def wartosc(self):
@@ -65,6 +67,12 @@ def _kierunki_scian(sasiedztwo, dno_sciana, n, poziom):
     return {_kierunek_sciany(f, n, poziom) for f in sasiedzi} - {None}
 
 
+def _siega_brzegu(g, wierzcholki):
+    """Podstawa kątownika i dno kanału kończą się na krawędzi części, a dno kieszeni nie."""
+    osie = [i for i in range(3) if abs(g.normalna[i]) < TOL]
+    return any(abs(p[i] - skraj(q[i] for q in wierzcholki)) < TOL for p in g.punkty for i in osie for skraj in (min, max))
+
+
 def _bez_nadlewow(grupy, stopnie):
     """Pojedynczy stopień zostaje; para przeciwległych to boki nadlewu lub żebra, nie głębokości."""
     przeciwny = {k: tuple(-a + 0. for a in k[:3]) for k in stopnie}
@@ -79,14 +87,10 @@ def _punkt_wewnatrz(sciana):
     return (a + b + c) / 3
 
 
-def _odkryte(ksztalt, sciana, n, wysokosc):
+def _odkryte(promienie, sciana, n, wysokosc):
     """Czy od dna do wlotu nie ma materiału. Boczna ściana kieszeni patrzy na
     przeciwległą, więc jej odległość od obrysu nie jest głębokością."""
-    import FreeCAD as App
-    import Part
-    p, kier = _punkt_wewnatrz(sciana), App.Vector(*n)
-    droga = Part.makeLine(p + kier * (wysokosc * .001), p + kier * wysokosc)
-    return ksztalt.common(droga).Length <= wysokosc * 1e-4
+    return promienie.wolna(_punkt_wewnatrz(sciana), n, wysokosc * .001, wysokosc * .999)
 
 
 def glebokosci(ksztalt):
@@ -94,7 +98,7 @@ def glebokosci(ksztalt):
     import Part
     if len(ksztalt.Solids) != 1:
         return []   # w zespole najwyższa ściana należy zwykle do innej części niż dno
-    sasiedztwo = _sasiedztwo(ksztalt)
+    sasiedztwo, promienie = _sasiedztwo(ksztalt), Promienie(ksztalt)
     plaskie = [(f, _normalna(f)) for f in ksztalt.Faces if isinstance(f.Surface, Part.Plane)]
     naroza = {}
     for f, m in plaskie:
@@ -108,7 +112,7 @@ def glebokosci(ksztalt):
             continue  # rowek na walcu nie ma płaskiej bazy głębokości
         sciana = next(f for f, m in naroza[punkty] if _dot(m, n) > 1 - TOL)
         sciany = _kierunki_scian(sasiedztwo, sciana, n, poziom)
-        if not sciany or not _odkryte(ksztalt, sciana, n, wlot - poziom):
+        if not sciany or not _odkryte(promienie, sciana, n, wlot - poziom):
             continue
         klucz = tuple(round(a, 5) + 0. for a in (*n, poziom))
         stare = grupy.get(klucz)
@@ -117,7 +121,21 @@ def glebokosci(ksztalt):
         elif stare is None:
             stopnie.add(klucz)
         grupy[klucz] = Glebokosc(n, poziom, wlot, punkty + (stare.punkty if stare else ()))
+    for klucz, g in grupy.items():
+        if _siega_brzegu(g, wierzcholki):
+            grupy[klucz] = replace(g, pod_dnem=g.dno - min(_dot(p, g.normalna) for p in wierzcholki))
     return sorted(_bez_nadlewow(grupy, stopnie), key=lambda g: (g.normalna, g.wartosc))
+
+
+def _bez_grubosci(ksztalt, lista):
+    """Podstawę kątownika i żebro opisuje ich grubość, a nie odległość od drugiego końca części; doda ją komplet wymiarów."""
+    from rt_komplet_wymiarow_cad import boki_zeber
+    zebra = boki_zeber(ksztalt)
+
+    def bok_zebra(g):
+        i = max(range(3), key=lambda k: abs(g.normalna[k]))
+        return (i, round(g.dno * g.normalna[i], 2)) in zebra
+    return [g for g in lista if not 0 < g.pod_dnem < g.wartosc - TOL_RZUTU and not bok_zebra(g)]
 
 
 def _przekroj(v):
@@ -165,7 +183,8 @@ def wymiary_glebokosci(page, widoki, ob, klucze):
         except (ValueError, RuntimeError, AttributeError):
             continue
     na_widok, uwagi = {}, []
-    for g in glebokosci(ksztalt_globalny(ob))[:LIMIT]:
+    ksztalt = ksztalt_globalny(ob)
+    for g in _bez_grubosci(ksztalt, glebokosci(ksztalt))[:LIMIT]:
         for v, u, punkty in ukladane:
             trafienie = dopasuj(u, punkty, g)
             if trafienie is None:

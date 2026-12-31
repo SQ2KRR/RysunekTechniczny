@@ -13,6 +13,7 @@ from math import atan2, degrees, isfinite, pi, sqrt
 
 TOL = 1e-6
 TOL_OSI = 1e-4
+KAT_CZOPU = 1.25 * pi
 # Otwory pod gwint metryczny zwykły (ISO 2306, wiertło zalecane).
 WIERTLA_POD_GWINT = {1.6: 'M2', 2.05: 'M2,5', 2.5: 'M3', 3.3: 'M4', 4.2: 'M5', 5.0: 'M6',
                      6.8: 'M8', 8.5: 'M10', 10.2: 'M12', 12.0: 'M14', 14.0: 'M16',
@@ -313,6 +314,8 @@ class Rozpoznanie:
         for g in sorted(self.walce(), key=lambda x: -x['r']):
             if g['strona'] != 'zewnetrzna' or not ta_sama_os(g['os'], glowna):
                 continue
+            if g['kat'] < KAT_CZOPU:
+                continue   # zaokrąglony koniec dźwigni ma promień, a nie średnicę
             self.cechy.append(Cecha('czop', f'czop Ø{liczba(2 * g["r"])} × {liczba(g["t1"] - g["t0"])}',
                                     tuple(g['sciany']), g['os'], 2 * g['r'], (g['t0'], g['t1'])))
 
@@ -455,7 +458,8 @@ class Rozpoznanie:
             sciany = tuple(sorted({i for v in kandydaci for i in v}))
             widziane.update(sciany)
             rmax = max(os.odleglosc(_v(p.Point)) for i in sciany for p in self.sciany[i].Vertexes)
-            rmin = min(os.odleglosc(_v(p.Point)) for i in sciany for p in self.sciany[i].Vertexes)
+            # Bok sześciokąta jest najbliżej osi w środku, a nie w narożach.
+            rmin = min(os.odleglosc(p) for i in sciany for p in (*(_v(q.Point) for q in self.sciany[i].Vertexes), _v(self.sciany[i].CenterOfMass)))
             # Tuż pod kołem stóp: materiał → uzębienie zewnętrzne, pustka → wielowypust w otworze.
             t = sum(os.rzut(_v(self.sciany[i].CenterOfMass)) for i in sciany) / len(sciany)
             kier = _norm(_cross(os.kierunek, (1, 0, 0) if abs(os.kierunek[0]) < .9 else (0, 1, 0)))
@@ -464,6 +468,12 @@ class Rozpoznanie:
             t0 = min(os.rzut(_v(p.Point)) for i in sciany for p in self.sciany[i].Vertexes)
             t1 = max(os.rzut(_v(p.Point)) for i in sciany for p in self.sciany[i].Vertexes)
             rodzaj = 'wielowypust wewnętrzny' if wewnetrzne else 'uzębienie zewnętrzne'
+            if z == 6 and len(sciany) == 6 and all(isinstance(self.sciany[i].Surface, Part.Plane) for i in sciany):
+                gniazdo = 'gniazdo sześciokątne' if wewnetrzne else 'sześciokąt'
+                self.cechy.append(Cecha('wielowypust', f'{gniazdo} S = {liczba(2 * rmin)}, dł. {liczba(t1 - t0)}',
+                                        sciany, os, 2 * rmax, (t0, t1), dict(z=z, wewnetrzne=wewnetrzne, d_min=2 * rmin, szesciokat=True,
+                                             normalne=tuple(_norm(_v(self.sciany[i].Surface.Axis)) for i in sciany))))
+                continue
             self.cechy.append(Cecha('wielowypust', f'{rodzaj} z = {z}, Ø{liczba(2 * rmax)}/Ø{liczba(2 * rmin)}, dł. {liczba(t1 - t0)}',
                                     sciany, os, 2 * rmax, (t0, t1), dict(z=z, wewnetrzne=wewnetrzne, d_min=2 * rmin)))
 
@@ -655,7 +665,8 @@ def rozpoznaj(zrodlo):
     from rt_bryla import ksztalt_globalny
     from rt_gwint_operacji_cad import podpis
     k = ksztalt_globalny(zrodlo)
-    gwinty = gwinty_modelu(zrodlo)
+    from rt_gwint_wewnetrzny import dla_rozpoznania
+    gwinty = [*gwinty_modelu(zrodlo), *dla_rozpoznania(zrodlo)]
     molety = molety_modelu(zrodlo)
     klucz = (podpis(k), tuple((g.etykieta, g.srednica, g.skok, g.klasa, g.lewy, o, round(r, 6), w) for g, o, r, w in gwinty),
              tuple((n, tuple(sorted((a, str(b)) for a, b in d.items()))) for n, d in molety))

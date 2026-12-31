@@ -179,6 +179,8 @@ def planuj_rozstawy(zs,pas,punkty,konce,wierzcholki,centrum,n,x,*,dowody=None):
                 ra,u=centra[a]; rb,v=centra[b]
                 if abs(dist(u,v)-dl)<=TOL_POZ: pp.append(((ra,rb),u,v))
             if not pp: continue
+            # Para leżąca poziomo albo pionowo daje zwykły wymiar w pasie, a nie skośny przez cały rzut.
+            pp.sort(key=lambda q:round(min(abs(q[1][0]-q[2][0]),abs(q[1][1]-q[2][1])),3))
             refs,u,v=pp[0]; alt=tuple(pp[1:])
             wynik.append(Pomiar(k,'Distance',refs,u,v,dl,tuple(q[0] for q in alt),alt))
             if dowody is not None and r.rodzaj=='kolowy' and len(pp)==len(altern):

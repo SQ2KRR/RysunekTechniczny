@@ -2,13 +2,14 @@
 
 Ruszamy tylko wymiary utworzone w bieżącej operacji. Wymiary użytkownika zostają na miejscu.
 """
+from collections import defaultdict
 from itertools import combinations, product
 from math import atan2, cos, degrees, dist, hypot, radians, sin
 
 from rt_jezyk import tr
 from rt_objasnienia_cad import Uklad, _dot
 from rt_warsztat import napis_poziomo
-from rt_porzadek_wymiarow import CIASNO, KROK_MM, PIERWSZY_MM, Linia, Odcinek, mijanka, odleglosci, pasy, srodek_napisu, zbedne
+from rt_porzadek_wymiarow import CIASNO, KROK_MM, LUZ_NAPISU, PIERWSZY_MM, Linia, Odcinek, mijanka, odleglosci, pasy, przesuniecia, srodek_napisu, zbedne
 
 PRZECIWNA = {'gora': 'dol', 'dol': 'gora', 'lewo': 'prawo', 'prawo': 'lewo'}
 KATY_SREDNICY = (45, 30, 60, 135, 150, 120, 315, 330, 225, 210, 0, 180)   # bez pionu: napis stałby do góry nogami
@@ -60,16 +61,47 @@ def ten_sam_obraz(a, b):
     return True
 
 
-def usun_rowny_rzut(page):
-    """Widok wałka z góry jest taki sam jak z przodu; norma każe go pominąć."""
-    from rt_proces_cad import gotowy
+def _wolny_gorny(page):
+    """(grupa, rzut z góry), jeżeli nic się jeszcze na tym rzucie nie opiera."""
     from rt_warsztat import wymiary_widoku
-    gotowy(page)
     grupa = next(g for g in page.Views if g.TypeId == 'TechDraw::DrawProjGroup')
     gorny = next((v for v in grupa.Views if str(v.Type) == 'Top'), None)
     bazowe = {v.BaseView.Name for v in page.Views if v.isDerivedFrom('TechDraw::DrawViewSection') and v.BaseView}
-    if gorny is None or gorny.Name in bazowe or wymiary_widoku(gorny) or not ten_sam_obraz(_obraz(grupa.Anchor), _obraz(gorny)):
+    zajety = gorny is None or gorny.Name in bazowe or wymiary_widoku(gorny)
+    return grupa, None if zajety else gorny
+
+
+def usun_rowny_rzut(page):
+    """Widok wałka z góry jest taki sam jak z przodu; norma każe go pominąć."""
+    from rt_proces_cad import gotowy
+    gotowy(page)
+    grupa, gorny = _wolny_gorny(page)
+    if gorny is None or not ten_sam_obraz(_obraz(grupa.Anchor), _obraz(gorny)):
         return []
+    _usun_gorny(page, grupa)
+    return ['Pominięto widok z góry, bo jest taki sam jak rzut główny.']
+
+
+def usun_rzut_walka(page, zrodlo):
+    """Wałek z rowkami zwróconymi do rzutu głównego: długość rowka widać z przodu, głębokość w przekroju,
+    więc widok z góry niczego nie wnosi, a zabiera miejsce na przekroje."""
+    from rt_bryla import ksztalt_globalny
+    from rt_rowki import rowki, sam_walek
+    from rt_rozpoznanie_cech import rozpoznaj
+    grupa, gorny = _wolny_gorny(page)
+    if gorny is None:
+        return []
+    ksztalt = ksztalt_globalny(zrodlo)
+    wpusty = [r for r in rowki(ksztalt, rozpoznaj(zrodlo)) if not r.w_piascie]
+    kierunek = Uklad(grupa.Anchor).d
+    if not wpusty or any(_dot(kierunek, r.normalna) < 1 - 1e-4 for r in wpusty) or not sam_walek(ksztalt, wpusty):
+        return []
+    _usun_gorny(page, grupa)
+    return ['Pominięto widok z góry: rowki pokazują rzut główny i przekroje.']
+
+
+def _usun_gorny(page, grupa):
+    from rt_proces_cad import gotowy
     doc = page.Document
     doc.openTransaction(tr('Pominięcie zbędnego rzutu'))
     try:
@@ -80,7 +112,6 @@ def usun_rowny_rzut(page):
         doc.abortTransaction()
         raise
     gotowy(page)
-    return ['Pominięto widok z góry, bo jest taki sam jak rzut główny.']
 
 
 # ---------------------------------------------------------------- zbędne wymiary
@@ -153,13 +184,15 @@ def _strona(d):
 
 
 def _linia(d):
-    from rt_plan_wymiarow import obszar_napisu
+    from rt_plan_wymiarow import obrys_napisu
     from rt_warsztat import opis_istniejacego
     i = 0 if poziomy(d) else 1
     od, do = sorted(p[i] for p in _punkty(d))
-    r = obszar_napisu(opis_istniejacego(d), (0, 0))
+    r = obrys_napisu(opis_istniejacego(d), (0, 0))
     napis = r[2 * i + 1] - r[2 * i]
-    return Linia(d.Name, od, do, napis, napis_poziomo(d) and do - od < napis + 2 * GROT_W_LINII_MM)
+    # ISO 129-1: na zbyt krótkiej linii napis stoi za grotem, bo inaczej przecinałyby go linie pomocnicze.
+    luz = 2 * GROT_W_LINII_MM if napis_poziomo(d) else 1.
+    return Linia(d.Name, od, do, napis, do - od < napis + luz)
 
 
 def _szerokosc(d):
@@ -232,6 +265,7 @@ class UkladPasow:
         self.slady = strony_sladow(v)
         self.przekroj = v.isDerivedFrom('TechDraw::DrawViewSection')
         # Poziomy napis pionowego wymiaru zajmuje pas o szerokości całej liczby.
+        self.zapas = GROT_W_LINII_MM if any(map(napis_poziomo, wymiary)) else LUZ_NAPISU
         self.szerokosci = {d.Name: _szerokosc(d) for d in wymiary if napis_poziomo(d) and not poziomy(d)}
 
     def polozenia(self, strony, odstepy):
@@ -250,11 +284,18 @@ class UkladPasow:
                     pismo = max(float(self.wymiary[n].ViewObject.Fontsize) for n in numery)
                     ruchy = mijanka(linie, numery, pismo, GROT_W_LINII_MM)
                 pierwszy, krok = pierwszy + max(0., szer / 2 - 4.), szer / 2 + 2. if ruchy else szer + 2.
+            ruchy = ruchy or przesuniecia(linie, self.zapas)
             for n, odl in odleglosci(numery, pierwszy, krok).items():
-                srodek = srodek_napisu(self.linie[n]) + (ruchy or {}).get(n, 0.)
+                srodek = srodek_napisu(self.linie[n]) + (ruchy.get(n) or 0.)
                 wynik[n] = {'gora': (srodek, y1 + odl), 'dol': (srodek, y0 - odl),
                             'prawo': (x1 + odl, srodek), 'lewo': (x0 - odl, srodek)}[strona]
         return wynik
+
+    def przeciete(self, strony):
+        """Napisy przecięte liniami pomocniczymi dalszych wymiarów, na przykład „8” linią szerokości wnęki."""
+        ruchy = [przesuniecia([self.linie[n] for n, s in strony.items() if s == strona], self.zapas) for strona in PRZECIWNA]
+        # Napis przesunięty ze środka jest czytelny, więc kosztuje dużo mniej niż przecięty.
+        return sum(1. if r is None else .2 for grupa in ruchy for r in grupa.values())
 
     def zajete(self, n, xy):
         """Pas razem z napisem: tu nie może stać nic obcego."""
@@ -305,7 +346,8 @@ def najlepsze_polozenia(uklad, strony, para, obce, granice):
         odstepy = dict(zip(para, odstepy))
 
         def koszt(s):
-            return round(KOLIZJA_MM * _kolizje(uklad, uklad.polozenia(s, odstepy), obce, granice) + _przez_czesc(uklad, s))
+            kolizje = _kolizje(uklad, uklad.polozenia(s, odstepy), obce, granice) + uklad.przeciete(s)
+            return round(KOLIZJA_MM * kolizje + _przez_czesc(uklad, s))
         ocena, ustalone = _popraw_strony(koszt, strony)
         wyniki.append((ocena, nr, uklad.polozenia(ustalone, odstepy)))
     return min(wyniki, key=lambda w: w[:2])[2]
@@ -357,12 +399,13 @@ def _przeszkody(page, v, na_arkuszu):
     """[(prostokąt, waga)] i ramka. W próbie „bez arkusza” tabliczka się nie liczy,
     bo cały rysunek można jeszcze przesunąć."""
     from rt_dodatkowe_widoki import powieksz
+    from rt_rowki_pochyle_cad import obszary_katow
     from rt_warsztat import geometria_strony
     znane, granice = geometria_strony(v)
     stale = [r for nazwa, r in znane if nazwa != TABLICZKA]
     if na_arkuszu:
         stale += [powieksz(r, ODSTEP_TABLICZKI_MM) for nazwa, r in znane if nazwa == TABLICZKA]
-    napisy = podpisy_przekrojow(page, v) + obszary_sladow(v)
+    napisy = podpisy_przekrojow(page, v) + obszary_sladow(v) + obszary_katow(v)
     return [(r, WAGA_RAMKI) for r in stale] + [(r, 1) for r in napisy], granice if na_arkuszu else None
 
 
@@ -465,7 +508,7 @@ def scal_promienie(page, nowe):
     from rt_plan_wymiarow import przecina
     from rt_wymiary_czesci_cad import usun
     for _, wymiary in _nowe_wymiary(page, nowe):
-        grupy = {}
+        grupy, zywe = {}, {d.Name for d in wymiary}
         for d in wymiary:
             if str(d.Type) == 'Radius' and not d.Arbitrary:
                 grupy.setdefault((round(float(d.getRawValue()), 3), str(d.FormatSpec)), []).append(d)
@@ -473,10 +516,13 @@ def scal_promienie(page, nowe):
             if len(grupa) < 2:
                 continue
             pola = {d.Name: _pas(d)[0] for d in grupa}
-            obce = [r for d in wymiary if d not in grupa for r in _pas(d)]
+            # Poprzednia grupa promieni mogła już stracić część wymiarów, a do usuniętego nie wolno sięgać.
+            obce = [r for d in wymiary if d.Name in zywe and d not in grupa for r in _pas(d)]
             zostaje = min(grupa, key=lambda d: (sum(przecina(pola[d.Name], r) for r in obce), -float(d.X), -float(d.Y)))
             zostaje.FormatSpec = f'{len(grupa)}×{zapis}'
-            usun(page, [d.Name for d in grupa if d is not zostaje])
+            zbedne_nazwy = pola.keys() - {zostaje.Name}
+            zywe -= zbedne_nazwy
+            usun(page, sorted(zbedne_nazwy))
     page.Document.recompute()
 
 
@@ -518,6 +564,97 @@ def konce_rowkow(widoki, rowki):
                     zastap_luki(v, u.rzut(r.punkt(t, 0)), pol)
             elif v.isDerivedFrom('TechDraw::DrawViewSection') and abs(_dot(u.d, r.os.kierunek)) > 1 - 1e-4:
                 zastap_luki(v, u.rzut(r.os.punkt), r.srednica / 2)
+
+
+def otwory_na_walcu(widoki, cechy):
+    """Brzeg otworu wierconego w wałku jest krzywą przenikania, a TechDraw 26.3 rysuje ją w strzępach.
+    Patrząc wzdłuż wiertła, widać dokładny okrąg, więc rysujemy go zamiast nich."""
+    from rt_izometria import pomocnicza
+    from rt_objasnienia_cad import luk_kosmetyczny
+    otwory = [c for c in cechy if c.rodzaj in ('otwor', 'gwint') and c.os is not None and c.srednica and c.dane.get('kat', 0) > 6.28]
+    for v in widoki:
+        if pomocnicza(v) or v.isDerivedFrom('TechDraw::DrawViewSection'):
+            continue
+        u = Uklad(v)
+        for c in otwory:
+            if abs(_dot(u.d, c.os.kierunek)) < 1 - 1e-4:
+                continue
+            srodek, r = u.rzut(c.os.punkt_na(c.zakres[0])), c.srednica / 2
+            strzepy = _strzepy_okregu(v, srodek, r)
+            if strzepy:
+                for i in strzepy:
+                    v.formatGeometricEdge(i, 1, .5, (0., 0., 0.), False)
+                luk_kosmetyczny(v, srodek, r, 0., 360., .5)
+
+
+def _strzepy_okregu(v, srodek, r):
+    """Numery krawędzi leżących w obrysie otworu; pusta lista, gdy brzeg jest zwykłym okręgiem albo otworu nie widać."""
+    import Part
+    wynik, na_brzegu = [], False
+    for i, e in _krawedzie(v):
+        if isinstance(e.Curve, (Part.Circle, Part.ArcOfCircle)):
+            if abs(e.Curve.Radius - r) < ROZNICA_RZUTOW and dist(srodek, (e.Curve.Center.x, e.Curve.Center.y)) < ROZNICA_RZUTOW:
+                return []
+            continue
+        odleglosci = [dist(srodek, (p.x, p.y)) for p in e.discretize(7)]
+        if max(odleglosci) < r + ROZNICA_RZUTOW:
+            wynik.append(i)
+            na_brzegu = na_brzegu or min(odleglosci) > .9 * r
+    return wynik if na_brzegu else []
+
+
+def ukryj_szwy(widoki, ksztalt):
+    """Walec w modelu ma szew, czyli krawędź, której na części nie ma. W rzucie TechDraw ją pomija, ale w przekroju
+    otworu rysuje grubą linię, często dokładnie na osi."""
+    from rt_rozpoznanie_cech import _v
+    szwy, prawdziwe = _szwy_i_krawedzie(ksztalt)
+    for v in widoki if szwy else ():
+        if not v.isDerivedFrom('TechDraw::DrawViewSection'):
+            continue
+        u, n, o = Uklad(v), tuple(v.SectionNormal), tuple(v.SectionOrigin)
+
+        def rzut(e):
+            return tuple(u.rzut(_v(w.Point)) for w in e.Vertexes)
+        # Szew leżący w płaszczyźnie cięcia pokrywa się z brzegiem otworu, więc jego linia zostaje.
+        w_glebi = [rzut(e) for e in szwy if abs(_dot(tuple(a - b for a, b in zip(_v(e.CenterOfMass), o)), n)) > ROZNICA_RZUTOW]
+        inne = [rzut(e) for e in prawdziwe]
+        for i, e in list(_krawedzie(v)):
+            konce = [(float(w.Point.x), float(w.Point.y)) for w in e.Vertexes]
+            if not _prosta(e) or not any(_na_odcinku(konce, q) for q in w_glebi) or any(_na_odcinku(konce, q) for q in inne):
+                continue
+            v.formatGeometricEdge(i, 1, .5, (0., 0., 0.), False)
+
+
+def _prosta(e):
+    """Po sklejeniu bryły OCCT zapisuje prosty szew jako krzywą, więc patrzymy na długość, a nie na rodzaj krzywej."""
+    return len(e.Vertexes) == 2 and abs(e.Length - e.Vertexes[0].Point.distanceToPoint(e.Vertexes[1].Point)) < 1e-4
+
+
+def _szwy_i_krawedzie(ksztalt):
+    """Proste krawędzie bryły: osobno szwy walców i stożków, osobno prawdziwe."""
+    przy_krawedzi, szwy, prawdziwe = defaultdict(list), [], []
+    for f in ksztalt.Faces:
+        for e in f.Edges:
+            przy_krawedzi[e.hashCode()].append((e, f))
+    for pary in przy_krawedzi.values():
+        e, f = pary[0]
+        if not _prosta(e):
+            continue
+        szew = e.isSeam(f) or len(pary) == 2 and _ten_sam_walec(f.Surface, pary[1][1].Surface)
+        (szwy if szew else prawdziwe).append(e)
+    return szwy, prawdziwe
+
+
+def _ten_sam_walec(a, b):
+    """Otwór złożony z dwóch połówek ma między nimi krawędź tak samo umowną jak szew."""
+    import Part
+    if not isinstance(a, Part.Cylinder) or not isinstance(b, Part.Cylinder) or abs(a.Radius - b.Radius) > 1e-4:
+        return False
+    return a.Axis.cross(b.Axis).Length < 1e-6 and (a.Center - b.Center).cross(a.Axis).Length < 1e-4
+
+
+def _na_odcinku(konce, odcinek):
+    return all(_odleglosc_odcinka(p, *odcinek) < ROZNICA_RZUTOW for p in konce)
 
 
 def zastap_luki(v, srodek, promien):
@@ -584,10 +721,12 @@ def uporzadkuj(strony, nowe, konieczne):
 
 
 def dopasuj_do_arkusza(strony, nowe):
-    """Po przesunięciu rysunku: poprawki przy ramce i tabliczce, potem średnice i promienie."""
+    """Po przesunięciu rysunku: poprawki przy ramce i tabliczce, potem kąty, średnice i promienie."""
+    from rt_rowki_pochyle_cad import ustaw_katy
     for page in strony:
         def krok(page=page):
             ustaw_pasy(page, nowe)
+            ustaw_katy(page, nowe)
             scal_promienie(page, nowe)
             ustaw_srednice(page, nowe)
         _w_transakcji(page, 'Porządek wymiarów', krok)

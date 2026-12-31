@@ -280,8 +280,7 @@ class CzescUmowna:
         from rt_bryla import ksztalt_globalny
         zrodlo = getattr(obj, WLASNOSC)
         ksztalt = ksztalt_globalny(zrodlo)
-        g = wykryj(zrodlo, ksztalt)
-        obj.Shape = uprosc(ksztalt, g) if g else ksztalt
+        obj.Shape = umowny(zrodlo, ksztalt)[0]
 
     def dumps(self):
         return None
@@ -295,24 +294,31 @@ def czesc_zrodlowa(obiekt):
     return getattr(obiekt, WLASNOSC, None) or obiekt
 
 
+def umowny(zrodlo, ksztalt):
+    """(bryła bez zwojów, oznaczenia gwintów). Bez gwintów wraca ta sama bryła i pusta lista."""
+    from rt_gwint_wewnetrzny import gwinty_ksztaltu, uprosc as wygladz_otwory
+    g, w_otworach = wykryj(zrodlo, ksztalt), gwinty_ksztaltu(ksztalt)
+    opisy = [q.oznaczenie or f'M{q.srednica:g}' for q in (*([g] if g else ()), *w_otworach)]
+    gladki = uprosc(ksztalt, g) if g else ksztalt
+    return (wygladz_otwory(gladki, w_otworach) if w_otworach else gladki), opisy
+
+
 def do_rysunku(zrodlo):
     """(obiekt do rzutowania, uwagi). Część bez modelowanego gwintu wraca bez zmian."""
     from rt_bryla import ksztalt_globalny
     if WLASNOSC in zrodlo.PropertiesList:
         return zrodlo, []
-    ksztalt = ksztalt_globalny(zrodlo)
-    g = wykryj(zrodlo, ksztalt)
-    if g is None:
+    try:
+        _, opisy = umowny(zrodlo, ksztalt_globalny(zrodlo))
+    except Exception as e:  # OCCT zgłasza własne typy błędów; rysunek ma wtedy powstać z prawdziwych zwojów
+        return zrodlo, [f'Gwint narysowano ze zwojami: {e}']
+    if not opisy:
         return zrodlo, []
     doc = zrodlo.Document
     gotowa = next((o for o in doc.Objects if getattr(o, WLASNOSC, None) is not None
                    and getattr(o, WLASNOSC).Name == zrodlo.Name), None)
     if gotowa is not None:
         return gotowa, []
-    try:
-        uprosc(ksztalt, g)
-    except Exception as e:  # OCCT zgłasza własne typy błędów; rysunek ma wtedy powstać z prawdziwych zwojów
-        return zrodlo, [f'Gwint {g.oznaczenie} narysowano ze zwojami: {e}']
     doc.openTransaction(tr('Umowny rysunek gwintu'))
     try:
         kopia = doc.addObject('Part::FeaturePython', 'CzescDoRysunku')

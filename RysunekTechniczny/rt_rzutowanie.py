@@ -76,6 +76,14 @@ def zsuniecie(bloki, poczatki, glowny):
     for os,nazwy in enumerate(linie_rzutowania(poczatki,glowny)): _rozsun(ruch,bloki,glowny,nazwy,1-os,ZSUNIETE_MM)
     return {n:tuple(d) for n,d in ruch.items()}
 
+def wystaje(bloki, ruch, ramka):
+    """Ile milimetrów rzutów z wymiarami wychodzi po przesunięciu poza ramkę."""
+    razem=0.
+    for n,r in bloki.items():
+        a,b,c,d=_przesuniety(r,ruch[n])
+        razem+=max(0.,ramka[0]-a)+max(0.,b-ramka[1])+max(0.,ramka[2]-c)+max(0.,d-ramka[3])
+    return razem
+
 def _rozsun(ruch,bloki,glowny,nazwy,os,na_styk=None):
     """Odsuwa rzuty od głównego wzdłuż osi, po kolei od najbliższego. na_styk: odstęp, do którego także dosuwa."""
     def zakres(n): return tuple(z+ruch[n][os] for z in bloki[n][2*os:2*os+2])

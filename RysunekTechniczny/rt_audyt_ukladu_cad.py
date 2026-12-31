@@ -1,11 +1,32 @@
 """Odczyt sceny TechDraw w mm papieru; bez zmiany położenia widoków."""
+from dataclasses import replace
 from math import dist
 from rt_audyt_ukladu import WymiarArkusza, przesun_prostokat, przesun_wymiar, audyt
-from rt_kolizje_linii import przebieg
-from rt_plan_wymiarow import obszar_napisu
+from rt_kolizje_linii import Linia, przebieg
+from rt_plan_wymiarow import obrys_napisu, obszar_napisu
 
 
-def odczytaj(page):
+def _odnosnik(d):
+    """Prosta od okręgu do napisu średnicy albo promienia. Inne wymiary mają własny przebieg."""
+    if str(d.Type) not in ('Diameter','Radius'): return ()
+    try: srodek=d.getArcPoints()[0]
+    except Exception: return ()   # starszy FreeCAD nie podaje łuku; wymiar trafi na listę niesprawdzonych
+    return (Linia((float(srodek.x),-float(srodek.y)),(float(d.X),float(d.Y)),'odnosnik'),)
+
+
+def _narysowane(w, xy, d):
+    """Linie tak, jak rysuje je TechDraw. Podaje on środek napisu, a linia wymiarowa ISO biegnie 0,77 wysokości pisma niżej.
+    Punkty zaczepienia też bierzemy od niego: wymiar gabarytowy planujemy od narożnika obrysu, który bywa po drugiej stronie części."""
+    if w.rodzaj not in ('DistanceX','DistanceY'): return przebieg(w,xy)
+    odstep=0. if w.napis_poziomo else .77*w.pismo
+    try: a,b=((float(p.x),-float(p.y)) for p in d.getLinearPoints()[:2])
+    except Exception: a,b=w.a,w.b   # starszy FreeCAD: zostaje plan
+    return przebieg(replace(w,a=a,b=b),(xy[0],xy[1]-odstep) if w.rodzaj=='DistanceX' else (xy[0]+odstep,xy[1]))
+
+
+def odczytaj(page, dokladnie=False):
+    """dokladnie: napisy w rzeczywistej wielkości i linie średnic, czyli ocena gotowego rysunku, a nie planowanie."""
+    pole=obrys_napisu if dokladnie else obszar_napisu
     from rt_warsztat import widoki_strony, wymiary_widoku, opis_istniejacego, odczytaj_linie
     from rt_dodatkowe_cad import na_arkusz
     from rt_skala_zlozona_cad import granice
@@ -20,11 +41,13 @@ def odczytaj(page):
         b=obwiednia_z_geometrii(v)
         if b is None: raise ValueError('Brak obwiedni: '+v.Name)
         wid[v.Name]=przesun_prostokat(b,xy)
-        _,dane,_=odczytaj_linie(v); linie={w.klucz:przebieg(w,p) for w,p in dane}
+        _,dane,_=odczytaj_linie(v)
+        linie={w.klucz:_narysowane(w,p,page.Document.getObject(w.klucz)) if dokladnie else przebieg(w,p) for w,p in dane}
         for d in wymiary_widoku(v):
             if d.Name in znane: raise ValueError('Wymiar między widokami: '+d.Name)
             znane.add(d.Name)
-            dims.append(przesun_wymiar(WymiarArkusza(d.Name,v.Name,obszar_napisu(opis_istniejacego(d),(float(d.X),float(d.Y))),linie.get(d.Name,())),xy))
+            przebiegi=linie.get(d.Name,()) or (_odnosnik(d) if dokladnie else ())
+            dims.append(przesun_wymiar(WymiarArkusza(d.Name,v.Name,pole(opis_istniejacego(d),(float(d.X),float(d.Y))),przebiegi),xy))
     ocz={o.Name for o in page.Views if o.isDerivedFrom('TechDraw::DrawViewDimension')}
     if znane!=ocz or not wid: raise ValueError('Nie odczytano wszystkich wymiarów i widoków arkusza.')
     # Podpis przekroju lub szczegółu („Przekrój A–A”) leży pod obrysem rzutu;
@@ -64,4 +87,4 @@ def odczytaj(page):
 
 
 def diagnostyka(page):
-    return audyt(*odczytaj(page))
+    return audyt(*odczytaj(page,dokladnie=True))

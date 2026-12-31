@@ -55,9 +55,10 @@ def uwagi_koncowe(page):
     except Exception as e:
         return ['Nie potwierdzono końcowej kontroli układu: '+str(e)]
     # Przecięcia linii pomocniczych są na rysunku dozwolone; liczą się zasłonięte napisy.
+    from rt_audyt_ukladu import nazwa_obszaru
     from rt_odbior_wykonawczy import istotna_kolizja
     nazwy={o.Name:o.Label for o in page.Document.Objects}
-    kol=[(k,nazwy.get(a,a),nazwy.get(b,b)) for k,a,b in wynik['kolizje'] if istotna_kolizja(k,b)]
+    kol=[(k,nazwy.get(a,a),nazwy.get(b,nazwa_obszaru(b))) for k,a,b in wynik['kolizje'] if istotna_kolizja(k,b)]
     uwagi=[]
     if kol:
         pary=list(dict.fromkeys(f'{a} / {b}' for _,a,b in kol))

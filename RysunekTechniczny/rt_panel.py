@@ -2020,6 +2020,8 @@ class Panel(Q.QDockWidget):
                                         zglos_uwage=zglos_uwage)
             nowe_gabaryty={o.Name for o in obs[0].Document.Objects if o.Name not in przed and getattr(o,"RTGabaryt","")}
             strony=arkusze.strony; msg=arkusze.opis(); bledy=[*arkusze.bledy, *uwagi_rzutow, *uwagi_gwintu_modelu, *uwagi_moletu]
+            from rt_wiecej_miejsca_cad import oznacz
+            oznacz(strony,ustawienia.format)
             if normowy and strony and not trzy_rzuty and not zlozeniowy:
                 bledy.extend(self.dobierz_rzuty(strony[0],obs[0]))
             if tryb=='auto' and analiza.raport.strip():
@@ -2203,10 +2205,10 @@ class Panel(Q.QDockWidget):
 
     def dobierz_rzuty(self,page,zrodlo):
         """Zbędny rzut i brakujący przekrój zmieniają układ, dlatego idą przed wymiarami."""
-        from rt_porzadek_cad import usun_rowny_rzut
+        from rt_porzadek_cad import usun_rowny_rzut, usun_rzut_walka
         from rt_wymiary_czesci_cad import przekroje_rowkow
         uwagi=[]
-        for krok in (lambda: usun_rowny_rzut(page), lambda: przekroje_rowkow(page,zrodlo)):
+        for krok in (lambda: usun_rowny_rzut(page), lambda: usun_rzut_walka(page,zrodlo), lambda: przekroje_rowkow(page,zrodlo)):
             try: uwagi.extend(krok())
             except Exception as e: uwagi.append(f'Dobór rzutów: {e}')
         return uwagi

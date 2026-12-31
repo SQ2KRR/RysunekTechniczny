@@ -48,7 +48,8 @@ def napis(d):
     from rt_warsztat import napis_z_formatu
     if d.Arbitrary:
         return str(d.FormatSpec).replace('.', ',')
-    return napis_z_formatu(str(d.FormatSpec), abs(float(d.getRawValue()))).replace('.', ',')
+    stopnie = '°' if str(d.Type).startswith('Angle') else ''   # znak stopnia dopisuje sam TechDraw
+    return napis_z_formatu(str(d.FormatSpec), abs(float(d.getRawValue()))).replace('.', ',') + stopnie
 
 
 def czytaj_rzut(v):
@@ -63,10 +64,12 @@ def czytaj_rzut(v):
     # Suma długości zamiast spisu krawędzi: ta sama linia bywa w jednym rzucie podzielona na dwie.
     podpis = (round(b - a), round(d - c), round(sum(e.Length for e in krawedzie_modelu(v))))
     osie = len(getattr(v, 'RTOsie', ())) + len(getattr(v, 'CenterLines', ()))
-    return Rzut(v.Label, typ, float(v.X), float(v.Y), (b - a, d - c), podpis, osie)
+    prosty = typ == 'Pomocniczy' or max(abs(a) for a in v.Direction) > 1 - 1e-6
+    return Rzut(v.Label, typ, float(v.X), float(v.Y), (b - a, d - c), podpis, osie, prosty)
 
 
 def czytaj_rysunek(page):
+    from rt_audyt_ukladu import nazwa_obszaru
     from rt_audyt_ukladu_cad import diagnostyka
     from rt_objasnienia_cad import Uklad
     from rt_odbior_wykonawczy import istotna_kolizja
@@ -76,7 +79,8 @@ def czytaj_rysunek(page):
     widoki = widoki_strony(page)
     wymiary = [czytaj_wymiar(d, v, u) for v, u in ((v, Uklad(v)) for v in widoki) for d in wymiary_widoku(v)]
     nazwy = {o.Name: napis(o) if o.isDerivedFrom('TechDraw::DrawViewDimension') else o.Label for o in page.Document.Objects}
-    zasloniete = [f'{nazwy.get(a, a)} / {nazwy.get(b, b)}' for k, a, b in diagnostyka(page)['kolizje'] if istotna_kolizja(k, b)]
+    kolizje = [(k, nazwy.get(a, a), nazwy.get(b, tr(nazwa_obszaru(b)))) for k, a, b in diagnostyka(page)['kolizje'] if istotna_kolizja(k, b)]
+    zasloniete = [f'{a} / {b}' for k, a, b in kolizje if b != tr('ramka')]
     opisy = [' '.join(o.Text) if isinstance(o.Text, (list, tuple)) else o.Text for o in page.Views if 'Text' in o.PropertiesList]
     grubosci = [v.ViewObject for v in widoki if v.ViewObject is not None]
     cienkie = [float(d.ViewObject.LineWidth) for v in widoki for d in wymiary_widoku(v)]
@@ -84,7 +88,7 @@ def czytaj_rysunek(page):
     metoda = z_arkusza(page)
     return Rysunek(metoda, profil.metoda if profil else 'E', float(page.Scale),
                    tuple(czytaj_rzut(v) for v in widoki), tuple(wymiary), tuple(opisy),
-                   tuple(dict.fromkeys(zasloniete)),
+                   tuple(dict.fromkeys(zasloniete)), tuple(dict.fromkeys(a for _, a, b in kolizje if b == tr('ramka'))),
                    min((float(g.LineWidth) for g in grubosci), default=.5), max(cienkie, default=.25))
 
 
@@ -156,7 +160,7 @@ def sprawdz_czesc(panel, wzorzec, katalog):
         doc = rysuj(panel, wzorzec)
         page = pierwszy_arkusz(doc, panel)
         zapisz(doc, page, katalog)
-        return ocen(czytaj_rysunek(page), wzorzec.wymiary, wzorzec.obrotowa)
+        return ocen(czytaj_rysunek(page), wzorzec.wymiary, wzorzec.obrotowa, wzorzec.przekroje)
     except Exception as e:  # Jedna zepsuta część nie może zabrać wyniku pozostałych.
         return f'{type(e).__name__}: {e}'
     finally:
@@ -229,12 +233,15 @@ def wybierz_zestaw():
     from PySide import QtWidgets as Q
     from rt_wzorce_cad import WZORCE
     from rt_wzorce_trudne_cad import WZORCE_TRUDNE
+    from rt_wzorce_warsztatowe_cad import WZORCE_WARSZTATOWE
     pytanie = Q.QMessageBox(Gui.getMainWindow())
     pytanie.setWindowTitle(tr('Autotest wymiarowania'))
     pytanie.setText(tr('Które części sprawdzić?'))
-    pytanie.setInformativeText(tr('Podstawowe: płyty, wałki, piasta, kołnierz. Trudniejsze: podcięcia, otwory stopniowane, fasolki, oprawa łożyska, stożek.'))
+    pytanie.setInformativeText(tr('Podstawowe: płyty, wałki, piasta, kołnierz. Trudniejsze: podcięcia, otwory stopniowane, fasolki, oprawa łożyska, stożek. '
+                                   'Warsztatowe: dźwignia, koło pasowe, obudowa, jaskółczy ogon, dwa wpusty, żebro, nakrętka z gwintem.'))
     zestawy = {}
-    for nazwa, zestaw in (('Podstawowe', WZORCE), ('Trudniejsze', WZORCE_TRUDNE), ('Wszystkie', (*WZORCE, *WZORCE_TRUDNE))):
+    wszystkie = (*WZORCE, *WZORCE_TRUDNE, *WZORCE_WARSZTATOWE)
+    for nazwa, zestaw in (('Podstawowe', WZORCE), ('Trudniejsze', WZORCE_TRUDNE), ('Warsztatowe', WZORCE_WARSZTATOWE), ('Wszystkie', wszystkie)):
         zestawy[pytanie.addButton(tr(nazwa) + f' ({len(zestaw)})', Q.QMessageBox.AcceptRole)] = zestaw
     pytanie.addButton(tr('Anuluj'), Q.QMessageBox.RejectRole)
     pytanie.exec_()

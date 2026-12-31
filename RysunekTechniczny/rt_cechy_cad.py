@@ -44,7 +44,8 @@ def analizuj_ksztalty(ksztalty):
                     # pełnego zakresu kątowego bez kołowego obrzeża. Samo
                     # próbkowanie nie daje dowodu wymiaru ani głębokości.
                     rim=any(isinstance(e.Curve,Part.Circle) and e.isClosed() and abs(float(e.Curve.Radius)-r)<=TOL_GEOM for e in f.Edges) if not pelna else False
-                    if pojedyncza and (pelna or rim or abs(abs(u1-u0)-tau)<=1e-5) and all(isfinite(x) for x in (u0,u1,v0,v1)):
+                    # Otwór piasty przecięty rowkiem wpustowym to nadal otwór: brakuje mu kilku procent obwodu.
+                    if pojedyncza and (pelna or rim or abs(u1-u0)>=.75*tau-1e-5) and all(isfinite(x) for x in (u0,u1,v0,v1)):
                         siatka=((.17,.23),(.49,.51),(.81,.77)) if pelna else tuple((u,v) for u in (.11,.29,.47,.65,.83) for v in (.18,.5,.82))
                         for fu,fv in siatka:
                             p=f.valueAt(u0+(u1-u0)*fu,v0+(v1-v0)*fv)

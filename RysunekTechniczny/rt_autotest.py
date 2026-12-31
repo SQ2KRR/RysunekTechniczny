@@ -19,15 +19,16 @@ BLAD, UWAGA, POSREDNI = 'BŁĄD', 'UWAGA', 'POŚREDNIO'
 
 WYMIARY, RZUTOWANIE, RZUTY = 'PN-EN ISO 129-1', 'PN-EN ISO 5456-2', 'PN-EN ISO 128-3'
 PODZIALKI, PISMO, LINIE, GWINTY = 'PN-EN ISO 5455', 'PN-EN ISO 3098-1', 'PN-EN ISO 128-2', 'PN-EN ISO 6410-1'
+ARKUSZE = 'PN-EN ISO 5457'
 
 
 @dataclass(frozen=True)
 class Oczekiwany:
-    rodzaj: str          # 'dlugosc', 'srednica', 'promien', 'gwint', 'faza'
+    rodzaj: str          # 'dlugosc', 'srednica', 'promien', 'gwint', 'faza', 'kat'
     wartosc: float
     opis: str
     liczba: int = 1
-    os: str = ''         # 'x', 'y' albo 'z' modelu; tylko dla długości
+    os: str = ''         # 'x', 'y' albo 'z' modelu; dla długości i kąta
     zakres: tuple = ()   # (od, do) wzdłuż osi: sama wartość myliłaby grubość 10 z odległością 10
 
 
@@ -62,6 +63,7 @@ class Rzut:
     obrys: tuple                  # (szerokość, wysokość) mm papieru
     podpis: tuple                 # skrót widocznych krawędzi; równe podpisy to ten sam obraz
     osie: int
+    prosty: bool = True           # patrzy wzdłuż osi modelu; części wzorcowe stoją w układzie prosto
 
 
 @dataclass(frozen=True)
@@ -73,6 +75,7 @@ class Rysunek:
     wymiary: tuple
     opisy: tuple                  # teksty odnośników i adnotacji
     zasloniete: tuple = ()
+    poza_ramka: tuple = ()        # napisy i rzuty wystające z pola rysunku
     kontur: float = .5
     cienka: float = .25
 
@@ -144,11 +147,13 @@ def policz(rysunek, rodzaj, wartosc):
         return sum(krotnosc(w.napis) for w in rysunek.wymiary if w.promien and rowne(w.wartosc, wartosc))
     if rodzaj == 'gwint':
         return sum(krotnosc(t) for t in teksty if re.search(rf'M{zapis(wartosc)}(?![\d,.])', t.replace('.', ',')))
+    if rodzaj == 'kat':
+        return sum(bool(re.search(rf'(?<![\d,×]){re.escape(zapis(wartosc))}°', t.replace('.', ','))) for t in teksty)
     wzor = rf'(?<![\d,]){re.escape(zapis(wartosc))}\s*×\s*45°'
     return sum(krotnosc(t) for t in teksty if re.search(wzor, t.replace('.', ',')))
 
 
-ZNAKI = {'srednica': 'Ø{}', 'promien': 'R{}', 'gwint': 'M{}', 'faza': '{} × 45°'}
+ZNAKI = {'srednica': 'Ø{}', 'promien': 'R{}', 'gwint': 'M{}', 'faza': '{} × 45°', 'kat': '{}°'}
 
 
 def komplet(rysunek, oczekiwane):
@@ -159,6 +164,9 @@ def komplet(rysunek, oczekiwane):
             wpis = stan_dlugosci(rysunek, o)
             if wpis:
                 yield wpis
+            continue
+        # Pochylenie ściany określa kąt albo szerokość na drugim końcu; norma dopuszcza oba zapisy.
+        if o.rodzaj == 'kat' and stan_dlugosci(rysunek, o) is None:
             continue
         napis = ZNAKI[o.rodzaj].format(zapis(o.wartosc))
         zasada = GWINTY if o.rodzaj == 'gwint' else WYMIARY
@@ -192,6 +200,21 @@ def powtorzenia(rysunek):
             yield Wpis(BLAD, WYMIARY, f'zamknięty łańcuch: {zapis(w.wartosc)} wynika z pozostałych wymiarów')
             continue
         zbiory[w.os] = [z for z in zbiory[w.os] if z is not z_a and z is not z_b] + [z_a | z_b]
+
+
+def jednakowe_okregi(rysunek):
+    """Cztery takie same promienie w jednym rzucie opisuje jeden wymiar z krotnością, a nie cztery odnośniki."""
+    ile = Counter((w.widok, w.napis) for w in rysunek.wymiary if (w.srednica or w.promien) and not w.kierunek and krotnosc(w.napis) == 1)
+    for (_, napis), n in ile.items():
+        if n > 1:
+            yield Wpis(BLAD, WYMIARY, f'{napis} podano {n} razy osobno; wystarczy jeden wymiar z krotnością')
+
+
+def zapisy_liczb(rysunek):
+    """Zera końcowe sugerują dokładność, której nikt nie zamawiał."""
+    for w in rysunek.wymiary:
+        if re.search(r'[.,]\d*0(?!\d)', w.napis):
+            yield Wpis(BLAD, WYMIARY, f'{w.napis}: zbędne zero na końcu liczby')
 
 
 def podwojne_fazy(rysunek, oczekiwane):
@@ -269,6 +292,19 @@ def zbedne_rzuty(rysunek):
         znane.setdefault(r.podpis, r.nazwa)
 
 
+def ustawienie(rysunek):
+    for r in rysunek.rzuty:
+        if not r.prosty:
+            yield Wpis(BLAD, RZUTY, f'rzut {r.nazwa} pokazuje część ukośnie, więc jej wymiary są skrócone')
+
+
+def przekroje(rysunek, potrzebne):
+    """Każdy rowek wpustowy potrzebuje własnego przekroju; wymiary drugiego na przekroju pierwszego mylą wykonawcę."""
+    ile = sum(r.typ == 'Przekroj' for r in rysunek.rzuty)
+    if ile < potrzebne:
+        yield Wpis(BLAD, RZUTY, f'przekrojów jest {ile}, a część potrzebuje {potrzebne}')
+
+
 def osie(rysunek, obrotowa):
     if not obrotowa:
         return
@@ -282,13 +318,16 @@ def arkusz(rysunek):
     podstawa = rysunek.skala / 10 ** floor(log10(rysunek.skala))
     if not any(rowne(podstawa, p, 1e-6) for p in (1, 2, 5, 10)):
         yield Wpis(UWAGA, PODZIALKI, f'podziałka {zapis(rysunek.skala)} spoza szeregu')
+    for nazwa in rysunek.poza_ramka:
+        yield Wpis(BLAD, ARKUSZE, f'{nazwa} wychodzi poza ramkę')
     if rysunek.kontur < MIN_STOSUNEK_LINII * rysunek.cienka:
         yield Wpis(BLAD, LINIE, 'linia gruba powinna być dwa razy grubsza od cienkiej')
 
 
-def ocen(rysunek, oczekiwane, obrotowa=False):
+def ocen(rysunek, oczekiwane, obrotowa=False, potrzebne_przekroje=0):
     """Wszystkie uwagi do rysunku, w kolejności ważności."""
     wpisy = [*komplet(rysunek, oczekiwane), *podwojne_fazy(rysunek, oczekiwane), *powtorzenia(rysunek),
+             *jednakowe_okregi(rysunek), *zapisy_liczb(rysunek), *ustawienie(rysunek), *przekroje(rysunek, potrzebne_przekroje),
              *kolejnosc(rysunek), *odstepy(rysunek), *napisy(rysunek), *polozenie_rzutow(rysunek),
              *zbedne_rzuty(rysunek), *osie(rysunek, obrotowa), *arkusz(rysunek)]
     waga = (BLAD, UWAGA, POSREDNI)

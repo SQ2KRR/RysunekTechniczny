@@ -1,5 +1,25 @@
 # Historia zmian
 
+## 2.3 — 31.12.2026
+
+Dziesięć nowych części w autoteście pokazało błędy, których wcześniejsze próby nie łapały. Wszystkie są poprawione, a zestaw liczy teraz 29 części.
+
+- **Rzut główny stoi prosto.** Skos żebra nie obraca już całego rysunku, a wałek, śruba i część z gwintem leżą z osią poziomo, jak w tokarce.
+- **Dźwignie, łapy i ucha** mają promienie końców i rozstaw osi zamiast długości całkowitej liczonej od łuku.
+- **Rowek klinowy koła pasowego i jaskółczy ogon** mają szerokość przy powierzchni, położenie i kąt.
+- **Gwint wewnętrzny ze zwojami w modelu** dostaje oznaczenie, na przykład M16, i umowny rysunek według PN-EN ISO 6410-1, tak jak gwint zewnętrzny. Klasę tolerancji podajesz sam.
+- **Każdy rowek wpustowy ma własny przekrój.** Wcześniej wymiary drugiego rowka potrafiły trafić na przekrój pierwszego. Zbędny widok z góry znika i robi na to miejsce.
+- **Większy arkusz sam z siebie.** Gdy wymiary nie mieszczą się czytelnie na A4, dodatek przechodzi na A3 (ANSI A na B). Arkusza wybranego przez Ciebie nie zmienia.
+- Kątownik i żebro mają **grubość** zamiast odległości od drugiego końca części, a sześciokąt rozmiar klucza zamiast wymiaru przez naroża.
+- Jednakowe słupki, otwory i zaokrąglenia opisuje jeden wymiar z krotnością: 4×Ø8, 4×R6. Otwory na kołnierzu mają narysowany okrąg podziałowy i krótki wymiar Ø75.
+- Liczba na krótkiej linii stoi za grotem, a nie na liniach pomocniczych. Napisy ustępują liniom sąsiednich wymiarów. Nie ma już zapisów typu 25,00 obok 25.
+- Izometria pokazuje stronę, na której coś widać: wnętrze obudowy, żebro, kieszeń.
+- W zapisie amerykańskim rzut nie wychodzi już za ramkę, gdy długi odnośnik nie mieści się obok.
+- Przekrój otworu nie ma już fałszywej grubej linii na osi, a otwór wiercony w wałku jest pełnym okręgiem. FreeCAD 26.3 rysował go w strzępach.
+- Raport kontroli zgłasza zasłonięte napisy tylko tam, gdzie naprawdę są zasłonięte.
+- Płyty z wieloma otworami liczą się szybciej: głębokości na kratce ze stu sześciokątnych otworów zajmują 9 sekund zamiast 54.
+- Autotest ma zestaw **Warsztatowe** i nowe zasady: rzut ukośny, brak przekroju, powtórzone promienie, zbędne zera, wymiar poza ramką.
+
 ## 2.2 — 31.12.2026
 
 - **Molet na dużym modelu upraszcza się sam.** Dodatek nie liczy każdego ząbka: rysuje ogólny zarys z cienkim wzorem i podpisuje rodzaj oraz podziałkę moletu. Statyw ze 7716 ścianami liczy się jako 1029, a pokrętło ma teraz właściwe wymiary średnic. Wymiary gabarytowe i otwory zostają, a sam model się nie zmienia.

@@ -17,7 +17,14 @@ import FreeCAD as App  # noqa: E402
 import Part  # noqa: E402
 import Sketcher  # noqa: E402
 
+import rt_gwint_wewnetrzny  # noqa: E402
+import rt_komplet_wymiarow_cad as K  # noqa: E402
+import rt_wzorce_warsztatowe_cad as W  # noqa: E402
 from rt_dobor_widokow import widoczne_dna  # noqa: E402
+from rt_porzadek_cad import _szwy_i_krawedzie  # noqa: E402
+from rt_rowki import rowki, sam_walek  # noqa: E402
+from rt_rowki_pochyle_cad import rowki_frezowane  # noqa: E402
+from rt_rozpoznanie_cech import Rozpoznanie  # noqa: E402
 from rt_glebokosci_cad import glebokosci  # noqa: E402
 from rt_wyciagniecie import dna_wnek  # noqa: E402
 from rt_wymiary_szkicu import pomiary_szkicu  # noqa: E402
@@ -105,6 +112,63 @@ class TestRownychKieszeni(unittest.TestCase):
         sk.addConstraint(Sketcher.Constraint('Equal', 0, 1))
         sk.addConstraint(Sketcher.Constraint('Equal', 0, 4))
         self.assertEqual(self.dlugosci(sk), [(14, (1, 0, 0))])
+
+
+class TestCzesciWarsztatowych(unittest.TestCase):
+    """Bryły z autotestu, na których wersja 2.2 rozpoznawała cechy źle albo wcale."""
+
+    def bryla(self, buduj):
+        doc = App.newDocument()
+        self.addCleanup(App.closeDocument, doc.Name)
+        return buduj(doc, 'Proba').Shape
+
+    def test_gwint_nakretki(self):
+        ksztalt = self.bryla(W.nakretka)
+        g, = rt_gwint_wewnetrzny.wykryj(ksztalt)
+        self.assertEqual((g.srednica, g.skok, g.lewy, g.zakres), (16., 2., False, (0., 13.)))
+        gladka = rt_gwint_wewnetrzny.uprosc(ksztalt, [g])
+        self.assertEqual(len(gladka.Faces), 9)
+
+    def test_gladki_otwor_nie_jest_gwintem(self):
+        self.assertEqual(rt_gwint_wewnetrzny.wykryj(self.bryla(W.plyta_montazowa)), [])
+
+    def test_jaskolczy_ogon_jest_a_szesciokat_nie(self):
+        (r, _), = rowki_frezowane(self.bryla(W.prowadnica))
+        self.assertAlmostEqual(r.kat, 60, 3)
+        self.assertAlmostEqual(r.szerokosc, 30, 3)
+        self.assertEqual(rowki_frezowane(self.bryla(W.nakretka)), [])
+
+    def test_zebro_ma_grubosc(self):
+        ksztalt = self.bryla(W.wspornik_z_zebrem)
+        zebra = K.miejsca_zeber(ksztalt, K._plaskie(ksztalt), K._brzegi(ksztalt))
+        self.assertIn((1, 21., 29.), [(z.os, round(z.od, 3), round(z.do, 3)) for z in zebra])
+
+    def test_zaokraglone_konce_dzwigni(self):
+        ksztalt = self.bryla(W.dzwignia)
+        luki = K.luki_koncowe(ksztalt, K._brzegi(ksztalt))
+        self.assertEqual({k: round(v.promien, 3) for k, v in luki.items()}, {(0, 0): 20., (0, 1): 12., (1, 0): 20., (1, 1): 20.})
+
+    def test_szew_otworu_to_nie_krawedz(self):
+        """Dwie połówki walca też mają między sobą krawędź, której na części nie widać."""
+        plyta = Part.makeBox(20, 20, 10).cut(Part.makeCylinder(4, 10, App.Vector(10, 10, 0)))
+        szwy, prawdziwe = _szwy_i_krawedzie(plyta)
+        self.assertEqual((len(szwy), len(prawdziwe)), (1, 12))
+        polowki = Part.makeCylinder(4, 10, App.Vector(), App.Vector(0, 0, 1), 180).fuse(
+            Part.makeCylinder(4, 10, App.Vector(), App.Vector(0, 0, 1), 180).rotate(App.Vector(), App.Vector(0, 0, 1), 180))
+        self.assertGreaterEqual(len(_szwy_i_krawedzie(polowki)[0]), 2)
+
+    def test_wal_z_rowkami_nie_potrzebuje_widoku_z_gory(self):
+        ksztalt = self.bryla(W.wal_z_dwoma_wpustami)
+        wpusty = rowki(ksztalt, rozpoznaj_ksztalt(ksztalt))
+        self.assertEqual(len(wpusty), 2)
+        self.assertTrue(sam_walek(ksztalt, wpusty))
+        self.assertFalse(sam_walek(ksztalt.cut(Part.makeBox(5, 40, 40, App.Vector(60, -20, 10))), wpusty))
+
+
+def rozpoznaj_ksztalt(ksztalt):
+    r = Rozpoznanie(ksztalt)
+    r.analizuj()
+    return r
 
 
 class TestRozstawu(unittest.TestCase):

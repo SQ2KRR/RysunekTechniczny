@@ -293,9 +293,12 @@ def opis_istniejacego(o):
     try:
         tekst=o.getText()
         if not isinstance(tekst,str) or not tekst: raise ValueError('Brak napisu.')
-        # getText dopisuje jednostkę, której na arkuszu nie ma. Napis poziomy zajmuje szerokość pasa, więc musi być zmierzony bez niej.
-        tekst=tekst.removesuffix(' in')
-        if napis_poziomo(o): tekst=tekst.removesuffix(' mm')
+        # getText dopisuje jednostkę i pomija FormatSpec: dla „12” zwraca „12.00 mm”. Długość napisu
+        # decyduje o liczbie pasów, więc liczymy ją z tego, co naprawdę stoi na arkuszu.
+        kat=str(o.Type).startswith('Angle')
+        if (tekst.endswith(' mm') or kat) and not getattr(o,'Arbitrary',False):
+            tekst=napis_z_formatu(str(o.FormatSpec),wartosc)+('°' if kat else '')
+        tekst=tekst.removesuffix(' in').removesuffix(' mm')
     except Exception:
         # Bez getText() (FreeCAD 1.1/26.3) formatujemy wartość wg FormatSpec; dawny
         # zapis „%.2w 24.000000” zawyżał napis do 42 mm i blokował cały pas wymiarów.

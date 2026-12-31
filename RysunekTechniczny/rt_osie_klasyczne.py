@@ -102,3 +102,24 @@ def boczne_osie_w_cieciu(kanal, n, x, cechy):
                 or abs(skalarny(odejmij(c.srodek,kanal.punkt),y))>1e-6): continue
         if not any(ta_sama_os(a,p,c.os,c.srodek) for a,p in osie): osie.append((c.os,c.srodek))
     return len(osie)
+
+
+def os_walka(cechy):
+    """Oś części, która jest przede wszystkim wałkiem: z fazami, gwintem, łbem albo rowkami. None, gdy przeważają ściany boczne.
+    Płyta z nadlewem też ma walec na zewnątrz, ale o jej ustawieniu decydują płaszczyzny."""
+    if len({c.zrodlo for c in cechy})!=1: return None
+    zew=[c for c in cechy if c.rodzaj=='walcowa' and c.strona=='zewnetrzna' and c.os and c.srodek]
+    if not zew: return None
+    a=max(zew,key=lambda c:(c.pole,-c.sciana)); n=os_kanoniczna(a.os)
+    walek=sum(c.pole for c in zew if ta_sama_os(n,a.srodek,c.os,c.srodek))
+    boki=sum(c.pole for c in cechy if c.rodzaj=='plaska' and c.os and abs(skalarny(c.os,n))<=1e-7)
+    return n if walek>=.6*sum(c.pole for c in zew) and walek>boki else None
+
+
+def ramki_walka(os, cechy):
+    """Oś pozioma, tak jak część leży w tokarce. Przód wybieramy z płaskich miejsc, żeby pokazać rowek albo ścięcie."""
+    boki=sorted((c for c in cechy if c.rodzaj=='plaska' and c.os and abs(skalarny(c.os,os))<=1e-7),key=lambda c:(-c.pole,c.sciana))
+    # Osie modelu na początku: przy remisie wygrywa pierwszy, a łeb śruby obrócony o 30° dałby skrócone wymiary.
+    glowne=[a for a in OSIE if abs(skalarny(os,a))<=1e-7]
+    przody=[*glowne,*(c.os for c in boki[:4])] or [prostopadly(os,min(OSIE,key=lambda a:abs(skalarny(os,a))))]
+    return tuple((tuple(znak*a for a in n),tuple(znak_x*a for a in os)) for n in przody for znak in (1,-1) for znak_x in (1,-1))

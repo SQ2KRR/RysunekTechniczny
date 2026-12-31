@@ -112,3 +112,30 @@ def rowki(ksztalt, rozpoznanie):
         zaokraglony = any(isinstance(e.Curve, Part.Circle) for e in f.Edges)
         wynik.append(Rowek(glowna, kierunek, abs(boki[0] - boki[1]), abs(odl), (od, do), d, w_piascie, zaokraglony))
     return wynik if len(wynik) <= MAX_ROWKOW else []
+
+
+def _w_rowku(f, r):
+    for v in f.Vertexes:
+        p = _v(v.Point)
+        t = r.os.rzut(p)
+        q = tuple(a - b for a, b in zip(p, r.os.punkt_na(t)))
+        if not r.zakres[0] - TOL <= t <= r.zakres[1] + TOL or abs(_dot(q, r.bok)) > r.szerokosc / 2 + TOL or _dot(q, r.normalna) < r.dno - TOL:
+            return False
+    return True
+
+
+def _toczona(f, os):
+    import Part
+    from rt_rozpoznanie_cech import Os, _kanon
+    s = f.Surface
+    if isinstance(s, Part.Plane):
+        return abs(abs(_dot(_v(s.Axis), os.kierunek)) - 1) < KAT
+    if isinstance(s, (Part.Cylinder, Part.Cone, Part.Toroid)):
+        return ta_sama_os(Os(_v(s.Apex if isinstance(s, Part.Cone) else s.Center), _kanon(_v(s.Axis))), os)
+    return isinstance(s, Part.Sphere) and os.odleglosc(_v(s.Center)) < TOL
+
+
+def sam_walek(ksztalt, wpusty):
+    """Czy poza rowkami część jest toczona, więc każdy rzut z boku wygląda tak samo."""
+    os = wpusty[0].os
+    return all(_toczona(f, os) or any(_w_rowku(f, r) for r in wpusty) for f in ksztalt.Faces)

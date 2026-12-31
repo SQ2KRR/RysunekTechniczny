@@ -16,6 +16,12 @@ class WymiarArkusza:
     linie: tuple = ()
 
 
+def nazwa_obszaru(nazwa):
+    """Zajęte pola mają w audycie numery; pierwsze to tabliczka, dalsze to podpisy przekrojów i odnośniki."""
+    if not nazwa.startswith('tabliczka '): return nazwa
+    return 'tabliczka' if nazwa=='tabliczka 1' else 'podpis lub odnośnik'
+
+
 def przesun_punkt(p,xy):
     return p[0]+xy[0],p[1]+xy[1]
 

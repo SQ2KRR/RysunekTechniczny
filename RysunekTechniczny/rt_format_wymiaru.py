@@ -33,9 +33,12 @@ def format_liczbowy(wartosc, rodzaj, pcd=False):
     # dokładna zostaje dokładna (20, 18,9), resztę zaokrąglamy jak przy ręcznym
     # wymiarowaniu — 9,925278 → 9,93. Pomiar w modelu się nie zmienia.
     miejsca = MIEJSCA_KATA if kat else MIEJSCA_DLUGOSCI
+    # Porównujemy z wartością już zaokrągloną: obwiednia bryły podaje czasem 25,000002, a „25.00” na
+    # rysunku znaczyłoby inną dokładność niż „25” przy wymiarze obok.
+    zaokraglona = round(wartosc, miejsca)
     for i in range(miejsca + 1):
         napis = f'{wartosc:.{i}f}'
-        if abs(float(napis) - wartosc) <= TOL_NAPISU or i == miejsca:
+        if abs(float(napis) - zaokraglona) <= TOL_NAPISU or i == miejsca:
             if float(napis) <= 0:
                 break
             return prefiks + napis.replace('.', ',') + ('°' if kat else '') + sufiks, prefiks + f'%.{i}f' + sufiks

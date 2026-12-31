@@ -10,6 +10,7 @@ class Stopien:
     od: float
     do: float
     promien: float
+    klinowy: bool = False    # rowek o pochyłych ściankach
 
     @property
     def dlugosc(self):
