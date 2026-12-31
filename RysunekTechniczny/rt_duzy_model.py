@@ -1,4 +1,4 @@
-"""Duże modele: molet jako ogólny zarys, a przed naprawdę długim liczeniem pytanie z czasem."""
+"""Duże modele: molet i siatka jako ogólny zarys, a przed naprawdę długim liczeniem pytanie z czasem."""
 import json
 
 from rt_granice import GDZIE, granica, przekroczona, tryb_moletu
@@ -7,7 +7,7 @@ from rt_jezyk import tr
 ZYSK = .8                  # uproszczenie musi ubyć co najmniej jedną piątą ścian, inaczej tylko zmienia rysunek
 NARZUT_WYMIAROW = 5        # tyle razy dłużej powstaje arkusz z pełnymi wymiarami; zmierzone na części z 1761 ścianami
 CZAS_WZORCA_S, SCIANY_WZORCA, WYKLADNIK = 19., 2800, 1.5   # cały arkusz: 2772 ściany 75 s, 7716 ścian 648 s, 15432 ściany 418 s (prostszy rysunek)
-WLASNOSC, FAKTURY = 'RTModelPelny', 'RTFaktury'
+WLASNOSC, FAKTURY, PRETY = 'RTModelPelny', 'RTFaktury', 'RTPretySiatki'
 
 _zgoda = False
 _pamiec = {}               # ostatnie uproszczenia, żeby podgląd nie liczył ich przy każdym ruchu suwaka
@@ -76,43 +76,59 @@ def faktury_zrodel(obs):
     return wynik
 
 
+def _razem(ksztalty):
+    import Part
+    return ksztalty[0] if len(ksztalty) == 1 else Part.makeCompound(ksztalty)
+
+
+def uprosc_grupy(ksztalty):
+    """[(numery źródeł, kształt, liczba usuniętych ścian, faktury)]; druty siatki stojące w drzewie osobno idą razem."""
+    from rt_siatka_cad import grupy
+    return [(g, *uprosc(_razem([ksztalty[i] for i in g]))) for g in grupy(ksztalty)]
+
+
 def ksztalty_podgladu(obs):
-    """(kształty, faktury, czy uproszczono) bez zmiany dokumentu; dla rysunku robi to kopia_uproszczona."""
+    """(kształty, faktury, czy uproszczono, źródło każdego kształtu) bez zmiany dokumentu; dla rysunku robi to kopia_uproszczona."""
     from dataclasses import replace
     from rt_bryla import ksztalt_globalny
+    obs = list(obs)
     ks = [ksztalt_globalny(o) for o in obs]
     if sum(len(k.Faces) for k in ks) <= granica('umownie_od') and tryb_moletu() != 'zawsze' or tryb_moletu() == 'nigdy':
-        return ks, faktury_zrodel(obs), False
-    wynik, faktury, przesuniecie, ubylo = [], [], 0, 0
-    for o, k in zip(obs, ks):
+        return ks, faktury_zrodel(obs), False, obs
+    wynik, faktury, zrodla, przesuniecie, ubylo = [], [], [], 0, 0
+    for numery, s, n, fs in uprosc_grupy(ks):
+        o = obs[numery[0]]
         if _kopia(o) is not None:
-            s, n, fs = k, 0, _zapisane(o)
-        else:
-            s, n, fs = uprosc(k)
+            s, n, fs = ks[numery[0]], 0, _zapisane(o)
         wynik.append(s)
+        zrodla.append(o)
         ubylo += n
         faktury += [replace(f, bryla=f.bryla + przesuniecie) for f in fs]
-        przesuniecie += len(k.Solids)
-    return wynik, faktury, ubylo > 0
+        przesuniecie += len(s.Solids)
+    return wynik, faktury, ubylo > 0, zrodla
 
 
 # ---------------------------------------------------------------- kopia w dokumencie
 
 class ModelUproszczony:
-    """Ukryta kopia bez moletu. Przelicza się po zmianie modelu, więc rysunek nadąża."""
+    """Ukryta kopia bez moletu i drutów. Przelicza się po zmianie modelu, więc rysunek nadąża."""
 
-    def __init__(self, obj, zrodlo):
+    def __init__(self, obj, zrodlo, prety=()):
         obj.addProperty('App::PropertyLink', WLASNOSC, 'Rysunek techniczny', tr('Model, z którego powstaje wersja uproszczona'))
         obj.addProperty('App::PropertyString', FAKTURY, 'Rysunek techniczny', tr('Położenie i podziałka moletu rysowanego umownie'))
         setattr(obj, WLASNOSC, zrodlo)
-        for nazwa in (WLASNOSC, FAKTURY):
+        if prety:
+            obj.addProperty('App::PropertyLinkList', PRETY, 'Rysunek techniczny', tr('Druty, które na rysunku tworzą jedną siatkę'))
+            setattr(obj, PRETY, list(prety))
+        for nazwa in (WLASNOSC, FAKTURY, *((PRETY,) if prety else ())):
             obj.setEditorMode(nazwa, 1)
         obj.Proxy = self
 
     def execute(self, obj):
-        from rt_bryla import ksztalt_globalny
+        from rt_bryla import ksztalt_globalny, ustaw_ksztalt
         from rt_faktury import do_slownika
-        obj.Shape, _, faktury = uprosc(ksztalt_globalny(getattr(obj, WLASNOSC)))
+        ksztalt, _, faktury = uprosc(_razem([ksztalt_globalny(o) for o in zrodla_kopii(obj)]))
+        ustaw_ksztalt(obj, ksztalt)
         if FAKTURY in obj.PropertiesList:     # rysunki z wersji 2.1 nie mają tej własności
             setattr(obj, FAKTURY, json.dumps([do_slownika(f) for f in faktury]))
 
@@ -123,17 +139,24 @@ class ModelUproszczony:
         return None
 
 
-def kopia_uproszczona(zrodlo):
+def zrodla_kopii(ob):
+    """Obiekty użytkownika, z których powstała kopia: zwykle jeden, a przy siatce z osobnych drutów wszystkie druty."""
+    return getattr(ob, PRETY, None) or [getattr(ob, WLASNOSC)]
+
+
+def kopia_uproszczona(zrodla):
+    zrodlo, prety = zrodla[0], zrodla if len(zrodla) > 1 else ()
     doc = zrodlo.Document
     if WLASNOSC in zrodlo.PropertiesList:
         return zrodlo
-    gotowa = next((o for o in doc.Objects if getattr(o, WLASNOSC, None) is zrodlo and FAKTURY in o.PropertiesList), None)
+    gotowa = next((o for o in doc.Objects if getattr(o, WLASNOSC, None) is zrodlo and FAKTURY in o.PropertiesList
+                   and zrodla_kopii(o) == list(zrodla)), None)
     if gotowa is not None:
         return gotowa
     doc.openTransaction(tr('Wersja uproszczona do rysunku'))
     try:
         kopia = doc.addObject('Part::FeaturePython', 'ModelUproszczony')
-        ModelUproszczony(kopia, zrodlo)
+        ModelUproszczony(kopia, zrodlo, prety)
         kopia.Label = zrodlo.Label + ' – ' + tr('uproszczony')
         if kopia.ViewObject is not None:
             kopia.ViewObject.Proxy = 0
@@ -168,11 +191,11 @@ def zapytaj(okno, pelna, uproszczona, granica_wymiarow=None):
     pytanie.setWindowTitle(tr('Duży model'))
     pytanie.setText(tr(f'Model ma {pelna} ścian, a im ich więcej, tym dłużej liczą się rzuty.'))
     if uproszczona < pelna:
-        opis = 'Molet umowny to ogólny zarys z cienkim wzorem, bez liczenia każdego ząbka. Wymiary gabarytowe się nie zmieniają.'
-        prosty = pytanie.addButton(tr('Molet umownie') + f' ({_opis_czasu(uproszczona, granica_wymiarow)})', Q.QMessageBox.AcceptRole)
+        opis = 'Molet i siatka umownie to ogólny zarys z cienkim wzorem, bez liczenia każdego ząbka i drutu. Wymiary gabarytowe się nie zmieniają.'
+        prosty = pytanie.addButton(tr('Wzór umownie') + f' ({_opis_czasu(uproszczona, granica_wymiarow)})', Q.QMessageBox.AcceptRole)
         pytanie.setDefaultButton(prosty)
     else:
-        opis = 'Nie ma tu moletu, który można pokazać umownie. Szybciej będzie zaznaczyć jedną część.'
+        opis = 'Nie ma tu moletu ani siatki, które można pokazać umownie. Szybciej będzie zaznaczyć jedną część.'
         prosty = None
     opis = tr(opis)
     if granica_wymiarow and pelna > granica_wymiarow:
@@ -203,7 +226,8 @@ def przygotuj(okno, obiekty, granica_wymiarow=None):
         prog = 0 if tryb == 'zawsze' else min(granica('umownie_od'), granica('pytaj_od'))
         if pelna <= prog:
             return obiekty
-        uproszczona = pelna if tryb == 'nigdy' else pelna - sum(uprosc(k)[1] for k in ksztalty)
+        grupy = [] if tryb == 'nigdy' else uprosc_grupy(ksztalty)
+        uproszczona = pelna - sum(n for _, _, n, _ in grupy)
         sam = umownie(pelna, uproszczona, tryb, granica('umownie_od'))
         zostaje = uproszczona if sam else pelna
         warto = tryb == 'pytaj' and pelna > granica('umownie_od') and uproszczona <= ZYSK * pelna
@@ -219,7 +243,7 @@ def przygotuj(okno, obiekty, granica_wymiarow=None):
     if wybor is None:
         raise InterruptedError
     zezwol()
-    return obiekty if wybor == 'pelny' else [kopia_uproszczona(o) for o in obiekty]
+    return obiekty if wybor == 'pelny' else [kopia_uproszczona([obiekty[i] for i in g]) for g, *_ in grupy]
 
 
 def uwaga_moletu(obiekty):
@@ -228,6 +252,6 @@ def uwaga_moletu(obiekty):
     faktury = [f for o in kopie for f in _zapisane(o)]
     if not faktury:
         return ''
-    przed = sum(len(zrodlo_pelne(o).Shape.Faces) for o in kopie)
+    przed = sum(len(z.Shape.Faces) for o in kopie for z in zrodla_kopii(o))
     po = sum(len(o.Shape.Faces) for o in kopie)
-    return tr(f'Molet pokazany umownie na {len(faktury)} powierzchniach. Liczenie objęło {po} ścian zamiast {przed}. Zmienisz to w {GDZIE}.')
+    return tr(f'Drobny wzór (molet, siatka) pokazany umownie na {len(faktury)} powierzchniach. Liczenie objęło {po} ścian zamiast {przed}. Zmienisz to w {GDZIE}.')

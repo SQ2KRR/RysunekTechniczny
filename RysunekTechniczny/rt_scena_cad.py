@@ -72,15 +72,26 @@ def _linie(krawedzie, krok, limit_punktow):
     return wynik
 
 
+NAJCIENSZA_OS = .004   # oś drutu cieńszego niż ta część modelu zlewa się z nim, a setka takich osi zasłania rysunek
+
+
+def przetnij(ksztalty, z_ciecia):
+    """Zostaw materiał za płaszczyzną cięcia (z ≤ z_ciecia), jak TechDraw.
+    Część zespołu leżąca w całości przed płaszczyzną znika, ale zachowuje swój numer jako pusty kształt."""
+    wynik = [_przetnij(s, z_ciecia) for s in ksztalty]
+    if not any(s.Solids for s in wynik):
+        raise ValueError('Płaszczyzna przekroju nie przecina bryły.')
+    return wynik
+
+
 def _przetnij(ksztalt, z_ciecia):
-    """Zostaw materiał za płaszczyzną cięcia (z ≤ z_ciecia), jak TechDraw."""
     bb = ksztalt.BoundBox
+    if bb.ZMax <= z_ciecia:
+        return ksztalt
     r = max(bb.XLength, bb.YLength, bb.ZLength) * 2 + 10
     pol = Part.makeBox(2 * r, 2 * r, r, App.Vector(bb.Center.x - r, bb.Center.y - r, z_ciecia))
     wynik = ksztalt.cut(pol)
-    if wynik.isNull() or not wynik.Solids:
-        raise ValueError('Płaszczyzna przekroju nie przecina bryły.')
-    return wynik
+    return Part.makeCompound([]) if wynik.isNull() or not wynik.Solids else wynik
 
 
 def _punkt_na_scianie(f):
@@ -145,7 +156,7 @@ def figura(ksztalty, kierunek, x_kierunek, nazwa, rola='rzut', *, przekroj=None,
     przed_cieciem = bryly
     if przekroj is not None:
         z_ciecia = App.Vector(przekroj).dot(on)
-        bryly = [_przetnij(s, z_ciecia) for s in bryly]
+        bryly = przetnij(bryly, z_ciecia)
     # Sprawdzamy przed HLR, bo tego obliczenia nie da się przerwać w połowie.
     liczba_scian = sum(len(s.Faces) for s in bryly)
     sprawdz_liczbe(liczba_scian)
@@ -238,7 +249,8 @@ def figura(ksztalty, kierunek, x_kierunek, nazwa, rola='rzut', *, przekroj=None,
                 if klucz not in klucze_cech:
                     klucze_cech[klucz] = len(klucze_cech)
                     cechy[klucze_cech[klucz]] = [opis, 0.]
-                    osie.extend(os2d)
+                    if not isinstance(f.Surface, Part.Cylinder) or f.Surface.Radius >= przekatna * NAJCIENSZA_OS:
+                        osie.extend(os2d)
                 cechy[klucze_cech[klucz]][1] += pole
                 sc = Sciana(sc.id, sc.rodzaj, sc.normalna, sc.tworzace, klucze_cech[klucz], nr_bryly, sc.kierunek)
             if normalna_ciecia is not None and sc.rodzaj=='plaszczyzna' and sc.normalna:

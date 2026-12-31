@@ -21,11 +21,16 @@ import rt_gwint_wewnetrzny  # noqa: E402
 import rt_komplet_wymiarow_cad as K  # noqa: E402
 import rt_wzorce_warsztatowe_cad as W  # noqa: E402
 from rt_dobor_widokow import widoczne_dna  # noqa: E402
+from rt_duzy_model import kopia_uproszczona  # noqa: E402
+from rt_gwint_zewnetrzny import CzescUmowna  # noqa: E402
 from rt_porzadek_cad import _szwy_i_krawedzie  # noqa: E402
 from rt_rowki import rowki, sam_walek  # noqa: E402
 from rt_rowki_pochyle_cad import rowki_frezowane  # noqa: E402
 from rt_rozpoznanie_cech import Rozpoznanie  # noqa: E402
 from rt_glebokosci_cad import glebokosci  # noqa: E402
+from rt_faktury_cad import uprosc  # noqa: E402
+from rt_scena_cad import przetnij  # noqa: E402
+from rt_siatka_cad import grupy, siatki  # noqa: E402
 from rt_wyciagniecie import dna_wnek  # noqa: E402
 from rt_wymiary_szkicu import pomiary_szkicu  # noqa: E402
 from rt_wymiary_szkicu_cad import _rozstawy_wzoru  # noqa: E402
@@ -163,6 +168,67 @@ class TestCzesciWarsztatowych(unittest.TestCase):
         self.assertEqual(len(wpusty), 2)
         self.assertTrue(sam_walek(ksztalt, wpusty))
         self.assertFalse(sam_walek(ksztalt.cut(Part.makeBox(5, 40, 40, App.Vector(60, -20, 10))), wpusty))
+
+
+class TestSiatkiZDrutow(unittest.TestCase):
+    @staticmethod
+    def druty(podzialka=2., ile=16):
+        dlugosc = podzialka * ile
+        prosto = [Part.makeCylinder(.3, dlugosc, V(i * podzialka, 0, 0), V(0, 1, 0)) for i in range(ile + 1)]
+        w_poprzek = [Part.makeCylinder(.3, dlugosc, V(0, i * podzialka, .6), V(1, 0, 0)) for i in range(ile + 1)]
+        return prosto + w_poprzek
+
+    def test_druty_staja_sie_jedna_tarcza(self):
+        ksztalt, ubylo, faktury = uprosc(Part.makeCompound([*self.druty(), pudlo(5, 5, 5, z=20)]))
+        self.assertEqual((len(ksztalt.Solids), len(faktury)), (2, 2))
+        self.assertGreater(ubylo, 90)
+        self.assertEqual({o for _, o in faktury[0].rodziny}, {2.})
+        bb = ksztalt.Solids[1].BoundBox
+        self.assertAlmostEqual(bb.XLength, 32, delta=.1)
+        self.assertLess(bb.ZLength, 1.3)
+
+    def test_przod_i_tyl_oslony_to_dwie_siatki(self):
+        tyl = [d.translated(V(0, 0, 20)) for d in self.druty()]
+        self.assertEqual(len(siatki(self.druty() + tyl)), 2)
+
+    def test_druty_osobno_w_drzewie_ida_razem(self):
+        ksztalty = [pudlo(5, 5, 5, z=20), *self.druty()]
+        self.assertEqual(sorted(map(len, grupy(ksztalty))), [1, 34])
+
+    def test_rzadka_krata_i_kilka_pretow_zostaja(self):
+        self.assertEqual(siatki(self.druty(podzialka=12.)), [])
+        self.assertEqual(siatki(self.druty(ile=6)), [])
+
+    def test_kula_nie_przeszkadza(self):
+        self.assertEqual(siatki([Part.makeSphere(3)] * 25), [])
+
+    def test_czesc_przed_plaszczyzna_ciecia_zachowuje_numer(self):
+        wynik = przetnij([pudlo(5, 5, 5, z=10), pudlo(5, 5, 5)], 2.)
+        self.assertEqual([round(s.Volume) if s.Solids else 0 for s in wynik], [0, 50])
+        with self.assertRaises(ValueError):
+            przetnij([pudlo(5, 5, 5, z=10)], 2.)
+
+
+class TestPolozeniaKopii(unittest.TestCase):
+    def test_kopia_do_rysunku_stoi_tam_gdzie_czesc(self):
+        """Gniazdo odsunięte od osi mikrofonu trafiało na rysunku do środka korpusu."""
+        doc = App.newDocument('Polozenie')
+        try:
+            czesc = doc.addObject('Part::Feature', 'Gniazdo')
+            czesc.Shape = walec(5, 20)
+            czesc.Placement = App.Placement(V(59, 0, 44), App.Rotation(V(1, 0, 0), 90))
+            for kopia in (kopia_uproszczona([czesc]), self.kopia_gwintu(doc, czesc)):
+                doc.recompute()
+                self.assertLess((kopia.Shape.CenterOfMass - V(59, -10, 44)).Length, 1e-6)
+                self.assertAlmostEqual(kopia.Shape.BoundBox.YLength, 20, places=5)
+        finally:
+            App.closeDocument(doc.Name)
+
+    @staticmethod
+    def kopia_gwintu(doc, czesc):
+        kopia = doc.addObject('Part::FeaturePython', 'Kopia')
+        CzescUmowna(kopia, czesc)
+        return kopia
 
 
 def rozpoznaj_ksztalt(ksztalt):

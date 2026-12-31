@@ -1,5 +1,19 @@
 # Historia zmian
 
+## 2.4 — 31.12.2026
+
+- **Przełącznik „Wymiary”: Auto, Tylko gabaryty, Wszystkie.** W trybie Auto pojedyncza część dostaje pełny komplet, a zespół powyżej 4 części tylko gabaryty. Wcześniej decydowała liczba ścian, więc mikrofon ze 175 części potrafił dostać średnicę każdego widocznego kółka. Granicę zmienisz w **☰ → Granice liczenia**.
+- **Tytuł na planszy Leonarda.** Nazwa stoi nad figurami, zawsze wprost, także przy piśmie lustrzanym. Własną wpiszesz w polu **Tytuł**, a „-” ją ukrywa.
+- **Legenda z nazwami części.** Zamiast „a — część 8” jest „a — Korpus”, i tylko dla liter, które stoją na rysunku. Dotyczy też panelu obok planszy.
+- **Siatka z drutów nie jest już czarną plamą.** Osłonę mikrofonu albo kratkę z co najmniej 20 prętów dodatek rysuje umownie, jako gładki zarys z cienkim wzorem, tak jak molet. Rozpoznaje też druty stojące w drzewie osobno. Rysunek takiego modelu powstaje szybciej.
+- W zespole jednakowe średnice opisuje jeden wymiar z krotnością, na przykład 4×Ø6.
+- **Części zespołu zostają na swoich miejscach.** W wersjach 2.1–2.3 uproszczony model gubił położenie części przesuniętych w drzewie, więc rysunek zespołu z moletem mógł mieć część w złym miejscu i zły gabaryt. To samo dotyczyło obróconej części z modelowanym gwintem. Takie rysunki wygeneruj od nowa.
+- Osie cienkich drutów nie zasłaniają już planszy, a mała izometria zespołu ma cieńsze linie.
+- Barwy i nazwy części na plakacie zgadzają się także wtedy, gdy jeden obiekt składa się z wielu brył.
+- Przekrój zespołu pomija części leżące w całości przed płaszczyzną cięcia, zamiast rezygnować z całego rzutu na planszy.
+- Rysunek z samymi gabarytami pokazuje osie i umowny gwint. Niezapisany dokument bierze nazwę od jedynego zespołu w drzewie, a gdy go nie ma, dodatek podpowiada, gdzie ją wpisać.
+- Angielskie i rosyjskie okno nie ma już polskich napisów „Jednostki”, „Milimetry” i „Cale”.
+
 ## 2.3 — 31.12.2026
 
 Dziesięć nowych części w autoteście pokazało błędy, których wcześniejsze próby nie łapały. Wszystkie są poprawione, a zestaw liczy teraz 29 części.

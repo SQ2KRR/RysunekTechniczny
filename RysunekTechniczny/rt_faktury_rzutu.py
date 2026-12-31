@@ -41,7 +41,7 @@ def faktury_rzutu(bryly, faktury, ox, oy, on, siatka=()):
     """bryly już w osiach rzutu; siatka z cieniowania, a gdy jej nie ma, powstaje zgrubna."""
     if not faktury:
         return ()
-    przekatna = max(s.BoundBox.DiagonalLength for s in bryly)
+    przekatna = max(s.BoundBox.DiagonalLength for s in bryly if s.Faces)
     if not siatka:
         siatka = []
         for i, f in enumerate(f for s in bryly for f in s.Faces):
@@ -56,11 +56,11 @@ def faktury_rzutu(bryly, faktury, ox, oy, on, siatka=()):
 def _bryly_widoku(v, m, on):
     """Bryły widoku w osiach rzutu, po cięciu, gdy widok jest przekrojem."""
     from rt_bryla import ksztalt_globalny
-    from rt_scena_cad import _przetnij
+    from rt_scena_cad import przetnij
     bryly = [ksztalt_globalny(o).transformed(m) for o in v.Source]
     if not v.isDerivedFrom('TechDraw::DrawViewSection'):
         return bryly
-    return [_przetnij(s, v.SectionOrigin.dot(on)) for s in bryly]
+    return przetnij(bryly, v.SectionOrigin.dot(on))
 
 
 def _narysuj_widok(v, faktury, granica_linii):

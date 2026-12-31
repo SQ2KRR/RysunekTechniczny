@@ -128,8 +128,9 @@ class Plakat(Plansza):
         self.uwagi.extend(self.technologia)
         self.zglos('Składanie końcowego SVG')
         svg = self.svg().replace('data-studio-styl="leonardo"', 'data-studio-styl="plakat"', 1)
-        legenda = tuple((a, self.nazwa_cechy(b)) for a, b in self.legenda_liter)
-        return Wynik(svg, legenda, len(self.figury), self.uwagi, dict(self.teksty))
+        legenda = tuple((a, self.objasnienie(b)) for a, b in self.legenda_liter)
+        widoczne = tuple(a for a, b in self.legenda_liter if not self.uzyte_litery or b in self.uzyte_litery)
+        return Wynik(svg, legenda, len(self.figury), self.uwagi, dict(self.teksty), widoczne)
 
     def strefy(self):
         """Prostokąty (x, y, w, h): nagłówek, widok główny, rzuty, pasmo danych."""
@@ -758,7 +759,7 @@ class Plakat(Plansza):
             rzedy=(liczba+kolumny-1)//kolumny; krok=min(5*k,(h-10*k)/max(1,rzedy))
             for i,(a,b) in enumerate(self.legenda_liter):
                 kol,r=divmod(i,rzedy)
-                self.pisz(a+' — '+self.slowo(self.nazwa_cechy(b)),x+kol*w/kolumny,y+10*k+r*krok,min(3.6*k,krok*.74),limit=w/kolumny-2*k)
+                self.pisz(a+' — '+self.objasnienie(b),x+kol*w/kolumny,y+10*k+r*krok,min(3.6*k,krok*.74),limit=w/kolumny-2*k)
             return
         # Dane techniczne mają najdłuższe wiersze — szersza karta.
         s1, s2 = (w - 8 * k) * .38, (w - 8 * k) * .29
@@ -832,12 +833,6 @@ class Plakat(Plansza):
         self.legenda(x, y, w, r[1] + h - 15 * k)
         self.podzialka_liniowa(x, r[1] + h - 8 * k, w * .9)
 
-    def nazwa_cechy(self, opis):
-        """„część 2” → nazwa obiektu z drzewa modelu, gdy ją znamy."""
-        t = re.fullmatch(r'część (\d+)', opis)
-        czesci = self.dane.get('_czesci') or ()
-        return czesci[int(t.group(1)) - 1] if t and 1 <= int(t.group(1)) <= len(czesci) else opis
-
     def legenda(self, x, y, w, dol):
         """Litery odnośników w kolumnach; najpierw mniejsze pismo i więcej kolumn, potem pominięcie."""
         k = self.k
@@ -845,7 +840,7 @@ class Plakat(Plansza):
         if self.uzyte_litery:
             # Legenda objaśnia litery widoczne na plakacie, a nie wszystkie cechy modelu.
             litery = tuple((a, b) for a, b in litery if b in self.uzyte_litery)
-        wpisy = [f'{a} — {self.slowo(self.nazwa_cechy(b))}' for a, b in litery]
+        wpisy = [f'{a} — {self.objasnienie(b)}' for a, b in litery]
         if not wpisy:
             return
         for rozmiar in (3.6 * k, 3.3 * k, 3.0 * k):

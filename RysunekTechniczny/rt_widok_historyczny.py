@@ -1,5 +1,6 @@
 """Karta epoki w obszarze MDI i miniatura rzeczywistego arkusza wykonawczego."""
 from rt_oczekiwanie import obsluz_zdarzenia
+from html import escape
 from rt_jezyk import tr
 from PySide import QtCore, QtGui, QtSvg, QtWidgets as Q
 import FreeCAD as App
@@ -84,7 +85,7 @@ class Plansza(Q.QWidget):
         prawa=Q.QWidget(); prawa.setMaximumWidth(200); v=Q.QVBoxLayout(prawa); v.setContentsMargins(4,4,4,4)
         if wynik is not None and (wynik.legenda or wynik.uwagi):
             # Legenda odnośników: na planszy są tylko litery, opis — tutaj i w metadanych SVG.
-            tekst=''.join(f'<b>{a}</b> — {tr(b)}<br>' for a,b in wynik.legenda)
+            tekst=''.join(f'<b>{a}</b> — {escape(b)}<br>' for a,b in wynik.legenda if a in wynik.litery_na_figurach)
             if wynik.uwagi: tekst+='<br><i>'+'<br>'.join(map(tr,wynik.uwagi))+'</i>'
             l=Q.QLabel(tekst); l.setWordWrap(True); l.setTextInteractionFlags(QtCore.Qt.TextSelectableByMouse); v.addWidget(l)
         v.addStretch(1)

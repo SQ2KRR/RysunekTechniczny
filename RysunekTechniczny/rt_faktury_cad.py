@@ -232,7 +232,7 @@ def _osie(bryla):
         if isinstance(f.Surface, (Part.Cylinder, Part.Cone)):
             dodaj(f.Surface.Center, f.Surface.Axis)
     for e in bryla.Edges:
-        if isinstance(e.Curve, Part.Circle):
+        if not e.Degenerated and isinstance(e.Curve, Part.Circle):   # biegun kuli nie ma krzywej
             dodaj(e.Curve.Center, e.Curve.Axis)
     return [dokladne[k] for k, _ in sorted(licznik.items(), key=lambda q: -q[1])[:12]]
 
@@ -344,7 +344,7 @@ def _do_konca_fazy(profil, sciany, p0, os):
     okregi = set()
     for f in sciany:
         for e in f.Edges:
-            if isinstance(e.Curve, Part.Circle) and abs(e.Curve.Axis.dot(os)) > 1 - 1e-6:
+            if not e.Degenerated and isinstance(e.Curve, Part.Circle) and abs(e.Curve.Axis.dot(os)) > 1 - 1e-6:
                 q = e.Curve.Center - p0
                 if (q - os * q.dot(os)).Length < 1e-3:
                     okregi.add((q.dot(os), e.Curve.Radius))
@@ -516,12 +516,17 @@ def uprosc_bryle(bryla):
 
 def uprosc(ksztalt):
     """(kształt, liczba usuniętych ścian, faktury) dla części albo zespołu."""
-    if not ksztalt.Solids:
+    from rt_siatka_cad import siatki
+    bryly = ksztalt.Solids
+    if not bryly:
         return ksztalt, 0, []
-    wyniki = [uprosc_bryle(b) for b in ksztalt.Solids]
+    tarcze = siatki(bryly)
+    zastapione = {i for _, _, numery in tarcze for i in numery}
+    wyniki = [uprosc_bryle(b) for i, b in enumerate(bryly) if i not in zastapione]
+    for tarcza, faktury, numery in tarcze:
+        wyniki.append((tarcza, sum(len(bryly[i].Faces) for i in numery) - len(tarcza.Faces), faktury))
     usuniete = sum(n for _, n, _ in wyniki)
     if not usuniete:
         return ksztalt, 0, []
     czesci = [s for s, _, _ in wyniki]
     return (czesci[0] if len(czesci) == 1 else Part.makeCompound(czesci)), usuniete, [replace(f, bryla=i) for i, (_, _, fs) in enumerate(wyniki) for f in fs]
-

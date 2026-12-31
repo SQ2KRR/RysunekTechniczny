@@ -277,10 +277,9 @@ class CzescUmowna:
         obj.Proxy = self
 
     def execute(self, obj):
-        from rt_bryla import ksztalt_globalny
+        from rt_bryla import ksztalt_globalny, ustaw_ksztalt
         zrodlo = getattr(obj, WLASNOSC)
-        ksztalt = ksztalt_globalny(zrodlo)
-        obj.Shape = umowny(zrodlo, ksztalt)[0]
+        ustaw_ksztalt(obj, umowny(zrodlo, ksztalt_globalny(zrodlo))[0])
 
     def dumps(self):
         return None

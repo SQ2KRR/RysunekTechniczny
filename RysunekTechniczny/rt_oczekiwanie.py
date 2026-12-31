@@ -21,6 +21,9 @@ def czas_na_rzuty(widoki, limit):
     return limit * max(1., sciany / SCIANY_NA_PODSTAWOWY_CZAS)
 
 
+GRANICA_POL = 500    # do tylu ścian wypełnienia rzutów powstają od ręki
+
+
 @contextmanager
 def bez_pol_kreskowania(wlacz):
     """Na czas pracy TechDraw nie szuka zamkniętych pól między krawędziami.

@@ -4,8 +4,8 @@ Niemodalny panel, bez zmian globalnych preferencji TechDraw. Wszystkie
 dotychczasowe funkcje pozostają dostępne — rzadziej używane są w zwijanej
 sekcji „Zaawansowane” i w menu ⋯, a nie usunięte.
 """
-from rt_oczekiwanie import bez_pol_kreskowania, obsluz_zdarzenia, trwa
-from rt_granice import granica, przekroczona
+from rt_oczekiwanie import GRANICA_POL, bez_pol_kreskowania, obsluz_zdarzenia, trwa
+from rt_granice import granica
 from rt_jezyk import JEZYKI, jezyk_planszy, jezyk_sesji, tr
 import FreeCAD as App
 import FreeCADGui as Gui
@@ -292,6 +292,11 @@ class Panel(Q.QDockWidget):
         prz.zmieniono.connect(self.przekroj.setCurrentText); self.przekroj.currentTextChanged.connect(prz.ustaw)
         prz.setToolTip(tr('Przekrój osiowy A–A. W trybie automatycznym program sam dodaje przekroje, gdy model ma ukryte wnętrze.'))
         fa.addRow(tr('Przekrój'),prz)
+        from rt_ile_wymiarow import ZAKRESY
+        self.ile_wymiarow=S.Segmenty([(k,n) for k,(n,_) in ZAKRESY.items()],self.pref.GetString('IleWymiarow','auto'))
+        for k,b in self.ile_wymiarow.przyciski.items(): b.setToolTip(tr(ZAKRESY[k][1]))
+        self.ile_wymiarow.zmieniono.connect(self.wybrano_ile_wymiarow)
+        fa.addRow(tr('Wymiary'),self.ile_wymiarow)
         izo=S.przelacznik('Widok izometryczny',self.izometria.isChecked(),'Widok poglądowy od strony czoła części, bez wymiarów.')
         izo.toggled.connect(self.izometria.setChecked); self.izometria.toggled.connect(izo.setChecked)
         fa.addRow(izo)
@@ -535,7 +540,7 @@ class Panel(Q.QDockWidget):
         self.opisy_planszy=Q.QWidget(); f2=Q.QFormLayout(self.opisy_planszy); f2.setContentsMargins(0,0,0,0)
         self.pola_planszy={}
         for kk,n,opis in (('wynalazca','Wynalazca','Nazwisko w nagłówku (S. KORCZAK.) i podpis wynalazcy. Leonardo: podpis autora. Domyślnie z pola Autor lub przykładowe.'),
-                          ('tytul','Tytuł','Tytuł w nagłówku. Domyślnie nazwa z tabliczki.'),
+                          ('tytul','Tytuł','Tytuł w nagłówku, a u Leonarda nad figurami. Domyślnie nazwa z tabliczki.'),
                           ('numer','Nr patentu','Przykładowy numer z epoki, stały dla nazwy modelu.'),
                           ('data','Data patentu','Przykładowa data z epoki (wtorek, gdy w USA wydawano patenty).'),
                           ('model','Model','(No Model.) / (Bez modelu.) w lewym górnym rogu.'),
@@ -946,8 +951,8 @@ class Panel(Q.QDockWidget):
         dom=teksty_epoki(self.styl,dane,{'wynalazca': self.pola_planszy['wynalazca'].text()},self.jezyk_planszy.wartosc() or 'pl')
         uklad=self.opisy_planszy.layout()
         for kk,ed in self.pola_planszy.items():
-            leonardo=('wynalazca','slogan','notatki','legenda','data_leonarda')
-            ed.setPlaceholderText(tr(dom[kk] or ('Automatycznie z modelu' if kk in leonardo[2:] else '—')))
+            leonardo=('wynalazca','tytul','slogan','notatki','legenda','data_leonarda')
+            ed.setPlaceholderText(tr(dom[kk] or ('Automatycznie z modelu' if kk in leonardo[3:] else '—')))
             plakat=('wynalazca','tytul','slogan','notatki')
             widoczne=(kk in leonardo if self.styl=='leonardo' else kk in plakat if self.styl=='plakat' else kk not in ('notatki','legenda','data_leonarda'))
             ed.setVisible(widoczne)
@@ -1002,7 +1007,7 @@ class Panel(Q.QDockWidget):
                     from dataclasses import replace
                     wynik=podglad_epoki(obs,n,x,self.styl,ust,dane,replace(self.opcje_planszy(),podglad=True),self.postep)
                     self._podglad_obraz=S.svg_na_obraz(wynik.svg,1400)
-                    self.info.setText(tr(f'Plansza: {wynik.figury} figur, odnośniki: '+(', '.join(f'{a} — {b}' for a,b in wynik.legenda) or 'brak')+'.'))
+                    self.info.setText(tr(f'Plansza: {wynik.figury} figur, odnośniki: '+(', '.join(f'{a} — {b}' for a,b in wynik.legenda if a in wynik.litery_na_figurach) or 'brak')+'.'))
                 else:
                     from rt_plansza_cad import podglad_arkusza
                     p=self.parametry(); self.obwiednia,_=self.R.rozmiary(obs,App.Vector(*n),App.Vector(*x)); plan=planuj(self.obwiednia,p)
@@ -1287,6 +1292,11 @@ class Panel(Q.QDockWidget):
         cichy=QtCore.QSignalBlocker(self.odbiorca)
         self.odbiorca.ustaw(next((k for k,v in ODBIORCY.items() if v==wybor),'wlasny'))
         del cichy
+
+    def wybrano_ile_wymiarow(self,zakres):
+        from rt_ile_wymiarow import ZAKRESY
+        self.pref.SetString('IleWymiarow',zakres)
+        self.status.ustaw(tr('Wymiary')+': '+tr(ZAKRESY[zakres][0])+'. '+tr(ZAKRESY[zakres][1])+' '+tr('Dotyczy następnego rysunku.'))
 
     def wybrano_odbiorce(self,odbiorca):
         """Trzy ustawienia naraz i jedna zmiana otwartego arkusza zamiast trzech kolejnych."""
@@ -1896,7 +1906,9 @@ class Panel(Q.QDockWidget):
         if wynik.uwagi:
             self._diag.extend(wynik.uwagi)
             self._stan_operacji='uwagi'
-        return f'Plansza gotowa: {wynik.figury} figur. '+('Arkusz pomocniczy dostępny osobno.' if page is not None else 'Bez arkusza wykonawczego.'+(' Przyczyna w szczegółach operacji.' if self._diag else ''))
+        from rt_dane_tabliczki import domyslna_nazwa
+        uwaga_nazwy=tr(f'Tytuł „{dane["Nazwa"]}” to nazwa niezapisanego dokumentu. Własny wpisz w polu „Nazwa części”.')+' ' if domyslna_nazwa(wynik.teksty.get('tytul')) else ''
+        return f'Plansza gotowa: {wynik.figury} figur. '+uwaga_nazwy+('Arkusz pomocniczy dostępny osobno.' if page is not None else 'Bez arkusza wykonawczego.'+(' Przyczyna w szczegółach operacji.' if self._diag else ''))
 
     def opracuj_rysunek(self,*_):
         if self.styl in STYLE_PLANSZ:
@@ -1948,9 +1960,9 @@ class Panel(Q.QDockWidget):
                 ustawienia=rt_pn.ustawienia(ustawienia)
             liczba_etapow = 5 if tryb=='auto' else 0
             liczba_scian = sum(len(o.Shape.Faces) for o in obs)
-            zespol = sum(len(o.Shape.Solids) for o in obs) > 1
-            prog_wymiarow = 'wymiary_zespolu' if zespol else 'wymiary'
-            zlozeniowy = liczba_scian > granica(prog_wymiarow) and tryb in ('auto', 'polauto') and not wewnetrznie
+            from rt_ile_wymiarow import powod_gabarytow
+            powod = powod_gabarytow(self.ile_wymiarow.wartosc() or 'auto', sum(len(o.Shape.Solids) for o in obs), liczba_scian)
+            zlozeniowy = bool(powod) and tryb in ('auto', 'polauto') and not wewnetrznie
             self.postep('Analiza bryły i dobór rzutów', 0, liczba_etapow)
             trzy_rzuty = self.trzy_rzuty() and not wewnetrznie and not pn and self.styl in ('iso', 'warsztat')
             odzysk=''
@@ -2015,7 +2027,8 @@ class Panel(Q.QDockWidget):
                 uwagi_rzutow.append(f'{etap}: {blad}')
                 if wewnetrznie:
                     self.zapisz_diagnoze(etap, blad)
-            with bez_pol_kreskowania(zlozeniowy):
+            bez_wypelnien = zlozeniowy and liczba_scian > GRANICA_POL
+            with bez_pol_kreskowania(bez_wypelnien):
                 arkusze=utworz_arkusze(obs,analiza,decyzje,dane,wyglad,izometria=self.izometria.isChecked() and tryb not in ("auto","polauto"),
                                         zglos_uwage=zglos_uwage)
             nowe_gabaryty={o.Name for o in obs[0].Document.Objects if o.Name not in przed and getattr(o,"RTGabaryt","")}
@@ -2048,8 +2061,8 @@ class Panel(Q.QDockWidget):
             except Exception as e: bledy.append("Wzory Powierzchni: nie potwierdzono powiązania — "+str(e))
             if zlozeniowy and strony:
                 if pn: msg=rt_pn.STATUS+'. '+msg
-                with bez_pol_kreskowania(True):
-                    return self.rysunek_zlozeniowy(strony, msg, bledy, przekroczona(prog_wymiarow, liczba_scian), liczba_etapow)
+                with bez_pol_kreskowania(bez_wypelnien):
+                    return self.rysunek_zlozeniowy(strony, obs, msg, bledy, powod, liczba_etapow)
             uwagi_gwintu = []
             if tryb=='auto' and strony and len(obs)==1 and self.styl in ('iso','warsztat') and not wewnetrznie and not trzy_rzuty:
                 try:
@@ -2213,8 +2226,10 @@ class Panel(Q.QDockWidget):
             except Exception as e: uwagi.append(f'Dobór rzutów: {e}')
         return uwagi
 
-    def rysunek_zlozeniowy(self, strony, msg, uwagi, powod, liczba_etapow):
-        """Zespół z tysiącami ścian: rzuty, gabaryty i izometria, bez wymiarowania każdego ząbka radełkowania."""
+    def rysunek_zlozeniowy(self, strony, obs, msg, uwagi, powod, liczba_etapow):
+        """Rzuty, gabaryty, osie i izometria. Tak wygląda zespół, bardzo duża część i rysunek bez kompletu wymiarów."""
+        from rt_dopracowanie_cad import bez_kompletu
+        uwagi.extend(bez_kompletu(strony, obs))
         self.postep('Rysunek złożeniowy: izometria', 3, liczba_etapow)
         if self.izometria.isChecked():
             try:
@@ -2228,7 +2243,8 @@ class Panel(Q.QDockWidget):
         self._diag.append('\n'.join([msg, *uwagi]))
         self._stan_operacji='uwagi' if uwagi else 'gotowe'
         self.pokaz_wynik(strony)
-        return tr('Powstał rysunek z wymiarami gabarytowymi. Pełne wymiary dostanie pojedyncza zaznaczona część.') + ' ' + tr(powod)
+        return tr('Powstał rysunek z wymiarami gabarytowymi.') + ' ' + tr(powod) + (
+            ' ' + tr('Pełne wymiary dostanie też pojedyncza zaznaczona część.') if len(obs) > 1 else '')
 
     def utworz(self,*_):
         def akcja():

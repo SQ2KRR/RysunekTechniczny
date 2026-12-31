@@ -55,18 +55,26 @@ def _opis(ksztalty, page=None, styl='leonardo'):
     return tuple(zdania)
 
 
+def pelne_ksztalty(zrodla):
+    """Bryły użytkownika do opisu na planszy. Kopia uproszczona ma siatkę jako pełną tarczę, więc zawyżałaby objętość."""
+    from rt_bryla import ksztalt_globalny
+    from rt_duzy_model import WLASNOSC, zrodla_kopii
+    return [ksztalt_globalny(z) for o in zrodla for z in (zrodla_kopii(o) if WLASNOSC in getattr(o, 'PropertiesList', ()) else (o,))]
+
+
 def _nazwy_czesci(widok):
-    """Nazwy obiektów źródłowych widoku, po jednej na bryłę (jak numeracja części w figurach)."""
+    """Nazwy obiektów źródłowych widoku w kolejności, w jakiej numeruje je rzut."""
     from rt_cechy_planszy import czytelne_nazwy
+    from rt_duzy_model import zrodlo_pelne
     try:
-        return czytelne_nazwy([o.Label for o in widok.Source for _ in o.Shape.Solids])
+        return czytelne_nazwy([zrodlo_pelne(o).Label for o in widok.Source])
     except Exception:
         return ()
 
 
 def z_arkusza(page, styl, opcje=None, wybor=None, postep=None, *, dane_nadpisane=None):
     """Plansza z arkusza wykonawczego; `wybor` z okna miniatur (kierunki, izo, przekroje)."""
-    from rt_scena_cad import figury_arkusza, figury_z_wyboru, ksztalty_widoku
+    from rt_scena_cad import figury_arkusza, figury_z_wyboru
     from rt_wskaznik import widoki_strony
     if styl not in STYLE_PLANSZ:
         raise ValueError('Plansza epoki: wybierz Leonarda, Teslę, Edisona lub plakat.')
@@ -83,9 +91,9 @@ def z_arkusza(page, styl, opcje=None, wybor=None, postep=None, *, dane_nadpisane
     dane = dane_arkusza(page)
     dane.update(dane_nadpisane or {})
     if baza is not None:
-        dane['_opis'] = _opis(ksztalty_widoku(baza), page, styl)
+        dane['_opis'] = _opis(pelne_ksztalty(baza.Source), page, styl)
         dane['_czesci'] = _nazwy_czesci(baza)
-        dane['_barwy'] = barwy_bryl(baza.Source, [o.Shape for o in baza.Source])
+        dane['_barwy'] = barwy_bryl(baza.Source)
         from rt_cechy_planszy import opisy_i_sciany, oznacz_figury
         from rt_odnosniki_epoki import zrodlo_figury
         opisy, powiazania=opisy_i_sciany(list(baza.Source))
@@ -125,7 +133,7 @@ def figury_podgladu(obs, n, x, *, gora=True, lewy=True, przeciwlegly=False, izom
     from rt_scena_cad import figura
     ks = ksztalty
     if ks is None:
-        ks, faktury, _ = ksztalty_podgladu(obs)
+        ks, faktury, *_ = ksztalty_podgladu(obs)
     if not ks:
         raise ValueError('Zaznacz bryłę modelu.')
     o = osie_rzutow(n, x); wynik = []
@@ -166,8 +174,8 @@ def podglad_epoki(obs, n, x, styl, ustawienia, dane, opcje, postep=None, *, tole
     if postep: postep("Wyznaczanie rzutów podglądu", 0, 0)
     global _PAMIEC_FIGUR
     from hashlib import sha256
-    from rt_duzy_model import ksztalty_podgladu
-    ks,faktury,uproszczony=ksztalty_podgladu(obs)
+    from rt_duzy_model import ksztalty_podgladu, zrodlo_pelne
+    ks,faktury,uproszczony,zrodla=ksztalty_podgladu(obs)
     ks_obiektow=ks    # widok rozstrzelony i przekrój zastępują niżej ks spisem brył
     specjalny=opcje.kolor_modelu if styl=='plakat' and opcje.kolor_modelu in ('przekroj','rozstrzelony') else ''
     ustawienia=dict(ustawienia)
@@ -175,7 +183,7 @@ def podglad_epoki(obs, n, x, styl, ustawienia, dane, opcje, postep=None, *, tole
     podpis=None
     if not opcje.podglad:
         podpisy=[]
-        for o,k in zip(obs,ks):
+        for o,k in zip(zrodla,ks):
             b=k.exportBrepToString(); b=b.encode('utf-8') if isinstance(b,str) else b
             podpisy.append((o.Document.Name,o.Name,str(o.Label),sha256(b).hexdigest()))
         podpis=(tuple(podpisy),tuple(n),tuple(x),tuple(sorted(ustawienia.items())),specjalny,kolorowy)
@@ -185,10 +193,10 @@ def podglad_epoki(obs, n, x, styl, ustawienia, dane, opcje, postep=None, *, tole
     else:
         uwagi=[] if toleruj_braki else None
         from rt_cechy_planszy import czytelne_nazwy
-        czesci=czytelne_nazwy([o.Label for o,k in zip(obs,ks) for _ in k.Solids])
+        czesci=czytelne_nazwy([zrodlo_pelne(o).Label for o in zrodla])
         if specjalny:
             from rt_plakat_geometria_cad import rozloz_bryly, przekroj_przestrzenny, rozstrzelony
-            ks,czesci=rozloz_bryly(obs,ks)
+            ks,czesci=rozloz_bryly(zrodla,ks)
             ustawienia['izometria']=False  # jedna figura główna, oryginalne rzuty wokół
             if specjalny=='przekroj':
                 glowna=przekroj_przestrzenny(ks,n,x,ustawienia.get('przekroj'),ustawienia.get('ciecie',50),postep,faktury)
@@ -197,12 +205,12 @@ def podglad_epoki(obs, n, x, styl, ustawienia, dane, opcje, postep=None, *, tole
         figury,_=figury_podgladu(obs,n,x,**ustawienia,uwagi=uwagi,postep=postep,ksztalty=ks,kolor_glownej=kolorowy,faktury=faktury)
         if specjalny: figury=[glowna,*figury]
         if postep: postep('Opis geometrii modelu',0,0)
-        opisy=_opis(ks,None,styl)
+        opisy=_opis(pelne_ksztalty(obs),None,styl)
         liczba_oczekiwana=1+sum(bool(ustawienia.get(k,d)) for k,d in (('gora',True),('lewy',True),('przeciwlegly',False),('izometria',True)))+bool(ustawienia.get('przekroj') not in (None,'','Brak'))+bool(specjalny)
         if podpis is not None and not uwagi and len(figury)==liczba_oczekiwana:
             _PAMIEC_FIGUR=(podpis,tuple(figury),opisy,czesci)
     dane = dict(dane); dane['Nazwa']=nazwa_rysunku(obs,dane.get('Nazwa')); dane['_opis'] = opisy; dane['_czesci'] = czesci
-    dane['_barwy'] = barwy_bryl(obs, ks_obiektow)
+    dane['_barwy'] = barwy_bryl(zrodla, ks_obiektow if specjalny else None)
     # Metadane czytamy także przy trafieniu w pamięć HLR (mogły się zmienić).
     from rt_cechy_planszy import opisy_i_sciany, oznacz_figury
     # Numery ścian uproszczonej bryły nie pasują do modelu, a rozpoznawanie cech w podglądzie tylko by go opóźniło.

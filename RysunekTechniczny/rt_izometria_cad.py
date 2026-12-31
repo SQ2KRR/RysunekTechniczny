@@ -19,6 +19,9 @@ from rt_warsztat import geometria_strony, wymiary_widoku
 ROZNICA_OBRYSU=5e-3
 # Planista zostawia dokładnie 8 mm, więc kontrola musi dopuścić tę samą różnicę.
 ODSTEP_KONTROLI=7.5
+# Mały widok poglądowy zespołu rysowany grubą linią zlewa się w plamę. Bierzemy następną grupę linii
+# z PN-EN ISO 128-2, więc gruba dalej jest dwa razy szersza od cienkiej.
+GRUBA_MM, CIENKA_MM = .25, .13
 
 
 def _sprawdz(v,oczekiwane,limit=12., *, nazwa='izometrii'):
@@ -35,6 +38,13 @@ def _sprawdz(v,oczekiwane,limit=12., *, nazwa='izometrii'):
             else: powod='Rozmiar izometrii nie zgadza się z modelem.'
         if time.monotonic()>=koniec: raise RuntimeError(powod)
         obsluz_zdarzenia(.025); v.Document.recompute()
+
+
+def _cienkie_linie(v):
+    if v.ViewObject is None: return
+    v.ViewObject.LineWidth=GRUBA_MM
+    for nazwa in ('HiddenWidth','IsoWidth'):
+        if hasattr(v.ViewObject,nazwa): setattr(v.ViewObject,nazwa,CIENKA_MM)
 
 
 def utworz_izometrie(front):
@@ -69,6 +79,7 @@ def utworz_izometrie(front):
         v.RTIzometria=True; v.setEditorMode('RTIzometria',1)
         v.Label=tr('Izometria ('+opis_skali(s)+')')
         if 'HardHidden' in v.PropertiesList: v.HardHidden=False
+        if s<=float(front.getScale())/2 and sum(len(o.Shape.Solids) for o in obs)>1: _cienkie_linie(v)
         doc.recompute(); otworz(page)
         _sprawdz(v,(roz[0]*s,roz[1]*s))
         from rt_bryla import ten_sam

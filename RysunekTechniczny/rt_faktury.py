@@ -39,6 +39,7 @@ class Faktura:
     profil: tuple = () # obrót: ((t, r), ...) zarysu, rosnąco po t
     znak: int = 1      # -1: faktura wewnątrz otworu
     bryla: int = 0     # numer bryły w zespole
+    rodzaj: str = 'molet'
 
     def r(self, t):
         p = self.profil
@@ -268,4 +269,6 @@ def linie_w_granicy(faktury, odstep_min, granica):
 
 def napis(f):
     """(nazwa, podziałka) do odnośnika na arkuszu: tyle da się zmierzyć na bryle."""
+    if f.rodzaj == 'siatka':
+        return 'Siatka z drutów', round(f.podzialka, 1)
     return ('Molet ' + f.nazwa if f.typ == OBROT else 'Faktura powierzchni'), round(f.podzialka, 1)

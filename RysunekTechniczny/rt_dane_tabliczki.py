@@ -1,4 +1,6 @@
 """Neutralne wartości początkowe; żadnych zgadywanych wymagań wykonawczych."""
+import re
+
 from rt_jezyk import JEZYKI, katalog, tr
 
 KLUCZE_PREFERENCJI={'Material':'PoleMaterialV7','Autor':'Autor','Rewizja':'PoleRewizjaV7','Tolerancje':'PoleTolerancjeV7','Technologia':'PoleTechnologiaV7', **{k:'Pole'+k+'V8' for k in ('Masa','Litera','Jednostka','Sprawdzil','Zatwierdzil')}}
@@ -28,10 +30,22 @@ def nazwa_modelu(obs):
     return nazwa_dokumentu(doc, getattr(obs[0],'Label',''))
 
 
+def domyslna_nazwa(nazwa):
+    """„Nienazwany”, „Unnamed1”: tak FreeCAD nazywa dokument, którego nikt jeszcze nie zapisał."""
+    return re.fullmatch(r'(nienazwany|unnamed|без имени|безымянный)\d*', str(nazwa or '').strip().casefold()) is not None
+
+
+def _nazwa_calosci(doc):
+    """Etykieta jedynego zespołu lub grupy na szczycie drzewa, na przykład „Mikrofon”."""
+    szczyt=[o for o in getattr(doc,'RootObjects',()) or () if hasattr(o,'Group') and not o.TypeId.startswith('TechDraw::')]
+    return str(szczyt[0].Label).strip() if len(szczyt)==1 else ''
+
+
 def nazwa_dokumentu(doc, awaryjna=''):
     from pathlib import PureWindowsPath
     def tekst(v): return str(v or '').strip()
     etykieta=tekst(getattr(doc,'Label',''))
+    if domyslna_nazwa(etykieta): return _nazwa_calosci(doc) or etykieta
     if etykieta: return etykieta
     plik=tekst(getattr(doc,'FileName',''))
     if plik:

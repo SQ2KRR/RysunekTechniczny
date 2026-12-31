@@ -1,7 +1,7 @@
 <!-- Ten plik tworzy SQ2KRR/standard/zbuduj.py. Zmieniaj dane w SQ2KRR/standard/projekty/RysunekTechniczny.json. -->
 <p align="center"><img src="grafiki/naglowek.webp" width="100%" alt="Rysunek Techniczny"></p>
 
-# Rysunek Techniczny (Technical Drawing) 2.3
+# Rysunek Techniczny (Technical Drawing) 2.4
 
 **Polski** · [English](README.en.md) · [Русский](README.ru.md)
 
@@ -11,9 +11,9 @@ Zaznaczasz bryłę, wybierasz styl, a dodatek proponuje rzuty, przekroje i wymia
 
 | Wersja | Stan | Wymagania | Licencja |
 |:---:|:---:|:---:|:---:|
-| 2.3 | do prób | FreeCAD 1.0+, TechDraw | [MIT](LICENSE) |
+| 2.4 | do prób | FreeCAD 1.0+, TechDraw | [MIT](LICENSE) |
 
-### [⬇ Pobierz wersję 2.3](https://github.com/SQ2KRR/RysunekTechniczny/raw/main/docs/downloads/RysunekTechniczny-2.3.zip)
+### [⬇ Pobierz wersję 2.4](https://github.com/SQ2KRR/RysunekTechniczny/raw/main/docs/downloads/RysunekTechniczny-2.4.zip)
 
 <table>
 <tr>

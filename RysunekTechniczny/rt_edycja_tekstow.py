@@ -29,7 +29,7 @@ def edytuj(rodzic, styl, wynik, opcje):
     if styl=='plakat':
         karta('Teksty plakatu', [('tytul','Tytuł',False),('slogan','Podtytuł',False),('wynalazca','Autor',False),('notatki','Notatki',True)])
     elif styl=='leonardo':
-        karta('Notatki i podpis', [('notatki','Opis modelu',True),('legenda','Tekst legendy',True),('data_leonarda','Data',False),('wynalazca','Podpis autora',False),('slogan','Stopka własna',False)])
+        karta('Tytuł, notatki i podpis', [('tytul','Tytuł',False),('notatki','Opis modelu',True),('legenda','Tekst legendy',True),('data_leonarda','Data',False),('wynalazca','Podpis autora',False),('slogan','Stopka własna',False)])
     else:
         karta('Nagłówek', [(k,n,False) for k,n in (
             ('model','Model'),('arkusze','Arkusze'),('naglowek','Nazwisko w nagłówku'),('tytul','Tytuł'),('etykieta_nr','Etykieta numeru'),('numer','Numer'),('etykieta_data','Etykieta daty'),('data','Data'),('slogan','Stopka własna'))])
@@ -40,7 +40,7 @@ def edytuj(rodzic, styl, wynik, opcje):
     if wynik.legenda:
         f=karta('Odnośniki', [])
         for litera, opis in wynik.legenda:
-            f.addRow(tr(litera),Q.QLabel(tr(opis)))
+            f.addRow(litera,Q.QLabel(opis))
         if not (styl=='plakat' and opcje.kolor_modelu=='rozstrzelony'):
             litery=Q.QLineEdit(' '.join(a for a,_ in wynik.legenda))
             litery.setToolTip(tr('Po jednym znaku A–Z, a–z lub 0–9 dla każdej cechy, oddzielone spacjami. Puste — automatycznie.'))

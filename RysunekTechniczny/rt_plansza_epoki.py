@@ -94,6 +94,7 @@ PIORA = {
 
 
 # Rozlew farby w litografii pogrubia druk: obrys glifów w kolorze wypełnienia (mm).
+WYSOKOSC_TYTULU = 11.   # pas nad figurami w układzie Leonarda
 ROZLEW = {'tesla': .13, 'edison': .07, 'leonardo': 0.}
 _ZNACZNIK = re.compile(r'<(g|path)\b([^>]*)>')
 
@@ -414,6 +415,7 @@ class Wynik:
     figury: int
     uwagi: list = field(default_factory=list)
     teksty: dict = field(default_factory=dict)
+    litery_na_figurach: tuple = ()   # legenda ma wszystkie litery do edycji, a te rzeczywiście stoją na planszy
 
 
 class Plansza:
@@ -465,17 +467,17 @@ class Plansza:
             self.uklad_leonarda()
         else:
             self.uklad_patentowy()
-        legenda = self.legenda_liter
+        legenda = tuple((a, self.objasnienie(b)) for a, b in self.legenda_liter)
         # Pełne dane są w raporcie i opisie SVG nawet przy braku miejsca.
         self.uwagi.extend(self.technologia)
         brak={c.opis for f in self.figury for c in f.cechy.values() if cecha_technologiczna(c.opis)}-self.odnosniki_technologiczne
         if brak: self.uwagi.append('Nie udało się rozmieścić odnośników do wszystkich cech technologicznych: '+ '; '.join(sorted(brak)))
         self.zglos('Składanie końcowego SVG')
-        return Wynik(self.svg(), legenda, len(self.figury), self.uwagi, dict(self.teksty))
+        return Wynik(self.svg(), legenda, len(self.figury), self.uwagi, dict(self.teksty), tuple(a for a, _ in self.litery_uzyte()))
 
     def svg(self):
         W, H = self.W, self.H
-        leg = '; '.join(f'{a} — {b}' for a, b in self.legenda_liter)
+        leg = '; '.join(f'{a} — {self.objasnienie(b)}' for a, b in self.litery_uzyte())
         wynik = [f'<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" '
                  f'width="{_f(W)}mm" height="{_f(H)}mm" viewBox="0 0 {_f(W)} {_f(H)}" version="1.1" '
                  f'data-studio-styl="{self.styl}">',
@@ -541,6 +543,16 @@ class Plansza:
             alfabet = zamienniki
         self.litery = {o: alfabet[i] for i, o in enumerate(kolejnosc[:len(alfabet)])}
         self.legenda_liter = tuple((self.litery[o], o) for o in kolejnosc[:len(alfabet)])
+
+    def litery_uzyte(self):
+        """Legenda objaśnia litery widoczne na planszy, a nie wszystkie cechy modelu."""
+        return tuple((a, b) for a, b in self.legenda_liter if b in self.uzyte_litery)
+
+    def nazwa_cechy(self, opis):
+        """„część 2” → nazwa obiektu z drzewa modelu, gdy ją znamy."""
+        t = re.fullmatch(r'część (\d+)', opis)
+        czesci = self.dane.get('_czesci') or ()
+        return czesci[int(t.group(1)) - 1] if t and 1 <= int(t.group(1)) <= len(czesci) else opis
 
     # ------------------------------------------------ figury
     @staticmethod
@@ -970,11 +982,14 @@ class Plansza:
         self.przygotuj_litery()
         podpis = self.teksty['wynalazca'] if self.opcje.podpisy else ''
         dol = 8 * k if podpis or self.teksty['slogan'] else 0.
+        gora = WYSOKOSC_TYTULU * k if self.teksty['tytul'] else 0.
         role = [f.rola for f in self.figury]
         rozmiary = [(max(1e-6, g[1] - g[0]), max(1e-6, g[3] - g[2])) for g in (f.granice() for f in self.figury)]
-        pola, wolne = kompozycja_studium(rozmiary, role, (m, m, W - 2 * m, H - 2 * m - dol),
+        pola, wolne = kompozycja_studium(rozmiary, role, (m, m + gora, W - 2 * m, H - 2 * m - dol - gora),
                                          odstep=9. * k, margines=6. * k, udzial=.5)
         y = H - m + 1.5 * k
+        if self.teksty['tytul']:
+            self.tytul_leonarda(self.teksty['tytul'], W / 2, m + 5.5 * k)
         if podpis:
             self.napis_leonarda(podpis, m + 4 * k, y, 5.2 * k, 'left')
         if self.teksty['slogan']:
@@ -990,6 +1005,12 @@ class Plansza:
             self.zglos('Rozmieszczanie odnośników', i, len(self.figury))
             self.odnosniki(f, mapa, bufor, [r for j, r in enumerate(prostokaty) if j != i])
         self.notatki(wolne)
+
+    def tytul_leonarda(self, tekst, x, y):
+        """Nazwa nad studium. Zawsze pisana wprost: w zwierciadle nikt by nie poznał, co przedstawia plansza."""
+        w = self.lit.napis('leonardo', 'notatka', tekst[:1].upper() + tekst[1:], x, y, 8.6 * self.k, self.tusz, 'center',
+                           limit=self.W * .8, minimum=4.5 * self.k)
+        self.warstwy['napisy'].append(f'<g id="tytul" fill-opacity=".92">{w.svg}</g>'); self.zajete.append(_obw(w))
 
     def napis_leonarda(self, tekst, x, y, rozmiar, wyrownanie):
         """Wiersz pismem Leonarda; przy piśmie lustrzanym odbity w miejscu (oś — środek napisu)."""
@@ -1224,13 +1245,18 @@ class Plansza:
         wynik = tr(tekst, self.opcje.jezyk)
         return re.sub(r'(?<=\d),(?=\d)', '.', wynik) if self.opcje.jezyk == 'en' else wynik
 
+    def objasnienie(self, opis):
+        """Nazwę części podajemy tak, jak nazwał ją autor modelu; tłumaczymy tylko opis cechy."""
+        nazwa = self.nazwa_cechy(opis)
+        return nazwa if nazwa != opis else self.slowo(opis)
+
     def notatki(self, wolne):
         """Notatki z rzeczywistych danych modelu, pismem lustrzanym (opcja)."""
         k = self.k; d = self.dane
         bloki = []
         nazwa = (d.get('Nazwa') or '').strip()
         zdania = []
-        if nazwa:
+        if nazwa and not self.teksty['tytul']:   # nazwa stoi już w tytule
             zdania.append(nazwa[:1].upper() + nazwa[1:] + '.')
         if not _puste(d.get('Numer')):
             zdania.append(self.slowo('Nr') + ' ' + str(d['Numer']).strip() + '.')
@@ -1240,7 +1266,7 @@ class Plansza:
         for opis in d.get('_opis', ()):
             zdania.append(self.slowo(skroc_wyliczenie(str(opis))))
         domyslne = {'notatki': ' '.join(zdania),
-                    'legenda': ' '.join(f'{a} — {self.slowo(b)}.' for a, b in self.legenda_liter),
+                    'legenda': ' '.join(f'{a} — {self.objasnienie(b)}.' for a, b in self.litery_uzyte()),
                     'data_leonarda': data_slownie(d.get('Data'), self.opcje.jezyk) + '.' if not _puste(d.get('Data')) else ''}
         for pole, dom in domyslne.items():
             wpis = str(self.opcje.teksty.get(pole) or '').strip()

@@ -44,11 +44,12 @@ def opisy_i_sciany(obs, *, tylko_opisy=False):
     (rt_rozpoznanie_cech). Tekst ma postać zapisu warsztatowego, np.
     „Gwint M3 – 6H”, „Moletowanie RGE 1 DIN 82 na Ø40”.
     """
+    from rt_duzy_model import zrodlo_pelne
     from rt_rozpoznanie_cech import rozpoznaj, opisy
     zdania = []
     przypisania = {}
     zespol = len(obs) > 1
-    nazwy = czytelne_nazwy([getattr(o, 'Label', '') for o in obs])
+    nazwy = czytelne_nazwy([getattr(zrodlo_pelne(o), 'Label', '') for o in obs])
     for i, src in enumerate(obs):
         try:
             r = rozpoznaj(src)

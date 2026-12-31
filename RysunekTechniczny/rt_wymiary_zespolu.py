@@ -25,6 +25,18 @@ def pelne_srednice(v):
     return wynik
 
 
+def bez_powtorzen(wpisy):
+    """[(wpis, wpis do narysowania)]: cztery jednakowe nity to jedno „4×Ø6”, a nie cztery takie same odnośniki."""
+    from dataclasses import replace
+    grupy={}
+    for wpis in wpisy: grupy.setdefault(wpis[0].napis,[]).append(wpis)
+    wynik=[]
+    for (w,refs,opis),*inne in grupy.values():
+        ile=f'{len(inne)+1}×' if inne else ''
+        wynik.append(((w,refs,opis),(replace(w,napis=ile+w.napis,format_spec=ile+w.format_spec),refs,opis)))
+    return wynik
+
+
 def uzupelnij(strony,postep):
     from rt_proces_cad import gotowy
     from rt_warsztat import widoki_strony, plan, utworz_wymiary
@@ -40,15 +52,16 @@ def uzupelnij(strony,postep):
             try:
                 wpisy=pelne_srednice(v)
                 if not wpisy: continue
-                xy,brak=plan(v,[w for w,_,_ in wpisy],rygorystycznie=True)
+                pary=bez_powtorzen(wpisy)
+                xy,brak=plan(v,[w for _,(w,_,_) in pary],rygorystycznie=True)
                 # Każda udana transakcja pozostaje, nawet gdy inny okrąg zawiedzie.
-                for w,refs,opis in wpisy:
+                for (w,refs,opis),rysowany in pary:
                     if w.klucz not in xy: continue
                     aktualne={q.klucz:(q,r,o) for q,r,o in pelne_srednice(v)}
                     if aktualne.get(w.klucz)!=(w,refs,opis):
                         uwagi.append(v.Label+': zmieniona referencja '+str(refs)); continue
                     try:
-                        liczba+=len(utworz_wymiary(v,[(w,refs,opis)],xy))
+                        liczba+=len(utworz_wymiary(v,[rysowany],xy))
                     except Exception as e: uwagi.append(v.Label+' '+str(refs)+': '+str(e))
                 if brak: uwagi.append(v.Label+': pełne okręgi bez miejsca: '+str(len(brak)))
             except Exception as e: uwagi.append(v.Label+': '+str(e))

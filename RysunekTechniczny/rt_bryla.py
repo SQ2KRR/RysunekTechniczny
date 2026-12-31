@@ -28,6 +28,13 @@ def ksztalt_globalny(ob):
     return Part.getShape(ob).copy(False)
 
 
+def ustaw_ksztalt(ob, ksztalt):
+    """Kopia do rysunku stoi tam, gdzie część. Obiekt FreeCAD nadaje kształtowi własne położenie, więc najpierw
+    przejmujemy położenie kształtu; inaczej przesunięte części zespołu wracają do środka układu."""
+    ob.Placement = ksztalt.Placement
+    ob.Shape = ksztalt
+
+
 def body_rodzica(ob):
     rodzic = ob.getParentGeoFeatureGroup() if hasattr(ob, 'getParentGeoFeatureGroup') else None
     return rodzic if rodzic is not None and rodzic.TypeId == 'PartDesign::Body' else None

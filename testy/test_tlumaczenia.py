@@ -101,6 +101,24 @@ class TestKatalogu(unittest.TestCase):
                     brakuje.append(f'{plik.name}: {t.strip()[:120]}')
         self.assertEqual(list(dict.fromkeys(brakuje)), [])
 
+    def test_napisy_przelacznikow_i_tr(self):
+        """„Cale” i „Jednostki” nie mają polskich liter, więc poprzedni test ich nie widzi."""
+        def napisy(w):
+            nazwa = getattr(w.func, 'id', getattr(w.func, 'attr', ''))
+            if not w.args:
+                return []
+            if nazwa in ('Segmenty', 'Lista') and isinstance(w.args[0], ast.List):
+                return [e.elts[1] for e in w.args[0].elts if isinstance(e, ast.Tuple)]
+            return w.args[:1] if nazwa in ('tr', 'przelacznik') else []
+        brakuje = set()
+        for plik in sorted(KATALOG.glob('*.py')):
+            for w in ast.walk(ast.parse(plik.read_text(encoding='utf-8'))):
+                for a in napisy(w) if isinstance(w, ast.Call) else ():
+                    t = a.value.strip() if isinstance(a, ast.Constant) and isinstance(a.value, str) else ''
+                    if re.search('[a-z]{3}', t) and t not in self.katalog and t != 'PNG 300 dpi…' and rt_jezyk.tr(t, 'en') == t:
+                        brakuje.add(f'{plik.name}: {t}')
+        self.assertEqual(sorted(brakuje), [])
+
     def test_zgodna_liczba_wstawianych_wartosci(self):
         for katalog in (self.katalog, self.rosyjski):
             self.assertEqual([k for k, v in katalog.items() if k.count('{}') != v.count('{}')], [])

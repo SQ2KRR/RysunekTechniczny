@@ -77,6 +77,19 @@ def dopracuj(strony, obs, rozpoznania, nowe):
     return uwagi
 
 
+def bez_kompletu(strony, obs):
+    """Osie i gwint umowny na rysunku z samymi gabarytami. Bez nich część z gwintem wyglądałaby jak gładki wałek."""
+    from rt_osie_otworow_cad import osie_arkuszy
+    from rt_rozpoznanie_cech import rozpoznaj
+    if len(obs) != 1 or len(obs[0].Shape.Solids) != 1:
+        return []
+    rozpoznania, uwagi = [rozpoznaj(obs[0])], []
+    for krok in (lambda: osie_arkuszy(strony, obs, rozpoznania), lambda: linie_umowne(strony, obs, rozpoznania, set(), opisz=False)):
+        uwagi += krok()
+        uwagi += przelicz(strony)
+    return uwagi
+
+
 def okregi(strony, nowe):
     from rt_osie_otworow_cad import okregi_podzialowe
     from rt_polecenia import USTAWIENIA
@@ -108,8 +121,8 @@ def wymiary_czesci(strony, obs, rozpoznania, nowe, konieczne):
     return uwagi
 
 
-def linie_umowne(strony, obs, rozpoznania, nowe):
-    """Gwint według normy i zaokrąglone końce rowków."""
+def linie_umowne(strony, obs, rozpoznania, nowe, opisz=True):
+    """Gwint według normy i zaokrąglone końce rowków. Opis gwintu stoi na wymiarze średnicy, więc bez kompletu go nie ma."""
     from rt_bryla import ksztalt_globalny
     from rt_gwint_zewnetrzny import gwint_obiektu, narysuj, oznacz
     from rt_porzadek_cad import konce_rowkow, otwory_na_walcu, ukryj_szwy
@@ -126,7 +139,7 @@ def linie_umowne(strony, obs, rozpoznania, nowe):
         ukryj_szwy(widoki, ksztalt)
         if gwint is not None:
             narysuj(page, widoki, gwint)
-    if gwint is not None:
+    if gwint is not None and opisz:
         uwagi += oznacz(strony[0], _rzuty_czesci(strony[0], obs[0]), gwint, nowe)
     return uwagi
 

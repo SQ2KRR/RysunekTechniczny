@@ -13,7 +13,11 @@ def _barwa(ob):
     return '#' + ''.join(f'{round(255 * float(c)):02x}' for c in kolor[:3])
 
 
-def barwy_bryl(obiekty, ksztalty):
-    """Kod barwy #rrggbb dla każdej bryły każdego obiektu."""
+def barwy_bryl(obiekty, ksztalty=None):
+    """Kod barwy #rrggbb dla każdej figury części. Rzut numeruje całe obiekty, a widok rozłożony ich pojedyncze
+    bryły; wtedy podaj też ksztalty, żeby barwa obiektu powtórzyła się dla każdej jego bryły."""
     from rt_duzy_model import zrodlo_pelne
-    return tuple(_barwa(zrodlo_pelne(o)) for o, k in zip(obiekty, ksztalty) for _ in k.Solids)
+    barwy = [_barwa(zrodlo_pelne(o)) for o in obiekty]
+    if ksztalty is None:
+        return tuple(barwy)
+    return tuple(b for b, k in zip(barwy, ksztalty) for _ in k.Solids)
