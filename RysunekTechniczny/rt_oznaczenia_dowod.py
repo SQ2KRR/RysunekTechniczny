@@ -97,7 +97,7 @@ def rozstaw_kolowy(srodek, srednica, srednica_otworu, osie, refs, wartosc):
     if abs(dist(mapa[refs[0]],mapa[refs[1]])-ocz)>TOL_POZ or abs(wartosc-ocz)>TOL_WART:
         raise ValueError('Para osi nie dowodzi deklarowanego rozstawu.')
     suf = (' (cięciwa); PCD Ø'+liczba(srednica) if n%2 else ' PCD')
-    suf += f'; {n} × Ø{liczba(srednica_otworu)}; co {liczba(360/n)}°'
+    suf += f'; {n} × Ø{liczba(srednica_otworu)} ({liczba(360/n)}°)'
     return DowodOznaczenia('rozstaw', 'Distance', refs, wartosc, suf, n%2==0,
         tuple(sorted((ref,tuple(p),d) for ref,p,d in osie)))
 

@@ -18,7 +18,8 @@ def zgodny_odcinek(a, b):
 def indeksy_widoczne(natywne, widoczne, ukryte, zgodnosc, *, kolejnosc=False):
     """Zwraca indeksy, nie zmienia kształtów i nie scala różnych krawędzi.
 
-    kolejnosc=True wyłącznie po sprawdzeniu wersji i braku krawędzi kosmetycznych.
+    kolejnosc=True wyłącznie przy braku krawędzi kosmetycznych; samą kolejność dowodzi
+    zgodność całej listy natywnej z ciągiem „widoczne, potem ukryte”.
     Brak listy ukrytych (None) oznacza brak podstaw do rozstrzygnięcia.
     """
     n, w = list(natywne), list(widoczne)

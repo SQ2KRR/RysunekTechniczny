@@ -347,6 +347,10 @@ def rejestruj():
     Gui.addCommand('RT_Wymagania', Wymagania())
     lista=['RT_Nowy','RT_Gabaryty','RT_Okregi','RT_Wskaznik','RT_Czulosc',
            'RT_Cechy','RT_UkladWymiarow','RT_RozmiescArkusz','RT_Gwint','RT_Osie','RT_Wymagania','RT_Kontrola']
+    from rt_zmiana_metody_cad import ZmienRzutowanie
+    Gui.addCommand('RT_Rzutowanie', ZmienRzutowanie()); lista.append('RT_Rzutowanie')
+    from rt_autotest_cad import Autotest
+    Gui.addCommand('RT_Autotest', Autotest()); lista.append('RT_Autotest')
     try:
         from rt_szczegoly import Szczegol
         Gui.addCommand('RT_Szczegol', Szczegol()); lista.append('RT_Szczegol')

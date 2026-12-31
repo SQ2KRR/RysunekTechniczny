@@ -7,6 +7,7 @@ są do nich przypięte) w stronę wolnego miejsca. Izometria i tabliczka stoją.
 """
 from rt_jezyk import tr
 MARGINES_MM = 2.0
+ODSTEP_TABLICZKI_MM = 3.
 
 
 def _suma(prostokaty):
@@ -21,6 +22,8 @@ def _przesun(r, dx, dy):
 def przesuniecie(ramka, tresc, zakazane, margines=MARGINES_MM):
     """(dx, dy) mieszczące treść w ramce albo None, gdy się nie da bez kolizji."""
     from rt_plan_wymiarow import przecina
+    zakazane = [(a - ODSTEP_TABLICZKI_MM, b + ODSTEP_TABLICZKI_MM, x - ODSTEP_TABLICZKI_MM, y + ODSTEP_TABLICZKI_MM)
+                for a, b, x, y in zakazane]
     c = _suma(tresc)
     przes = []
     for lo, hi, r_lo, r_hi in ((c[0], c[1], ramka[0], ramka[1]), (c[2], c[3], ramka[2], ramka[3])):
@@ -30,11 +33,25 @@ def przesuniecie(ramka, tresc, zakazane, margines=MARGINES_MM):
             return None  # za szeroko w obie strony — przesunięcie nie pomoże
         przes.append(brak_lo if brak_lo > 0 else -brak_hi if brak_hi > 0 else 0.)
     dx, dy = przes
-    if dx == 0 and dy == 0:
-        return 0., 0.
-    if any(przecina(_przesun(r, dx, dy), z) for r in tresc for z in zakazane):
-        return None
-    return dx, dy
+    for w_bok, w_gore in ((0., 0.), *_od_zakazanych(tresc, zakazane, dx, dy)):
+        ruch = dx + w_bok, dy + w_gore
+        a = _przesun(c, *ruch)
+        w_ramce = ramka[0] <= a[0] and a[1] <= ramka[1] and ramka[2] <= a[2] and a[3] <= ramka[3]
+        if w_ramce and not any(przecina(_przesun(r, *ruch), z) for r in tresc for z in zakazane):
+            return ruch
+    return None
+
+
+def _od_zakazanych(tresc, zakazane, dx, dy):
+    """Dodatkowe przesunięcia odsuwające treść od tabliczki: w górę albo w lewo."""
+    from rt_plan_wymiarow import przecina
+    pary = [(_przesun(r, dx, dy), z) for r in tresc for z in zakazane]
+    pary = [(r, z) for r, z in pary if przecina(r, z)]
+    if not pary:
+        return []
+    w_gore = max(z[3] - r[2] for r, z in pary) + .1
+    w_lewo = min(z[0] - r[1] for r, z in pary) - .1
+    return sorted([(0., w_gore), (w_lewo, 0.)], key=lambda p: abs(p[0]) + abs(p[1]))
 
 
 def dosun_do_ramki(page):

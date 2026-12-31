@@ -40,14 +40,27 @@ def linie_niewidoczne(strony):
 def dopracuj(strony, obs, rozpoznania, nowe):
     """Wymiary ze szkiców, położenia otworów, osie, odnośniki gwintów, moletowania i faz."""
     from rt_dopasowanie_ramki_cad import dosun_arkusze
+    from rt_bryla import ksztalt_globalny
+    from rt_porzadek_cad import dopasuj_do_arkusza, uporzadkuj
+    from rt_rowki import rowki
     from rt_objasnienia_cad import uzupelnij as objasnij
     from rt_osie_otworow_cad import osie_arkuszy
     from rt_wymiary_szkicu_cad import uzupelnij_wymiary
-    uwagi = []
-    for krok in (lambda: uzupelnij_wymiary(strony, obs, rozpoznania),
+    wpusty = rowki(ksztalt_globalny(obs[0]), rozpoznania[0]) if len(obs) == 1 else []
+    uwagi, konieczne, bylo = [], set(), {o.Name for o in strony[0].Document.Objects} - set(nowe)
+
+    def utworzone():
+        return {o.Name for o in strony[0].Document.Objects} - bylo
+
+    for krok in (lambda: uzupelnij_wymiary(strony, obs, rozpoznania, wpusty),
+                 lambda: wymiary_czesci(strony, obs, rozpoznania, utworzone(), konieczne),
+                 lambda: uporzadkuj(strony, utworzone(), konieczne),
+                 lambda: dosun_arkusze(strony),
+                 lambda: dopasuj_do_arkusza(strony, utworzone()),
                  lambda: dosun_arkusze(strony),
                  lambda: osie_arkuszy(strony, obs, rozpoznania),
-                 lambda: objasnij(strony, obs, rozpoznania, nowe)):
+                 lambda: linie_umowne(strony, obs, rozpoznania, utworzone()),
+                 lambda: objasnij(strony, obs, rozpoznania, utworzone())):
         try:
             uwagi.extend(krok())
         except Exception as e:
@@ -55,6 +68,43 @@ def dopracuj(strony, obs, rozpoznania, nowe):
             App.Console.PrintWarning(tr(f'Rysunek Techniczny: dopracowanie arkusza — {type(e).__name__}: {e}\n'))
             uwagi.append(f'Dopracowanie arkusza: {type(e).__name__}: {e}')
         uwagi.extend(przelicz(strony))
+    return uwagi
+
+
+def _rzuty_czesci(page, zrodlo):
+    from rt_bryla import ten_sam
+    from rt_warsztat import widoki_strony
+    return [v for v in widoki_strony(page) if any(ten_sam(o, zrodlo) for o in (getattr(v, 'Source', ()) or ()))]
+
+
+def wymiary_czesci(strony, obs, rozpoznania, nowe, konieczne):
+    """Stopnie wałka, rowki, gwint. Tylko pojedyncza część: w zespole te wymiary należą do rysunków części."""
+    from rt_wymiary_czesci_cad import uzupelnij
+    if len(obs) != 1:
+        return []
+    page = strony[0]
+    dodane, uwagi = uzupelnij(page, _rzuty_czesci(page, obs[0]), obs[0], rozpoznania[0], nowe)
+    konieczne.update(dodane)
+    return uwagi
+
+
+def linie_umowne(strony, obs, rozpoznania, nowe):
+    """Gwint według normy i zaokrąglone końce rowków."""
+    from rt_bryla import ksztalt_globalny
+    from rt_gwint_zewnetrzny import gwint_obiektu, narysuj, oznacz
+    from rt_porzadek_cad import konce_rowkow
+    from rt_rowki import rowki
+    if len(obs) != 1:
+        return []
+    gwint, uwagi = gwint_obiektu(obs[0]), []
+    wpusty = rowki(ksztalt_globalny(obs[0]), rozpoznania[0])
+    for page in strony:
+        widoki = _rzuty_czesci(page, obs[0])
+        konce_rowkow(widoki, wpusty)
+        if gwint is not None:
+            narysuj(page, widoki, gwint)
+    if gwint is not None:
+        uwagi += oznacz(strony[0], _rzuty_czesci(strony[0], obs[0]), gwint, nowe)
     return uwagi
 
 

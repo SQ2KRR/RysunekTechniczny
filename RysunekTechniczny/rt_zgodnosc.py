@@ -1,7 +1,7 @@
 """Dobór rzeczywistych wartości wyliczeniowych TechDraw i opis środowiska; bez zależności od GUI."""
 import traceback
 
-WERSJA = '1.8'
+WERSJA = '2.0'
 
 
 def klucz(wartosc):

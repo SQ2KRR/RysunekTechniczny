@@ -145,9 +145,23 @@ def przeszkody(page):
     """Granice pola rysunku i zajęte prostokąty arkusza (mm, Y w górę)."""
     from rt_audyt_ukladu_cad import odczytaj
     from rt_audyt_ukladu import obwiednia_wymiaru
+    from rt_porzadek_cad import wymiary_na_arkuszu
     gr, tab, obrysy, wymiary = odczytaj(page)
-    zajete = [*tab, *obrysy.values(), *(obwiednia_wymiaru(d) for d in wymiary)]
+    zajete = [*tab, *obrysy.values(), *(obwiednia_wymiaru(d) for d in wymiary), *wymiary_na_arkuszu(page), *_litery_przekrojow(page)]
     return gr, zajete
+
+
+def _litery_przekrojow(page):
+    from rt_izometria import pomocnicza
+    from rt_porzadek_cad import obszary_sladow
+    from rt_wskaznik import widoki_strony
+    wynik = []
+    for v in widoki_strony(page):
+        if pomocnicza(v) or v.isDerivedFrom('TechDraw::DrawViewSection'):
+            continue
+        x, y = na_arkusz(v, (0., 0.))
+        wynik += [(a + x, b + x, c + y, d + y) for a, b, c, d in obszary_sladow(v)]
+    return wynik
 
 
 def obwiednia_tekstu(xy, tekst, dx=1.):
@@ -639,8 +653,9 @@ def objasnij_faze(page, cecha, gr, zajete, widoki, nowe=None):
         if not widoczne:
             continue
         a, b = widoczne[0]
-        wymiary = [d for c in grupa for p, q in odcinki_fazy(u, c)
-                   for d in wymiary_odcinka(page, v, u, p, q, c.dane['nogi'])]
+        # Odnośnik na jednym rzucie zastępuje wymiary nóg na wszystkich.
+        wymiary = [d for w in widoki if not pomocnicza(w) for uw in (Uklad(w),) for c in grupa
+                   for p, q in odcinki_fazy(uw, c) for d in wymiary_odcinka(page, w, uw, p, q, c.dane['nogi'])]
         wymiary = list({d.Name: d for d in wymiary}.values())
         if any(nowe is None or d.Name not in nowe for d in wymiary):
             return [f'{v.Label}: fazę {tekst} opisują wymiary użytkownika — bez zmian.']

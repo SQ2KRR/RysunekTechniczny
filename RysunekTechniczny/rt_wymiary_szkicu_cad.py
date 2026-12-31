@@ -71,6 +71,32 @@ def _obwiednia(u):
     return min(p[0] for p in pkt), max(p[0] for p in pkt), min(p[1] for p in pkt), max(p[1] for p in pkt)
 
 
+def klucz_wymiaru(v, u, d):
+    """(oś 3D, od, do) wymiaru poziomego albo pionowego; None dla pozostałych."""
+    nazwy = [n for ob, pod in d.References2D for n in pod if n]
+    pkt = _punkty_odniesien(v, nazwy)
+    if d.isDerivedFrom('TechDraw::DrawViewDimExtent') or not nazwy:
+        ob = _obwiednia(u)
+        if ob is None:
+            return None
+        pkt = [(ob[0], ob[2]), (ob[1], ob[3])]
+    i = _os_wymiaru(str(d.Type), pkt)
+    if i is None:
+        return None
+    os3 = (u.x, u.y)[i]
+    return (os3, *(_model_wzdluz(u, os3, w, 'xy'[i]) for w in (min(p[i] for p in pkt), max(p[i] for p in pkt))))
+
+
+def _os_wymiaru(typ, pkt):
+    """0 poziomo, 1 pionowo. Rozstaw typu Distance też bywa poziomy albo pionowy."""
+    if typ in ('DistanceX', 'DistanceY'):
+        return ('DistanceX', 'DistanceY').index(typ) if len(pkt) >= 2 else None
+    if typ != 'Distance' or len(pkt) != 2:
+        return None
+    dx, dy = (abs(pkt[0][i] - pkt[1][i]) for i in (0, 1))
+    return 0 if dy <= TOL_MM < dx else 1 if dx <= TOL_MM < dy else None
+
+
 def klucze_arkusza(page):
     from rt_warsztat import widoki_strony, wymiary_widoku
     k = Klucze()
@@ -81,28 +107,13 @@ def klucze_arkusza(page):
             continue
         for d in wymiary_widoku(v):
             try:
-                typ = str(d.Type)
-                if typ in ('Diameter', 'Radius'):
+                if str(d.Type) in ('Diameter', 'Radius'):
                     w = abs(float(d.getRawValue()))
-                    k.srednice.add(w * (2 if typ == 'Radius' else 1))
+                    k.srednice.add(w * (2 if str(d.Type) == 'Radius' else 1))
                     continue
-                if typ not in ('DistanceX', 'DistanceY'):
-                    continue
-                os_widoku = 'x' if typ == 'DistanceX' else 'y'
-                os3 = u.x if os_widoku == 'x' else u.y
-                i = 0 if os_widoku == 'x' else 1
-                nazwy = [n for ob, pod in d.References2D for n in pod if n]
-                if d.isDerivedFrom('TechDraw::DrawViewDimExtent') or not nazwy:
-                    ob = _obwiednia(u)
-                    if ob is None:
-                        continue
-                    wsp = ob[0:2] if i == 0 else ob[2:4]
-                else:
-                    pkt = _punkty_odniesien(v, nazwy)
-                    if len(pkt) < 2:
-                        continue
-                    wsp = (min(p[i] for p in pkt), max(p[i] for p in pkt))
-                k.dodaj(os3, *(_model_wzdluz(u, os3, w, os_widoku) for w in wsp))
+                klucz = klucz_wymiaru(v, u, d)
+                if klucz is not None:
+                    k.dodaj(*klucz)
             except (ValueError, RuntimeError, AttributeError, TypeError, IndexError):
                 continue
     return k
@@ -301,6 +312,17 @@ def _wymiar_srodka(v, nazwa_srodka, os_widoku):
                for d in wymiary_widoku(v))
 
 
+def _wzor_od_bazy(v, srodki, os_widoku):
+    """Czy jakiś wymiar łączy wzór otworów z czymś spoza wzoru."""
+    from rt_warsztat import wymiary_widoku
+    typ = 'DistanceX' if os_widoku == 'x' else 'DistanceY'
+    for d in wymiary_widoku(v):
+        nazwy = [n for _, pod in d.References2D for n in pod if n]
+        if str(d.Type) == typ and len(nazwy) == 2 and sum(n in srodki for n in nazwy) == 1:
+            return True
+    return False
+
+
 def _baza_osiowa(u, punkty, cechy):
     """Środek głównej osi części obrotowej widocznej od czoła (wierzchołek rzutu) albo None."""
     for c in sorted(cechy, key=lambda c: -(c.srednica or 0)):
@@ -356,6 +378,7 @@ def polozenia_otworow(page, widoki, cechy, klucze):
     na_okregu = {i for c in cechy if c.rodzaj == 'wzor_otworow' and c.dane.get('pcd') for i in c.sciany}
     otwory = [c for c in otwory if not set(c.sciany) & na_okregu]
     dodano, uwagi = 0, []
+    opisane = set()   # wspornik ma otwory w dwóch ścianach, więc każdy szuka własnego rzutu
     for v in widoki:
         if v.isDerivedFrom('TechDraw::DrawViewSection') or v.isDerivedFrom('TechDraw::DrawViewDetail'):
             continue
@@ -369,7 +392,6 @@ def polozenia_otworow(page, widoki, cechy, klucze):
             continue
         baza_osi = _baza_osiowa(u, punkty, cechy)
         wpisy = []
-        widziane = 0
         srodki_wzorow = {}
 
         def dodaj(i, na, pa, nb, pb, opis, u=u, wpisy=wpisy):
@@ -389,7 +411,7 @@ def polozenia_otworow(page, widoki, cechy, klucze):
                 dodaj(i, ns, srodek, *baza, 'Położenie otworu')
 
         for c in otwory:
-            if abs(abs(_dot(u.d, c.os.kierunek)) - 1) > 1e-4:
+            if id(c) in opisane or abs(abs(_dot(u.d, c.os.kierunek)) - 1) > 1e-4:
                 continue
             koniec = max(c.zakres, key=lambda t: u.glebia(c.os.punkt_na(t)))
             srodek = widoczny_okrag(u, c.os.punkt_na(koniec), c.srednica / 2)
@@ -398,7 +420,7 @@ def polozenia_otworow(page, widoki, cechy, klucze):
             ns = _wierzcholek(punkty, srodek, .02)
             if ns is None:
                 continue
-            widziane += 1
+            opisane.add(id(c))
             nr_wzoru = next((k for k, sciany in enumerate(wzory) if sciany & set(c.sciany)), None)
             if nr_wzoru is not None:
                 if c.dane.get('kat', 0) < pi - 1e-6:
@@ -409,25 +431,24 @@ def polozenia_otworow(page, widoki, cechy, klucze):
                 if not _wymiar_srodka(v, ns, os_widoku):
                     dodaj_od_bazy(ns, srodek, i)
         for srodki in srodki_wzorow.values():
-            if any(_wymiar_srodka(v, n, o) for n, _ in srodki for o in 'xy'):
-                continue  # rozstaw albo położenie wzoru jest już na arkuszu
+            # Sam rozstaw nie mówi, gdzie leży wzór; sprawdzamy więc bazę osobno dla każdego kierunku.
             pierwszy = min(srodki, key=lambda s: (s[1][0], -s[1][1]))
-            for i in (0, 1):
-                dodaj_od_bazy(*pierwszy, i)
+            nazwy = {n for n, _ in srodki}
+            for i, os_widoku in ((0, 'x'), (1, 'y')):
+                if not _wzor_od_bazy(v, nazwy, os_widoku):
+                    dodaj_od_bazy(*pierwszy, i)
             for (n, p), (m, q), i in _rozstawy_wzoru(srodki):
                 dodaj(i, n, p, m, q, 'Rozstaw otworów')
         if wpisy:
             n, uw = utworz(v, u, wpisy)
             dodano += n
             uwagi += uw
-        if widziane:
-            break  # położenia na pierwszym rzucie, który pokazuje otwory od czoła
     return dodano, uwagi
 
 
 # ---------------------------------------------------------------- całość
 
-def uzupelnij_wymiary(strony, obs, rozpoznania):
+def uzupelnij_wymiary(strony, obs, rozpoznania, wpusty=()):
     """Wymiary ze szkiców, potem brakujące położenia otworów. Zwraca uwagi raportu."""
     from rt_bryla import ten_sam
     from rt_warsztat import widoki_strony
@@ -443,7 +464,7 @@ def uzupelnij_wymiary(strony, obs, rozpoznania):
                 uwagi += uw
                 if n:
                     uwagi.append(f'{page.Label}: wymiary ze szkicu — {n}.')
-                m, uw = polozenia_otworow(page, widoki, r.cechy, klucze)
+                m, uw = polozenia_otworow(page, widoki, [c for c in r.cechy if not any(w.obejmuje(c) for w in wpusty)], klucze)
                 uwagi += uw
                 if m:
                     uwagi.append(f'{page.Label}: położenie otworów od krawędzi — {m}.')

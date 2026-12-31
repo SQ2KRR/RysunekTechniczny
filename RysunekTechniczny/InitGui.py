@@ -6,7 +6,7 @@ class RysunekTechnicznyWorkbench(Gui.Workbench):
     # na etapie rejestracji potrzebne są jedynie FreeCADGui i biblioteka standardowa.
     MenuText = 'Rysunek Techniczny'
     ToolTip = 'Automatyczne rysunki wykonawcze na natywnym TechDraw'
-    WersjaStudio = '1.8'
+    WersjaStudio = '2.0'
 
     def __init__(self):
         # FreeCAD kompiluje InitGui.py z pełną ścieżką. Globalne __file__
@@ -32,7 +32,7 @@ class RysunekTechnicznyWorkbench(Gui.Workbench):
         from rt_panel_model import GRUPY, NATYWNE_WYMIARY
         from rt_bezpieczny_wymiar import rejestruj_natywne
         rejestruj_natywne(NATYWNE_WYMIARY)
-        skroty=['RT_Nowy','RT_Gabaryty','RT_Okregi','RT_Wskaznik','RT_RozmiescArkusz','RT_Kontrola']
+        skroty=['RT_Nowy','RT_Gabaryty','RT_Okregi','RT_Wskaznik','RT_RozmiescArkusz','RT_Rzutowanie','RT_Kontrola']
         try:
             import rt_panel
             Gui.addCommand('RT_Panel',rt_panel.PoleceniePanelu())

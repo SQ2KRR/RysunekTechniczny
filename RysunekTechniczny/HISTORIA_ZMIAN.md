@@ -1,5 +1,29 @@
 # Historia zmian
 
+## 2.0 — 31.12.2026
+
+Naprawione błędy, które wykrył autotest wersji 1.9. Teraz przechodzi 10 z 10 części w obu rzutowaniach.
+
+- **Rowki wpustowe** na wałku i w piaście mają szerokość, długość, położenie od czoła i głębokość (d − t1 na wałku, d + t2 w piaście). Wałek dostaje przekrój przez rowek, a zaokrąglone końce rowka są okrągłe także na papierze.
+- **Modelowany gwint zewnętrzny** ma oznaczenie, na przykład M16, długość i umowny rysunek według PN-EN ISO 6410-1 zamiast zwojów. Rozmiar pochodzi z dodatku Gwintownik albo z pomiaru zwojów. Klasę tolerancji podajesz sam.
+- **Średnice otworów i promienie nie giną**, gdy rysunek ma linie niewidoczne. W FreeCAD 26.3 ginęły na przykład na płycie z kieszenią.
+- Długość czopu obejmuje fazę. Otwory i kieszenie mają położenie od brzegów. Otwór przecięty rowkiem ma średnicę.
+- Jednakowe zaokrąglenia opisuje jeden wymiar, na przykład 4×R5.
+- Krótsze wymiary stoją bliżej części, każdy po stronie tego, co opisuje. Linie mają odstęp co najmniej 5,6 mm i omijają litery przekroju, tabliczkę i sąsiednie rzuty.
+- Znikły powtórzone wymiary, zamknięte łańcuchy, podwójny opis fazy i drugi, identyczny rzut wałka.
+- Na okręgu podziałowym zamiast „co 60°” jest samo (60°), zrozumiałe w każdym języku.
+- Zmiana rzutowania na ciasnym arkuszu przestawia wymiary, gdy rzuty weszły na napisy. Na bardzo pełnym arkuszu lepiej utworzyć rysunek od nowa; dodatek wymieni zasłonięte napisy.
+- Przekrój przez rowek i umowny gwint powstają w stylach ISO i warsztatowym. W pozostałych stylach szerokość i głębokość rowka oraz oznaczenie modelowanego gwintu dodaj ręcznie.
+- Autotest ma dziesiątą część: płytę z kieszenią i zaokrąglonymi narożami.
+
+## 1.9 — 31.12.2026
+
+- **Rzutowanie europejskie albo amerykańskie jednym kliknięciem.** Przełącznik z symbolem jest w karcie „Najważniejsze ustawienia”. Zmienia nowe rysunki i arkusz otwarty w oknie: rzuty zmieniają miejsce, symbol w tabliczce też, a wymiary i ręczne poprawki zostają. Działa w obie strony, Ctrl+Z cofa.
+- To samo robi przycisk **Rzutowanie: Europa ↔ USA** na pasku narzędzi, na przykład dla rysunku otrzymanego od kogoś z innego kraju.
+- Przy pierwszym uruchomieniu w systemie z ustawieniami USA lub Kanady wybrane jest rzutowanie amerykańskie. Wcześniejszy wybór zostaje.
+- **Autotest na częściach wzorcowych** (menu ☰, „Dane wykonawcze i kontrola”). Dodatek rysuje dziewięć części o znanych wymiarach: wałki, rowki wpustowe, gwinty, kołnierz, wspornik. Potem sprawdza komplet wymiarów i zasady norm. Raport można skopiować i wysłać.
+- Autotest znalazł błędy w siedmiu z dziewięciu części. Ta wersja jeszcze ich nie poprawia; kolejność prac jest w [planie](https://github.com/SQ2KRR/RysunekTechniczny/blob/main/docs/PLAN_WYMIAROWANIA.md).
+
 ## 1.8 — 31.12.2026
 
 - Po angielsku i rosyjsku obok polskiej nazwy jest dopisek, co dodatek robi: **Rysunek Techniczny (Technical Drawing)**. Widać go na liście środowisk, w menu i na stronie projektu. Po polsku nazwa jest bez zmian.

@@ -57,8 +57,9 @@ def widoczne_luki(v):
     widoczne = opisy(krawedzie_rzutu(v.getVisibleEdges))
     ukryte = opisy(krawedzie_rzutu(v.getHiddenEdges)) if hasattr(v, 'getHiddenEdges') else None
     natywne = luki_widoku(v)
-    # Porządek potwierdzony w źródłach tej wersji FreeCAD.
-    kolejnosc = tuple(App.Version()[:3]) == ('1', '1', '3')
+    # Nie pytamy o wersję FreeCAD: gdy cała lista natywna zgadza się element po elemencie
+    # z „widoczne, potem ukryte”, wskazany indeks ma geometrię widocznej krawędzi.
+    kolejnosc = True
     geometria = []
     for luk in natywne:
         if not hasattr(v, 'getCosmeticEdgeBySelection'):
@@ -141,7 +142,7 @@ def _proste_rzutu(v, *, ukryte_docelowe):
     def lista(krawedzie):
         return [p for e in krawedzie if (p:=opis(e,s)) is not None]
     widoczne, ukryte = lista(krawedzie_rzutu(v.getVisibleEdges)), lista(krawedzie_rzutu(v.getHiddenEdges))
-    kolejnosc = tuple(App.Version()[:3]) == ('1','1','3')
+    kolejnosc = True  # dowodem jest zgodność całej sekwencji, jak w widoczne_luki
     natywne, kosmetyczne = [], []
     for i in range(10000):
         try: e = v.getEdgeByIndex(i)

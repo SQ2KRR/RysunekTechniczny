@@ -1,7 +1,7 @@
 <!-- Ten plik tworzy SQ2KRR/standard/zbuduj.py. Zmieniaj dane w SQ2KRR/standard/projekty/RysunekTechniczny.json. -->
 <p align="center"><img src="grafiki/naglowek.webp" width="100%" alt="Rysunek Techniczny"></p>
 
-# Rysunek Techniczny (Technical Drawing) 1.8
+# Rysunek Techniczny (Technical Drawing) 2.0
 
 **Polski** · [English](README.en.md) · [Русский](README.ru.md)
 
@@ -11,9 +11,9 @@ Zaznaczasz bryłę, wybierasz styl, a dodatek proponuje rzuty, przekroje i wymia
 
 | Wersja | Stan | Wymagania | Licencja |
 |:---:|:---:|:---:|:---:|
-| 1.8 | do prób | FreeCAD 1.0+, TechDraw | [MIT](LICENSE) |
+| 2.0 | do prób | FreeCAD 1.0+, TechDraw | [MIT](LICENSE) |
 
-### [⬇ Pobierz wersję 1.8](https://github.com/SQ2KRR/RysunekTechniczny/raw/main/docs/downloads/RysunekTechniczny-1.8.zip)
+### [⬇ Pobierz wersję 2.0](https://github.com/SQ2KRR/RysunekTechniczny/raw/main/docs/downloads/RysunekTechniczny-2.0.zip)
 
 <table>
 <tr>
@@ -25,8 +25,8 @@ Zaznaczasz bryłę, wybierasz styl, a dodatek proponuje rzuty, przekroje i wymia
 
 ## Możliwości
 
-- Automatyczne rzuty, przekroje, izometria i wymiary
-- Opisy otworów, gwintów i moletowania
+- Automatyczne rzuty, przekroje, izometria i wymiary; rzutowanie europejskie albo amerykańskie
+- Opisy otworów, gwintów, rowków wpustowych i moletowania
 - Osiem stylów: ISO, warsztatowy, Lwów 1931, GOST, Leonardo, Edison, Tesla i plakat
 - Tabliczki rysunkowe i stała numeracja
 - Eksport SVG, PDF i PNG 300 dpi
@@ -51,13 +51,14 @@ Zaznaczasz bryłę, wybierasz styl, a dodatek proponuje rzuty, przekroje i wymia
 ## Zanim użyjesz
 
 - Przed wykonaniem części sprawdź rzuty, wymiary i tolerancje.
-- Wersję 1.7 sprawdzono w FreeCAD 26.3 pod Linuksem, po polsku, angielsku i rosyjsku. Zgłoszony w Windows błąd z kołnierzem i modelowanym gwintem pozostaje otwarty.
+- Wersję 2.0 sprawdzono w FreeCAD 26.3 pod Linuksem, na dziesięciu częściach wzorcowych w obu rzutowaniach. Klasę tolerancji gwintu podajesz sam. Zgłoszony w Windows błąd z kołnierzem i modelowanym gwintem pozostaje otwarty.
 - Plansze historyczne to współczesne interpretacje, a nie dokumenty patentowe.
 
 ## Dokumentacja
 
 - [Instalacja i pomoc](docs/INSTALL.md)
 - [Galeria 18 przykładów](docs/GALLERY.md)
+- [Plan poprawek wymiarowania](docs/PLAN_WYMIAROWANIA.md)
 - [Historia zmian](CHANGELOG.md)
 - [Materiały innych autorów](THIRD_PARTY.md)
 - [Szczegółowy opis](docs/OPIS_SZCZEGOLOWY.md)

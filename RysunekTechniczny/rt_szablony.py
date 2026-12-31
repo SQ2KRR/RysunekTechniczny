@@ -55,6 +55,18 @@ def symbol_rzutowania(x,y,szer,wys,h=3.0,metoda='E') :
             f'<path d="M{sx-0.6:g} {sy:g} H{sx+2*h+0.6:g} M{kx-h-0.6:g} {sy:g} H{kx+h+0.6:g} M{kx:g} {sy-h-0.6:g} V{sy+h+0.6:g}" {osie}/>']
 
 
+def ikona_metody(metoda):
+    """Symbol rzutowania na przycisk panelu. Szary czytelny na jasnym i ciemnym tle."""
+    from PySide import QtCore, QtGui, QtSvg
+    znak=''.join(symbol_rzutowania(0,0,17,8,metoda=metoda)[1:]).replace('black','#8a94a0')
+    dane=f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 17 8">{znak}</svg>'.encode()
+    obraz=QtGui.QPixmap(136,64); obraz.fill(QtCore.Qt.transparent)
+    malarz=QtGui.QPainter(obraz)
+    try: QtSvg.QSvgRenderer(QtCore.QByteArray(dane)).render(malarz)
+    finally: malarz.end()
+    return obraz
+
+
 def svg(nazwa,styl,pion=False,postarzenie=100,tabliczka="standard",ramka="auto",metoda='E',*,kontrola_pn=False,jezyk_tabliczki='pl'):
     if jezyk_tabliczki not in NAGLOWKI or (jezyk_tabliczki!='pl' and (kontrola_pn or styl not in ('iso','warsztat'))):
         raise ValueError('Niedozwolony język tabliczki dla tego profilu.')

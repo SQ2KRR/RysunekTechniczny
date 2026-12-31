@@ -54,7 +54,7 @@ def zgodny_napis(tekst, rodzaj, wartosc, pcd=False):
     if rodzaj not in ('DistanceX', 'DistanceY', 'Distance', 'Diameter', 'Radius', 'Angle3Pt'):
         return False
     if pcd and rodzaj!='Distance': return False
-    prefiks = r'[Ø⌀ø]\s*' if pcd else {'Diameter':r'(?:\d+\s*[×x]\s*)?[Ø⌀ø]\s*','Radius':r'R\s*'}.get(rodzaj,'')
+    prefiks = r'[Ø⌀ø]\s*' if pcd else {'Diameter':r'(?:\d+\s*[×x]\s*)?[Ø⌀ø]\s*','Radius':r'(?:\d+\s*[×x]\s*)?R\s*'}.get(rodzaj,'')
     sufiks = r'\s+PCD' if pcd else ''
     jednostka = r'°' if rodzaj=='Angle3Pt' else r'(?:mm)?'
     if rodzaj=='Angle3Pt' and wartosc>=180: return False

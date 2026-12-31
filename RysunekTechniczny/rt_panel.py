@@ -257,6 +257,14 @@ class Panel(Q.QDockWidget):
         self.procent_podst.setVisible(self.tryb_skali.currentIndex()==2)
         self.tryb_skali.currentIndexChanged.connect(lambda i:self.procent_podst.setVisible(i==2))
         fa.addRow(tr('Podziałka'),w)
+        self.metoda_podst=S.Segmenty([('E','Europejskie'),('A','Amerykańskie')],self.metoda.currentData())
+        from rt_szablony import ikona_metody
+        for k,b in self.metoda_podst.przyciski.items():
+            b.setIcon(QtGui.QIcon(ikona_metody(k))); b.setIconSize(QtCore.QSize(34,16)); b.setToolButtonStyle(QtCore.Qt.ToolButtonTextBesideIcon)
+        self.metoda_podst.setToolTip(tr('Europejskie: pierwszy kąt, widok z góry leży pod głównym. Amerykańskie: trzeci kąt, widok z góry leży nad głównym. Zmiana obejmuje nowe rysunki i arkusz otwarty w oknie.'))
+        self.metoda_podst.zmieniono.connect(self.wybrano_metode)
+        self.metoda.currentIndexChanged.connect(lambda _:self.metoda_podst.ustaw(self.metoda.currentData()))
+        fa.addRow(tr('Rzutowanie'),self.metoda_podst)
         prz=S.Segmenty([('Brak','Bez przekroju'),('Pionowy','Pionowy'),('Poziomy','Poziomy')],self.przekroj.currentText())
         prz.zmieniono.connect(self.przekroj.setCurrentText); self.przekroj.currentTextChanged.connect(prz.ustaw)
         prz.setToolTip(tr('Przekrój osiowy A–A. W trybie automatycznym program sam dodaje przekroje, gdy model ma ukryte wnętrze.'))
@@ -419,8 +427,9 @@ class Panel(Q.QDockWidget):
         self.miniatura_ramki=Q.QLabel(); self.miniatura_ramki.setAlignment(QtCore.Qt.AlignCenter); f.addRow(self.miniatura_ramki)
         self.ramka.currentIndexChanged.connect(self.odswiez_ramke)
         self.metoda=Q.QComboBox(); self.metoda.addItem(tr('Pierwszy kąt (E) — europejski'),'E'); self.metoda.addItem(tr('Trzeci kąt (A) — amerykański'),'A')
-        self.metoda.setToolTip(tr('Pierwszy kąt: góra poniżej, lewy po prawej. Trzeci kąt: góra powyżej, lewy po lewej. Dotyczy nowego arkusza, nie zmienia istniejących referencji.'))
-        self.metoda.setCurrentIndex(max(0,self.metoda.findData(self.pref.GetString('MetodaRzutowania','E')))); f.addRow(tr('Rzutowanie'),self.metoda)
+        self.metoda.setToolTip(tr('Pierwszy kąt: góra poniżej, lewy po prawej. Trzeci kąt: góra powyżej, lewy po lewej. Dotyczy nowych arkuszy.'))
+        from rt_rzutowanie import domyslna_metoda
+        self.metoda.setCurrentIndex(max(0,self.metoda.findData(self.pref.GetString('MetodaRzutowania',domyslna_metoda(QtCore.QLocale.system().name()))))); f.addRow(tr('Rzutowanie'),self.metoda)
         from rt_podklad import SIATKI
         self.barwy_siatki=self.pref.GetString('BarwySiatki1','')
         self.siatka=Q.QComboBox()
@@ -1146,6 +1155,25 @@ class Panel(Q.QDockWidget):
         self.pref.SetBool('SiatkaDruk',self.siatka_druk.isChecked())
         self.pokaz_ramke(); self.zaplanuj_podglad()
 
+    def wybrano_metode(self,metoda):
+        """Przełącznik rzutowania: ustawienie dla nowych rysunków i arkusz, na który patrzy użytkownik."""
+        if self.metoda.currentData()==metoda: return
+        self.metoda.setCurrentIndex(self.metoda.findData(metoda))
+        from rt_rzutowanie import z_arkusza
+        from rt_zmiana_metody_cad import arkusz_w_oknie, opis_zmiany, zmien
+        page=arkusz_w_oknie()
+        if page is None: return
+        def akcja():
+            if z_arkusza(page)==metoda: return 'Nowe rysunki powstaną w wybranym rzutowaniu.'
+            zmien(page,metoda)
+            return opis_zmiany(page,metoda)
+        self.wykonaj('Zmiana rzutowania',akcja)
+
+    def przyjmij_metode(self,metoda,komunikat):
+        """Arkusz zmieniono poleceniem z paska; panel ma pokazywać ten sam wybór."""
+        self.metoda.setCurrentIndex(self.metoda.findData(metoda))
+        self.status.ustaw(komunikat,'ok')
+
     def zastosuj_ramke(self,*_):
         def akcja():
             from rt_wyglad_cad import zastosuj_ramke
@@ -1745,6 +1773,13 @@ class Panel(Q.QDockWidget):
             if zrodla is not None: obs=zrodla
             elif self.styl in STYLE_PLANSZ: obs=self.modele_planszy()
             else: obs=self.zrodla_wykonawcze()
+            # Rysunek wykonawczy jednej części: gwint umowny, bez zbędnych rzutów, z przekrojem przez rowek.
+            normowy = tryb in ('auto','polauto') and not wewnetrznie and len(obs)==1 and self.styl in ('iso','warsztat')
+            uwagi_gwintu_modelu = []
+            if normowy:
+                from rt_gwint_zewnetrzny import do_rysunku
+                self.postep('Rozpoznawanie gwintu')
+                ob,uwagi_gwintu_modelu=do_rysunku(obs[0]); obs=[ob]
             ustawienia=self.ustawienia_kreatora()
             if pn:
                 import rt_pn
@@ -1820,7 +1855,9 @@ class Panel(Q.QDockWidget):
                 arkusze=utworz_arkusze(obs,analiza,decyzje,dane,wyglad,izometria=self.izometria.isChecked() and tryb not in ("auto","polauto"),
                                         zglos_uwage=zglos_uwage)
             nowe_gabaryty={o.Name for o in obs[0].Document.Objects if o.Name not in przed and getattr(o,"RTGabaryt","")}
-            strony=arkusze.strony; msg=arkusze.opis(); bledy=[*arkusze.bledy, *uwagi_rzutow]
+            strony=arkusze.strony; msg=arkusze.opis(); bledy=[*arkusze.bledy, *uwagi_rzutow, *uwagi_gwintu_modelu]
+            if normowy and strony and not trzy_rzuty and not zlozeniowy:
+                bledy.extend(self.dobierz_rzuty(strony[0],obs[0]))
             if tryb=='auto' and analiza.raport.strip():
                 msg+=' '+analiza.raport.strip()
             if odzysk: msg+=' '+odzysk
@@ -1997,6 +2034,16 @@ class Panel(Q.QDockWidget):
             return msg
         if wewnetrznie: return akcja()
         self.wykonaj('Analiza modelu',akcja)
+
+    def dobierz_rzuty(self,page,zrodlo):
+        """Zbędny rzut i brakujący przekrój zmieniają układ, dlatego idą przed wymiarami."""
+        from rt_porzadek_cad import usun_rowny_rzut
+        from rt_wymiary_czesci_cad import przekroje_rowkow
+        uwagi=[]
+        for krok in (lambda: usun_rowny_rzut(page), lambda: przekroje_rowkow(page,zrodlo)):
+            try: uwagi.extend(krok())
+            except Exception as e: uwagi.append(f'Dobór rzutów: {e}')
+        return uwagi
 
     def rysunek_zlozeniowy(self, strony, msg, uwagi, liczba_scian, liczba_etapow):
         """Zespół z tysiącami ścian: rzuty, gabaryty i izometria, bez wymiarowania każdego ząbka radełkowania."""

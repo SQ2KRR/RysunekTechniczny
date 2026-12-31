@@ -41,6 +41,10 @@ def utworz_izometrie(front):
     page=arkusz_widoku(front); doc=page.Document
     if any(pomocnicza(v) for v in page.Views): raise ValueError('Arkusz ma już izometrię.')
     granice,przeszkody=czekaj_na_arkusz(front)
+    # Lista przeszkód zna tylko napisy; izometria nie może też stanąć na liniach wymiarowych.
+    from rt_porzadek_cad import wymiary_na_arkuszu
+    x0,y0=na_arkusz(front,(0,0))
+    przeszkody=[*przeszkody,*((a-x0,b-x0,c-y0,d-y0) for a,b,c,d in wymiary_na_arkuszu(page))]
     obs=list(front.Source)
     try:
         from rt_czolo import osie_izometrii_czola
