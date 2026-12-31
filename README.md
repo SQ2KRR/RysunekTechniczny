@@ -23,6 +23,8 @@ Zaznaczasz bryłę, wybierasz styl, a dodatek proponuje rzuty, przekroje i wymia
 </tr>
 </table>
 
+<p align="center"><img src="grafiki/statyw_arkusz_prezentacyjny.webp" width="100%" alt="Statyw do anteny — plansza prezentacyjna, studium konstrukcyjne z modelu 3D"><br><sub>Statyw do anteny — plansza prezentacyjna, studium konstrukcyjne z modelu 3D</sub></p>
+
 ## Możliwości
 
 - Automatyczne rzuty, przekroje, izometria i wymiary; rzutowanie europejskie albo amerykańskie

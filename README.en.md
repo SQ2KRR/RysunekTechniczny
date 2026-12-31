@@ -23,6 +23,8 @@ Select a solid and a style, and the add-on proposes views, sections and dimensio
 </tr>
 </table>
 
+<p align="center"><img src="grafiki/statyw_arkusz_prezentacyjny.webp" width="100%" alt="Antenna tripod — presentation drawing, design study from a 3D model"><br><sub>Antenna tripod — presentation drawing, design study from a 3D model</sub></p>
+
 ## Features
 
 - Automatic views, sections, isometric view and dimensions; first-angle or third-angle projection
