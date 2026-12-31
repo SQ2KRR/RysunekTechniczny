@@ -1,4 +1,4 @@
-# Rysunek Techniczny 1.6
+# Rysunek Techniczny 1.7
 
 **Wydanie · SQ2KRR · FreeCAD · PL / EN / RU**
 

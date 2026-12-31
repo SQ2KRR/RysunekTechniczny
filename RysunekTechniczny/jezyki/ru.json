@@ -2818,5 +2818,9 @@
   "• Bazy wymiarowe i kompletność wymiarów wykonawczych.": "• Размерные базы и полнота размеров для изготовления.",
   "• Czytelność strzałek, linii pomocniczych, przekrojów i tabliczki po eksporcie.": "• Читаемость стрелок, выносных линий, разрезов и основной надписи после экспорта.",
   "• Pasowania, tolerancje geometryczne, chropowatość, obróbka i materiał.": "• Посадки, геометрические допуски, шероховатость, обработка и материал.",
-  "• Średnice i głębokości otworów, gwinty, fazy, rowki, promienie.": "• Диаметры и глубина отверстий, резьбы, фаски, канавки, радиусы."
+  "• Średnice i głębokości otworów, gwinty, fazy, rowki, promienie.": "• Диаметры и глубина отверстий, резьбы, фаски, канавки, радиусы.",
+  "Ponad {} ścian w zaznaczeniu. Zaznacz pojedynczą część.": "В выделении больше {} граней. Выделите одну деталь.",
+  "Rysunek złożeniowy: izometria": "Сборочный чертёж: изометрия",
+  "Powstał rysunek złożeniowy z gabarytami, bo model ma {} ścian. Pełne wymiary części: zaznacz jedną część i opracuj ją osobno.": "Создан сборочный чертёж с габаритами, так как в модели {} граней. Полные размеры детали: выделите одну деталь и обработайте её отдельно.",
+  "{}: model ma {} ścian, a granica to {}. Zaznacz pojedynczą część albo wyłącz radełkowanie na czas rysunku.": "{}: в модели {} граней, а предел — {}. Выделите одну деталь или отключите накатку на время черчения."
 }

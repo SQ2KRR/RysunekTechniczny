@@ -2818,5 +2818,9 @@
   "• Bazy wymiarowe i kompletność wymiarów wykonawczych.": "• Dimension datums and completeness of manufacturing dimensions.",
   "• Czytelność strzałek, linii pomocniczych, przekrojów i tabliczki po eksporcie.": "• Legibility of arrows, extension lines, sections and title block after export.",
   "• Pasowania, tolerancje geometryczne, chropowatość, obróbka i materiał.": "• Fits, geometric tolerances, roughness, machining and material.",
-  "• Średnice i głębokości otworów, gwinty, fazy, rowki, promienie.": "• Hole diameters and depths, threads, chamfers, grooves, radii."
+  "• Średnice i głębokości otworów, gwinty, fazy, rowki, promienie.": "• Hole diameters and depths, threads, chamfers, grooves, radii.",
+  "Ponad {} ścian w zaznaczeniu. Zaznacz pojedynczą część.": "The selection has more than {} faces. Select a single part.",
+  "Rysunek złożeniowy: izometria": "Assembly drawing: isometric view",
+  "Powstał rysunek złożeniowy z gabarytami, bo model ma {} ścian. Pełne wymiary części: zaznacz jedną część i opracuj ją osobno.": "Created an assembly drawing with overall dimensions because the model has {} faces. For full part dimensions, select one part and process it separately.",
+  "{}: model ma {} ścian, a granica to {}. Zaznacz pojedynczą część albo wyłącz radełkowanie na czas rysunku.": "{}: the model has {} faces and the limit is {}. Select a single part or turn off knurling while drawing."
 }

@@ -1,4 +1,4 @@
-Rysunek Techniczny 1.6  |  SQ2KRR  |  Wydanie / Release
+Rysunek Techniczny 1.7  |  SQ2KRR  |  Wydanie / Release
 
 PL   Zamknij FreeCAD. Przenieś poprzednią wersję poza Mod. Wypakuj folder
      RysunekTechniczny do Mod. Sprawdź Mod/RysunekTechniczny/InitGui.py.

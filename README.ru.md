@@ -1,7 +1,7 @@
 <!-- Ten plik tworzy SQ2KRR/standard/zbuduj.py. Zmieniaj dane w SQ2KRR/standard/projekty/RysunekTechniczny.json. -->
 <p align="center"><img src="grafiki/naglowek.webp" width="100%" alt="Rysunek Techniczny"></p>
 
-# Rysunek Techniczny 1.6
+# Rysunek Techniczny 1.7
 
 [Polski](README.md) · [English](README.en.md) · **Русский**
 
@@ -11,9 +11,9 @@
 
 | Версия | Состояние | Требования | Лицензия |
 |:---:|:---:|:---:|:---:|
-| 1.6 | для испытаний | FreeCAD 1.0+, TechDraw | [MIT](LICENSE) |
+| 1.7 | для испытаний | FreeCAD 1.0+, TechDraw | [MIT](LICENSE) |
 
-### [⬇ Скачать версию 1.6](https://github.com/SQ2KRR/RysunekTechniczny/raw/main/docs/downloads/RysunekTechniczny-1.6.zip)
+### [⬇ Скачать версию 1.7](https://github.com/SQ2KRR/RysunekTechniczny/raw/main/docs/downloads/RysunekTechniczny-1.7.zip)
 
 <table>
 <tr>
@@ -51,7 +51,7 @@
 ## Перед использованием
 
 - Перед изготовлением детали проверьте виды, размеры и допуски.
-- Версия 1.6 проверена в FreeCAD 26.3 под Linux на русском, английском и польском языках. Ошибка в Windows с фланцем и смоделированной резьбой пока не исправлена.
+- Версия 1.7 проверена в FreeCAD 26.3 под Linux на русском, английском и польском языках. Ошибка в Windows с фланцем и смоделированной резьбой пока не исправлена.
 - Исторические листы — современная интерпретация, а не патентные документы.
 
 ## Документация

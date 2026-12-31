@@ -6,7 +6,7 @@ class RysunekTechnicznyWorkbench(Gui.Workbench):
     # na etapie rejestracji potrzebne są jedynie FreeCADGui i biblioteka standardowa.
     MenuText = 'Rysunek Techniczny'
     ToolTip = 'Automatyczne rysunki wykonawcze na natywnym TechDraw'
-    WersjaStudio = '1.6'
+    WersjaStudio = '1.7'
 
     def __init__(self):
         # FreeCAD kompiluje InitGui.py z pełną ścieżką. Globalne __file__

@@ -15,7 +15,9 @@ import Part
 from rt_scena_epoki import Cecha, Figura, Sciana
 from rt_budzet_siatki import siatka_adaptacyjna, teseluj_sciane
 
-LIMIT_SCIAN = 1500
+# Granice z pomiaru na radełkowanym statywie: 2772 ściany to 1,2 s rzutowania, 11 000 ścian 8 s.
+LIMIT_SCIAN = 12000
+LIMIT_SCIAN_CIENIOWANIA = 4000
 LIMIT_TROJKATOW = 60000
 LIMIT_PUNKTOW = 200000
 
@@ -145,10 +147,10 @@ def figura(ksztalty, kierunek, x_kierunek, nazwa, rola='rzut', *, przekroj=None,
     if przekroj is not None:
         z_ciecia = App.Vector(przekroj).dot(on)
         bryly = [_przetnij(s, z_ciecia) for s in bryly]
-    # Ten sam dotychczasowy limit, lecz sprawdzony przed ciężkim HLR.
-    # Nie uruchamiamy obliczeń, których wynik i tak zostałby odrzucony.
-    if any(len(s.Faces)>LIMIT_SCIAN for s in bryly):
-        raise ValueError('Przekroczono limit ścian dla projekcji HLR: '+nazwa+'. Użyj uproszczonej reprezentacji do ilustracji.')
+    # Sprawdzamy przed HLR, bo tego obliczenia nie da się przerwać w połowie.
+    liczba_scian = sum(len(s.Faces) for s in bryly)
+    if liczba_scian > LIMIT_SCIAN:
+        raise ValueError(f'{nazwa}: model ma {liczba_scian} ścian, a granica to {LIMIT_SCIAN}. Zaznacz pojedynczą część albo wyłącz radełkowanie na czas rysunku.')
     zestaw = bryly[0] if len(bryly) == 1 else Part.makeCompound(bryly)
     bb = zestaw.BoundBox
     przekatna = sqrt(bb.XLength ** 2 + bb.YLength ** 2 + bb.ZLength ** 2)
@@ -179,7 +181,6 @@ def figura(ksztalty, kierunek, x_kierunek, nazwa, rola='rzut', *, przekroj=None,
             niewidoczne.extend(l); budzet-=sum(map(len,l))
     siatka = []; sciany = {}; cechy = {}; osie = []; przekroj_tr = []; przekroj_br = []
     klucze_cech = {}
-    liczba_scian=sum(len(s.Faces) for s in bryly)
     normalna_ciecia=None
     if znacz_ciecie is not None:
         norm,punkt=map(lambda v:App.Vector(*v),znacz_ciecie)
@@ -197,7 +198,7 @@ def figura(ksztalty, kierunek, x_kierunek, nazwa, rola='rzut', *, przekroj=None,
             postep(f'{nazwa}: siatka powierzchni ({tolerancja:.3g} mm)', i, razem)
 
     pelna, tolerancja = (None, None)
-    if liczba_scian <= LIMIT_SCIAN:
+    if liczba_scian <= LIMIT_SCIAN_CIENIOWANIA:
         pelna, tolerancja = siatka_adaptacyjna([f for _, f in wpisy], odchylka,
                                                LIMIT_TROJKATOW, teseluj, postep_siatki)
     if pelna is None:

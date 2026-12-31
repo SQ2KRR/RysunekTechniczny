@@ -1,5 +1,5 @@
 """Natywna izometria. W razie braku miejsca zachowujemy arkusz wykonawczy."""
-from rt_oczekiwanie import obsluz_zdarzenia
+from rt_oczekiwanie import czas_na_rzuty, obsluz_zdarzenia
 from rt_jezyk import tr
 from rt_zgodnosc import arkusz_widoku
 import time
@@ -22,7 +22,7 @@ ODSTEP_KONTROLI=7.5
 
 
 def _sprawdz(v,oczekiwane,limit=12., *, nazwa='izometrii'):
-    koniec=time.monotonic()+limit; powod='FreeCAD nie ukończył obliczeń widoku.'
+    koniec=time.monotonic()+czas_na_rzuty([v], limit); powod='FreeCAD nie ukończył obliczeń widoku.'
     while True:
         b=obwiednia_z_geometrii(v)
         if b is not None and not any(k in v.State for k in ('Touched','Invalid','Error')):

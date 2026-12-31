@@ -4,7 +4,7 @@ Niemodalny panel, bez zmian globalnych preferencji TechDraw. Wszystkie
 dotychczasowe funkcje pozostają dostępne — rzadziej używane są w zwijanej
 sekcji „Zaawansowane” i w menu ⋯, a nie usunięte.
 """
-from rt_oczekiwanie import obsluz_zdarzenia, trwa
+from rt_oczekiwanie import bez_pol_kreskowania, obsluz_zdarzenia, trwa
 from rt_jezyk import JEZYKI, jezyk_planszy, jezyk_sesji, tr
 import FreeCAD as App
 import FreeCADGui as Gui
@@ -22,10 +22,12 @@ from datetime import date
 from time import monotonic
 from rt_panel_model import GRUPY, planuj, podglad  # noqa: F401
 from rt_uklad import opis_skali, skala_z_opisu
-from rt_zgodnosc import raport_bledu
+from rt_zgodnosc import WERSJA, raport_bledu
 from rt_dane_tabliczki import nazwa_modelu, nazwa_dokumentu, nazwa_nowego_modelu
 from rt_przeplyw_studio import wybierz_arkusz, dane_po_zmianie, opis_przyczyny
+import rt_kaliber as K
 import rt_studio_ui as S
+import rt_wyglad_okna as okna
 
 _panel=None
 STYLE_PLANSZ=('leonardo','tesla','edison','plakat')
@@ -52,6 +54,11 @@ class ObserwatorZaznaczenia:
     addSelection=removeSelection=setSelection=clearSelection=_zmiana
 
 
+ODSTEP_POSTEPU = .2  # s
+# Powyżej tej liczby ścian wymiarowanie cech trwa wiele minut, a wymiary i tak nie zmieściłyby się na arkuszu.
+LIMIT_SCIAN_WYMIAROWANIA = 2000
+
+
 class Panel(Q.QDockWidget):
     def __init__(self):
         super().__init__('Rysunek Techniczny', Gui.getMainWindow())
@@ -66,7 +73,7 @@ class Panel(Q.QDockWidget):
         self._podglad_obraz=None; self._obserwator=None
         self._zmiany_danych=set(); self._wczytywanie_danych=False; self._litery_plansz={}
         self._pochodzenie_nazwy=None
-        self._diag=[]; self._raport_krotki=''; self._etap=''; self._cel_modelu=None; self._ustawienia_ostatnie=None
+        self._diag=[]; self._raport_krotki=''; self._etap=''; self._ostatni_postep=0.; self._cel_modelu=None; self._ustawienia_ostatnie=None
         self.zbuduj()
         try: wczytany=Wyglad.odczytaj(self.pref.GetString('WygladJSON','')); wczytany=wczytany if wczytany.styl==self.styl else domyslny(self.styl)
         except (ValueError,TypeError): wczytany=domyslny(self.styl)
@@ -94,7 +101,7 @@ class Panel(Q.QDockWidget):
         korzen=Q.QWidget(); korzen.setProperty('studio_root','true'); self.korzen=korzen
         uklad_k=Q.QVBoxLayout(korzen); uklad_k.setContentsMargins(0,0,0,0); uklad_k.setSpacing(0)
         from pathlib import Path
-        self.naglowek=S.Naglowek('Rysunek Techniczny','Rysunki warsztatowe • plansze epok',Path(__file__).with_name('ikona.svg'),modul='tech')
+        self.naglowek=okna.Naglowek('Rysunek Techniczny',tr('Rysunki warsztatowe • plansze epok')+' · '+WERSJA,Path(__file__).with_name('ikona.svg'))
         uklad_k.addWidget(self.naglowek)
         self.status=S.Komunikat('Wybierz model i styl, następnie generuj.'); self.status.setTextFormat(QtCore.Qt.PlainText)
         w=Q.QWidget(); u=Q.QVBoxLayout(w); u.setContentsMargins(8,8,8,0); u.addWidget(self.status)
@@ -151,10 +158,8 @@ class Panel(Q.QDockWidget):
         self.ostatni_arkusz=None; self.opis_przycisku()
         self.uklad.addStretch(1)
         self.menu_naglowka()
-        self.podpowiedzi=S.Podpowiedzi(korzen,self.pref.GetBool('Podpowiedzi',True))
-        self.naglowek.podpowiedzi.setChecked(self.podpowiedzi.wlaczone)
-        self.naglowek.podpowiedzi.toggled.connect(self.przelacz_podpowiedzi)
-        self.zastosuj_motyw(self.pref.GetString('MotywUI','system'))
+        self.naglowek.przelaczono_dymki.connect(self.przelacz_podpowiedzi)
+        okna.ubierz(korzen,self.arkusz_rol)
 
     def krok_model(self):
         k=S.Krok(1,'Model',True); self.uklad.addWidget(k); self.krok1=k
@@ -636,24 +641,20 @@ class Panel(Q.QDockWidget):
         m.addAction(tr('Pomoc: kroki panelu'),self.pomoc)
         m.addAction(tr('O programie'),self.o_programie)
         self.naglowek.menu.setMenu(m)
-        mm=Q.QMenu(self); grupa=QtGui.QActionGroup(self) if hasattr(QtGui,'QActionGroup') else Q.QActionGroup(self)
-        biezacy=self.pref.GetString('MotywUI','system')
-        for kk,n in S.MOTYWY:
-            a=mm.addAction(tr(n)); a.setCheckable(True); a.setChecked(kk==biezacy); grupa.addAction(a)
-            a.triggered.connect(lambda _=False,kk=kk:self.zastosuj_motyw(kk))
-        mm.addSeparator(); a=mm.addAction(tr('Zwarty układ')); a.setCheckable(True); a.setChecked(self.pref.GetString('GestoscUI','standard')=='compact')
-        a.toggled.connect(lambda v:(self.pref.SetString('GestoscUI','compact' if v else 'standard'),self.zastosuj_motyw(self.pref.GetString('MotywUI','system'))))
-        self.naglowek.motyw.setMenu(mm)
+        m.addSeparator()
+        a=m.addAction(tr('Zwarty układ')); a.setCheckable(True); a.setChecked(self.pref.GetString('GestoscUI','standard')=='compact')
+        a.toggled.connect(self.ustaw_gestosc)
+        self.naglowek.ustaw_menu(m)
 
     # ------------------------------------------------------------ zachowanie interfejsu
-    def zastosuj_motyw(self,motyw):
-        self.pref.SetString('MotywUI',motyw)
-        self.korzen.setStyleSheet(S.arkusz_stylow(motyw,self.pref.GetString('GestoscUI','standard'),'tech'))
-        self.naglowek.odswiez(motyw)
+    def arkusz_rol(self,k):
+        return S.arkusz_stylow(K.MOTYWY_WSPOLNE[k['nazwa']],self.pref.GetString('GestoscUI','standard'),'tech')
+
+    def ustaw_gestosc(self,zwarta):
+        self.pref.SetString('GestoscUI','compact' if zwarta else 'standard')
+        self.korzen._ubranie.naloz()
 
     def przelacz_podpowiedzi(self,v):
-        self.podpowiedzi.wlaczone=v; self.pref.SetBool('Podpowiedzi',v)
-        if not v: Q.QToolTip.hideText()
         self.status.ustaw('Dymki z opisem skutków ustawień: '+('włączone.' if v else 'wyłączone (przycisk ? w nagłówku).'))
 
     def dane_nowego_modelu(self,obs,dane):
@@ -1376,6 +1377,11 @@ class Panel(Q.QDockWidget):
     def postep(self, opis, n=0, razem=0):
         # Procent dotyczy bieżącej mierzalnej fazy, nie fikcyjnego czasu całej operacji.
         if not self.zajety: return
+        # Odświeżenie okna trwa dłużej niż jedna ściana modelu, więc przy tysiącach ścian
+        # zajmowało większość pracy. Kilka razy na sekundę wystarcza oku i przyciskowi „Przerwij”.
+        teraz=monotonic()
+        if opis==self._etap and teraz-self._ostatni_postep<ODSTEP_POSTEPU: return
+        self._ostatni_postep=teraz
         self._etap=opis
         self.opis_postepu.setText(tr(f'{tr("PRACUJE")} • {tr(opis)} • {monotonic()-self._poczatek:.1f} s'))
         # W natywnych motywach Qt tekst wewnątrz paska bywa niewidoczny.
@@ -1744,6 +1750,8 @@ class Panel(Q.QDockWidget):
                 import rt_pn
                 ustawienia=rt_pn.ustawienia(ustawienia)
             liczba_etapow = 5 if tryb=='auto' else 0
+            liczba_scian = sum(len(o.Shape.Faces) for o in obs)
+            zlozeniowy = liczba_scian > LIMIT_SCIAN_WYMIAROWANIA and tryb in ('auto', 'polauto') and not wewnetrznie
             self.postep('Analiza bryły i dobór rzutów', 0, liczba_etapow)
             trzy_rzuty = self.trzy_rzuty() and not wewnetrznie and not pn and self.styl in ('iso', 'warsztat')
             odzysk=''
@@ -1760,7 +1768,7 @@ class Panel(Q.QDockWidget):
             if trzy_rzuty:
                 decyzje = Decyzje(trzy_rzuty=True)
             elif tryb=='auto':
-                decyzje=decyzje_auto(pl,self.szczegolowe_arkusze.isChecked())
+                decyzje=decyzje_auto(pl,self.szczegolowe_arkusze.isChecked() and not zlozeniowy)
             else:
                 dialog=Q.QDialog(self); dialog.setWindowTitle(tr('Plan rysunku — analiza 3D')); dialog.resize(720,580)
                 u=Q.QVBoxLayout(dialog)
@@ -1808,8 +1816,9 @@ class Panel(Q.QDockWidget):
                 uwagi_rzutow.append(f'{etap}: {blad}')
                 if wewnetrznie:
                     self.zapisz_diagnoze(etap, blad)
-            arkusze=utworz_arkusze(obs,analiza,decyzje,dane,wyglad,izometria=self.izometria.isChecked() and tryb not in ("auto","polauto"),
-                                    zglos_uwage=zglos_uwage)
+            with bez_pol_kreskowania(zlozeniowy):
+                arkusze=utworz_arkusze(obs,analiza,decyzje,dane,wyglad,izometria=self.izometria.isChecked() and tryb not in ("auto","polauto"),
+                                        zglos_uwage=zglos_uwage)
             nowe_gabaryty={o.Name for o in obs[0].Document.Objects if o.Name not in przed and getattr(o,"RTGabaryt","")}
             strony=arkusze.strony; msg=arkusze.opis(); bledy=[*arkusze.bledy, *uwagi_rzutow]
             if tryb=='auto' and analiza.raport.strip():
@@ -1834,6 +1843,10 @@ class Panel(Q.QDockWidget):
             from rt_surface import uwagi_surface
             try: bledy.extend(uwagi_surface(obs[0].Document,obs))
             except Exception as e: bledy.append("Wzory Powierzchni: nie potwierdzono powiązania — "+str(e))
+            if zlozeniowy and strony:
+                if pn: msg=rt_pn.STATUS+'. '+msg
+                with bez_pol_kreskowania(True):
+                    return self.rysunek_zlozeniowy(strony, msg, bledy, liczba_scian, liczba_etapow)
             uwagi_gwintu = []
             if tryb=='auto' and strony and len(obs)==1 and self.styl in ('iso','warsztat') and not wewnetrznie and not trzy_rzuty:
                 try:
@@ -1984,6 +1997,21 @@ class Panel(Q.QDockWidget):
             return msg
         if wewnetrznie: return akcja()
         self.wykonaj('Analiza modelu',akcja)
+
+    def rysunek_zlozeniowy(self, strony, msg, uwagi, liczba_scian, liczba_etapow):
+        """Zespół z tysiącami ścian: rzuty, gabaryty i izometria, bez wymiarowania każdego ząbka radełkowania."""
+        self.postep('Rysunek złożeniowy: izometria', 3, liczba_etapow)
+        if self.izometria.isChecked():
+            try:
+                from rt_izometria_cad import utworz_izometrie
+                front=next(g.Anchor for g in strony[0].Views if g.TypeId=='TechDraw::DrawProjGroup')
+                utworz_izometrie(front)
+            except Exception as e: uwagi.append('Izometria nieutworzona: '+str(e))
+        self.postep('Kontrola i raport końcowy', 4, liczba_etapow)
+        self._diag.append('\n'.join([msg, *uwagi]))
+        self._stan_operacji='uwagi' if uwagi else 'gotowe'
+        self.pokaz_wynik(strony)
+        return tr(f'Powstał rysunek złożeniowy z gabarytami, bo model ma {liczba_scian} ścian. Pełne wymiary części: zaznacz jedną część i opracuj ją osobno.')
 
     def utworz(self,*_):
         def akcja():
@@ -2254,8 +2282,8 @@ class Panel(Q.QDockWidget):
 def pokaz():
     global _panel
     if _panel is None:
-        _panel=Panel(); Gui.getMainWindow().addDockWidget(QtCore.Qt.RightDockWidgetArea,_panel)
-    _panel.show(); _panel.raise_(); return _panel
+        _panel=Panel()
+    return okna.pokaz_dok(_panel)
 
 
 def ukryj():

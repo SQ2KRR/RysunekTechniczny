@@ -1,5 +1,5 @@
 """Dodatkowe widoki na otwartym arkuszu. Najpierw propozycja, potem osobne transakcje."""
-from rt_oczekiwanie import obsluz_zdarzenia
+from rt_oczekiwanie import czas_na_rzuty, obsluz_zdarzenia
 from rt_jezyk import tr
 from rt_zgodnosc import arkusz_widoku
 import time
@@ -23,7 +23,7 @@ def otworz(page):
 
 def czekaj_na_arkusz(v,limit_s=12):
     """Ograniczone oczekiwanie po utworzeniu arkusza; nie używamy starego HLR."""
-    otworz(arkusz_widoku(v)); koniec=time.monotonic()+limit_s
+    otworz(arkusz_widoku(v)); koniec=time.monotonic()+czas_na_rzuty([v], limit_s)
     while True:
         try: return obszar(v)
         except (ValueError,RuntimeError) as e:

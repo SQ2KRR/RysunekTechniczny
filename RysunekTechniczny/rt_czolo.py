@@ -10,6 +10,7 @@ tyłem. Przy podobnych polach zostaje układ domyślny (przód, lewo, góra).
 from math import sqrt
 
 PROG = 1.15          # ile razy więcej materiału musi mieć czoło
+LIMIT_SCIAN = 2000   # przecięcia radełkowanego zespołu trwają pół minuty, a czoło części i tak nic o nim nie mówi
 GLEBOKOSC = (.03, .09)  # warstwa pomiaru: od 3% do 9% długości od końca
 
 
@@ -107,6 +108,8 @@ def osie_izometrii_czola(ksztalty, n, x):
     from rt_izometria import osie_izometrii
     n = _norm(_v(n))
     x = _norm(_v(x))
+    if sum(len(k.Faces) for k in ksztalty) > LIMIT_SCIAN:
+        return osie_izometrii(n, x)
     y = _cross(n, x)
     znaki = []
     for w, domyslny in ((n, 1), (x, -1), (y, 1)):

@@ -23,6 +23,7 @@ PREF = 'User parameter:BaseApp/Preferences/Mod/TechDraw/'
 # Pozycje wymiarów porównujemy z dokładnością do setnej milimetra arkusza.
 TOLERANCJA_POZYCJI = 0.01
 TOL_OSI_MM = 1e-3
+LIMIT_KRAWEDZI_GABARYTU = 1000
 
 
 def parametry_pisma():
@@ -136,6 +137,26 @@ def postaw(wym, xy):
     wym.RTPozycja = App.Vector(xy[0], xy[1], 0)
 
 
+def krawedzie_gabarytu(v, k):
+    """[''] oznacza cały widok. Przy tysiącach krawędzi podajemy tylko skrajne.
+
+    TechDraw mierzy każdą krawędź osobno, więc trzy gabaryty radełkowanego zespołu trwały 4 minuty.
+    Kilkanaście krawędzi z każdej strony, a nie jedna, bo obwiednie krzywych bywają zawyżone.
+    """
+    if len(v.getVisibleEdges()) <= LIMIT_KRAWEDZI_GABARYTU:
+        return ['']
+    zakresy = []
+    while True:
+        try:
+            b = v.getEdgeByIndex(len(zakresy)).BoundBox
+        except Exception:   # indeks za ostatnią krawędzią
+            break
+        zakresy.append((b.XMin, b.XMax) if k == 0 else (b.YMin, b.YMax))
+    numery = range(len(zakresy))
+    skrajne = {*sorted(numery, key=lambda i: zakresy[i][0])[:12], *sorted(numery, key=lambda i: -zakresy[i][1])[:12]}
+    return [f'Edge{i}' for i in sorted(skrajne)] or ['']
+
+
 def nowy_gabaryt(doc, v, k, nazwa):
     from rt_bezpieczny_wymiar import sprawdz_widok
     sprawdz_widok(v)
@@ -152,8 +173,9 @@ def nowy_gabaryt(doc, v, k, nazwa):
     wym = doc.addObject('TechDraw::DrawViewDimExtent', 'DimExtent')
     wym.Type = 'DistanceX' if k == 0 else 'DistanceY'
     wym.DirExtent = k
-    wym.Source = [(v, [''])]
-    wym.References2D = [(v, [''])]
+    krawedzie = krawedzie_gabarytu(v, k)
+    wym.Source = [(v, krawedzie)]
+    wym.References2D = [(v, krawedzie)]
     page.addView(wym)
     wym.recompute()
     wym.Label = tr(nazwa)

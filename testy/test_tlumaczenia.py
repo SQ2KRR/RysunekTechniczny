@@ -22,7 +22,7 @@ TRESC_PLANSZ = {'rt_gost_pl.py', 'rt_opis_historyczny.py', 'rt_lwow_1931.py', 'r
                 'rt_plansza_epoki.py', 'rt_plansza_historyczna.py', 'rt_plansza_ploter.py', 'rt_szablony.py',
                 'rt_typografia_historyczna.py'}
 # Moduły z własnym słownikiem albo uruchamiane bez okna.
-BEZ_KATALOGU = {'rt_precision_ui.py', 'rt_analiza_worker.py', 'rt_jezyk.py', 'rt_jezyk_wspolny.py'}
+BEZ_KATALOGU = {'rt_precision_ui.py', 'rt_analiza_worker.py', 'rt_jezyk.py', 'rt_jezyk_wspolny.py', 'rt_wyglad_okna.py'}
 # Argumenty tych wywołań służą do porównań i zapisu, nie do wyświetlania.
 TECHNICZNE = {'startswith', 'endswith', 'replace', 'split', 'partition', 'compile', 'search', 'sub', 'match', 'fullmatch',
               'removeprefix', 'GetString', 'SetString', 'addObject'}

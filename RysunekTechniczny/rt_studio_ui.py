@@ -10,7 +10,6 @@ sys.path, więc wspólna nazwa modułu w dwóch dodatkach powodowałaby konflikt
 wersji. Kopia z prefiksem modu jest przewidywalna i nie wymaga instalatora.
 """
 from rt_jezyk import tr
-from rt_jezyk_wspolny import przycisk_jezyka
 
 try:
     from PySide import QtCore as C, QtGui as G, QtWidgets as Q, QtSvg
@@ -21,7 +20,6 @@ import rt_kaliber as K
 
 WERSJA = '2.0.0'
 TOKENY = K.TOKENY
-MOTYWY = (('system', 'Jak FreeCAD'), ('light', 'Jasny'), ('dark', 'Ciemny'), ('contrast', 'Wysoki kontrast'))
 Suwak = K.SuwakSkali
 
 
@@ -47,34 +45,6 @@ def arkusz_stylow(motyw='system', gestosc='standard', akcent=None):
     return K.arkusz(motyw, gestosc, _modul(akcent))
 
 
-# ---------------------------------------------------------------- podpowiedzi
-
-class Podpowiedzi(C.QObject):
-    """Globalny włącznik dymków dla jednego drzewa widżetów (nie dla całego FreeCAD).
-
-    Filtr na QApplication przechwytuje tylko zdarzenia ToolTip widżetów
-    leżących wewnątrz `korzen`; pozostałe okna FreeCAD działają bez zmian.
-    """
-
-    def __init__(self, korzen, wlaczone=True):
-        super().__init__(korzen)
-        self.korzen = korzen; self.wlaczone = wlaczone
-        Q.QApplication.instance().installEventFilter(self)
-
-    def eventFilter(self, obiekt, zdarzenie):
-        if (not self.wlaczone and zdarzenie.type() == C.QEvent.ToolTip and isinstance(obiekt, Q.QWidget)
-                and (obiekt is self.korzen or self.korzen.isAncestorOf(obiekt))):
-            return True
-        return False
-
-    def odlacz(self):
-        app = Q.QApplication.instance()
-        if app is not None:
-            app.removeEventFilter(self)
-
-
-# ---------------------------------------------------------------- komponenty
-
 def rola(widzet, nazwa, **wlasciwosci):
     widzet.setProperty('studio_rola', nazwa)
     for k, v in wlasciwosci.items():
@@ -84,45 +54,6 @@ def rola(widzet, nazwa, **wlasciwosci):
 
 def odswiez_styl(widzet):
     s = widzet.style(); s.unpolish(widzet); s.polish(widzet); widzet.update()
-
-
-class Naglowek(Q.QFrame):
-    """Tytuł modu, podtytuł i przyciski: podpowiedzi, motyw, menu narzędzi."""
-
-    def __init__(self, tytul, podtytul, ikona=None, modul=None):
-        super().__init__(); rola(self, 'naglowek'); self.modul = modul
-        u = Q.QHBoxLayout(self); u.setContentsMargins(10, 8, 6, 8); u.setSpacing(10)
-        self.znak = Q.QLabel()
-        if modul:
-            self.znak.setPixmap(K.znak_dodatku(modul, 28)); u.addWidget(self.znak)
-        elif ikona:
-            self.znak.setPixmap(G.QIcon(str(ikona)).pixmap(28, 28)); u.addWidget(self.znak)
-        t = Q.QVBoxLayout(); t.setSpacing(0)
-        self.tytul = rola(Q.QLabel(tr(tytul)), 'tytul'); self.podtytul = rola(Q.QLabel(tr(podtytul)), 'podtytul')
-        self.podtytul.setWordWrap(True)
-        t.addWidget(self.tytul); t.addWidget(self.podtytul); u.addLayout(t, 1)
-        self.podpowiedzi = self._ikona('?', 'Dymki z opisem skutków ustawień (włącz/wyłącz)', True)
-        self.motyw = self._ikona('◐', 'Motyw panelu: jak FreeCAD, jasny, ciemny, kontrastowy')
-        self.menu = self._ikona('⋯', 'Wszystkie narzędzia i polecenia')
-        for b in (self.podpowiedzi, self.motyw, self.menu):
-            u.addWidget(b)
-        u.insertWidget(u.count() - 1, przycisk_jezyka(self))   # menu ⋯ zostaje ostatnie
-        self.odswiez()
-
-    def odswiez(self, motyw='system'):
-        """Znak i ikony zależą od jasności motywu — wołać po każdej zmianie motywu."""
-        p = K.paleta(motyw, self.modul)
-        if self.modul:
-            self.znak.setPixmap(K.znak_dodatku(self.modul, 28, motyw))
-        for b, nazwa in ((self.podpowiedzi, 'pomoc'), (self.motyw, 'motyw'), (self.menu, 'menu')):
-            b.setIcon(K.ikona_interfejsu(nazwa, p['muted']))
-
-    @staticmethod
-    def _ikona(znak, opis, przelaczany=False):
-        b = rola(Q.QToolButton(), 'ikona'); b.setText(tr(znak)); b.setToolTip(tr(opis)); b.setAccessibleName(tr(opis))
-        b.setCheckable(przelaczany); b.setAutoRaise(True); b.setPopupMode(Q.QToolButton.InstantPopup)
-        b.setToolButtonStyle(C.Qt.ToolButtonIconOnly); b.setIconSize(C.QSize(16, 16))
-        return b
 
 
 class Komunikat(Q.QLabel):

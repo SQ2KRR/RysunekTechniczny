@@ -1,6 +1,6 @@
 """Adapter końcowej automatyki. Pracuje tylko na jawnie przekazanych arkuszach."""
 import FreeCAD as App
-from rt_oczekiwanie import obsluz_zdarzenia
+from rt_oczekiwanie import czas_na_rzuty, obsluz_zdarzenia
 from rt_jezyk import tr
 from rt_proces import zakoncz, podsumuj, utracone_dane, wybor_z_danych
 from rt_punkt_kontrolny_cad import podpis_stron
@@ -15,7 +15,7 @@ from rt_warsztat import raport_strony, Q, QtCore
 
 def gotowy(page, limit=12., *, warunek=None):
     """Nie interpretuj niegotowej geometrii jako braku cech."""
-    otworz(page); koniec=time.monotonic()+limit
+    otworz(page); koniec=time.monotonic()+czas_na_rzuty(widoki_strony(page), limit)
     while True:
         wid=widoki_strony(page)
         # Stan obiektu nie gwarantuje zakończenia asynchronicznego HLR.

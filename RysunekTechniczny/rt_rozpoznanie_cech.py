@@ -108,14 +108,17 @@ class Probnik:
     """Zapytania „czy punkt w materiale” z pamięcią; isInside bywa kosztowne."""
 
     def __init__(self, ksztalt):
-        self.k = ksztalt
+        # Bez brył (sama powłoka) pytamy cały kształt, jak dotąd.
+        self.bryly = [(b, b.BoundBox) for b in ksztalt.Solids or [ksztalt]]
         self.pamiec = {}
 
     def wewnatrz(self, p):
         klucz = tuple(round(a, 6) for a in p)
         if klucz not in self.pamiec:
             import FreeCAD as App
-            self.pamiec[klucz] = bool(self.k.isInside(App.Vector(*p), 1e-7, False))
+            punkt = App.Vector(*p)
+            # Test wnętrza przegląda wszystkie ściany bryły, więc części odległe od punktu odrzuca obwiednia.
+            self.pamiec[klucz] = any(o.isInside(punkt) and b.isInside(punkt, 1e-7, False) for b, o in self.bryly)
         return self.pamiec[klucz]
 
 
@@ -126,7 +129,8 @@ def strona_walca(f, os, r, probnik):
     glosy = {'wewnetrzna': 0, 'zewnetrzna': 0}
     for fu in (.23, .5, .77):
         for fv in (.31, .69):
-            q = _v(f.valueAt(u0 + (u1 - u0) * fu, v0 + (v1 - v0) * fv))
+            u, v = u0 + (u1 - u0) * fu, v0 + (v1 - v0) * fv
+            q = _v(f.valueAt(u, v))
             t = os.rzut(q)
             c = os.punkt_na(t)
             try:
@@ -135,10 +139,14 @@ def strona_walca(f, os, r, probnik):
                 continue
             za = probnik.wewnatrz(tuple(a + krok * b for a, b in zip(q, rad)))
             przed = probnik.wewnatrz(tuple(a - krok * b for a, b in zip(q, rad)))
-            if za and not przed:
-                glosy['wewnetrzna'] += 1
-            elif przed and not za:
-                glosy['zewnetrzna'] += 1
+            if za == przed:
+                continue
+            strona = 'wewnetrzna' if za else 'zewnetrzna'
+            # Normalna ściany mówi to samo co próbka materiału: dwa niezależne dowody wystarczą,
+            # a każda próbka na gwintowanej bryle trwa kilkanaście milisekund.
+            if (_dot(rad, _v(f.normalAt(u, v))) < 0) == za:
+                return strona
+            glosy[strona] += 1
     if not any(glosy.values()):
         return None
     return max(glosy, key=glosy.get)
@@ -163,6 +171,8 @@ class Rozpoznanie:
         self.cechy = []
         self.uwagi = []
         self._walce = None
+        self._krawedzie = None
+        self.sciany = ksztalt.Faces
 
     # -- powierzchnie walcowe pogrupowane według osi i średnicy
     def walce(self):
@@ -170,7 +180,7 @@ class Rozpoznanie:
             return self._walce
         import Part
         grupy = []
-        for i, f in enumerate(self.k.Faces):
+        for i, f in enumerate(self.sciany):
             s = f.Surface
             if not isinstance(s, Part.Cylinder):
                 continue
@@ -193,7 +203,7 @@ class Rozpoznanie:
         for g in grupy:
             ts = []
             for i in g['sciany']:
-                ts.extend(zakres_osiowy(self.k.Faces[i], g['os']))
+                ts.extend(zakres_osiowy(self.sciany[i], g['os']))
             g['t0'], g['t1'] = min(ts), max(ts)
         self._walce = grupy
         return grupy
@@ -308,7 +318,7 @@ class Rozpoznanie:
     # -- fazy stożkowe
     def _fazy(self):
         import Part
-        for i, f in enumerate(self.k.Faces):
+        for i, f in enumerate(self.sciany):
             s = f.Surface
             if not isinstance(s, Part.Cone):
                 continue
@@ -338,9 +348,15 @@ class Rozpoznanie:
     # -- fazy krawędzi płaskich ścian
     def _sasiad(self, krawedz, pomin):
         """Ściana (indeks, obiekt) przylegająca do krawędzi, inna niż pomin."""
-        for j, g in enumerate(self.k.Faces):
-            if j != pomin and any(krawedz.isSame(e) for e in g.Edges):
-                return j, g
+        if self._krawedzie is None:
+            # Jeden spis zamiast porównywania każdej ściany z każdą.
+            self._krawedzie = {}
+            for j, g in enumerate(self.sciany):
+                for e in g.Edges:
+                    self._krawedzie.setdefault(e.hashCode(), []).append((j, e))
+        for j, e in self._krawedzie.get(krawedz.hashCode(), ()):
+            if j != pomin and krawedz.isSame(e):
+                return j, self.sciany[j]
         return None, None
 
     def _fazy_plaskie(self):
@@ -353,7 +369,7 @@ class Rozpoznanie:
         import Part
         bb = self.k.BoundBox
         limit = max(10., .2 * bb.DiagonalLength)
-        for i, f in enumerate(self.k.Faces):
+        for i, f in enumerate(self.sciany):
             if not isinstance(f.Surface, Part.Plane) or len(f.Edges) != 4:
                 continue
             if not all(isinstance(e.Curve, Part.Line) for e in f.Edges):
@@ -409,19 +425,25 @@ class Rozpoznanie:
         for o in osie:
             if not any(ta_sama_os(o, u) for u in unikalne):
                 unikalne.append(o)
+        # Pole i środek liczymy raz na ścianę, a nie od nowa dla każdej osi.
+        boki = []
+        for i, f in enumerate(self.sciany):
+            powierzchnia = f.Surface
+            if not isinstance(powierzchnia, (Part.Cylinder, Part.Cone)):
+                normalna = _v(powierzchnia.Axis) if isinstance(powierzchnia, Part.Plane) else None
+                boki.append((i, normalna, _v(f.CenterOfMass), round(f.Area, 4)))
         widziane = set()
         for os in unikalne:
             grupy = {}
-            for i, f in enumerate(self.k.Faces):
-                if i in widziane or isinstance(f.Surface, (Part.Cylinder, Part.Cone)):
+            for i, normalna, c, pole in boki:
+                if i in widziane:
                     continue
-                if isinstance(f.Surface, Part.Plane) and abs(_dot(_v(f.Surface.Axis), os.kierunek)) > 1e-3:
+                if normalna is not None and abs(_dot(normalna, os.kierunek)) > 1e-3:
                     continue  # płaszczyzny poprzeczne nie tworzą zębów
-                c = _v(f.CenterOfMass)
                 r = os.odleglosc(c)
                 if r <= 1e-3:
                     continue
-                klucz = (round(f.Area, 4), round(r, 3), round(os.rzut(c), 3))
+                klucz = (pole, round(r, 3), round(os.rzut(c), 3))
                 grupy.setdefault(klucz, []).append(i)
             kandydaci = [v for v in grupy.values() if len(v) >= 6 and self._rowne_katy(os, v)]
             if not kandydaci:
@@ -429,15 +451,15 @@ class Rozpoznanie:
             z = min(len(v) for v in kandydaci)
             sciany = tuple(sorted({i for v in kandydaci for i in v}))
             widziane.update(sciany)
-            rmax = max(os.odleglosc(_v(p.Point)) for i in sciany for p in self.k.Faces[i].Vertexes)
-            rmin = min(os.odleglosc(_v(p.Point)) for i in sciany for p in self.k.Faces[i].Vertexes)
+            rmax = max(os.odleglosc(_v(p.Point)) for i in sciany for p in self.sciany[i].Vertexes)
+            rmin = min(os.odleglosc(_v(p.Point)) for i in sciany for p in self.sciany[i].Vertexes)
             # Tuż pod kołem stóp: materiał → uzębienie zewnętrzne, pustka → wielowypust w otworze.
-            t = sum(os.rzut(_v(self.k.Faces[i].CenterOfMass)) for i in sciany) / len(sciany)
+            t = sum(os.rzut(_v(self.sciany[i].CenterOfMass)) for i in sciany) / len(sciany)
             kier = _norm(_cross(os.kierunek, (1, 0, 0) if abs(os.kierunek[0]) < .9 else (0, 1, 0)))
             p_wew = tuple(a + b * (rmin - min(.2, rmin * .1)) for a, b in zip(os.punkt_na(t), kier))
             wewnetrzne = not self.probnik.wewnatrz(p_wew)
-            t0 = min(os.rzut(_v(p.Point)) for i in sciany for p in self.k.Faces[i].Vertexes)
-            t1 = max(os.rzut(_v(p.Point)) for i in sciany for p in self.k.Faces[i].Vertexes)
+            t0 = min(os.rzut(_v(p.Point)) for i in sciany for p in self.sciany[i].Vertexes)
+            t1 = max(os.rzut(_v(p.Point)) for i in sciany for p in self.sciany[i].Vertexes)
             rodzaj = 'wielowypust wewnętrzny' if wewnetrzne else 'uzębienie zewnętrzne'
             self.cechy.append(Cecha('wielowypust', f'{rodzaj} z = {z}, Ø{liczba(2 * rmax)}/Ø{liczba(2 * rmin)}, dł. {liczba(t1 - t0)}',
                                     sciany, os, 2 * rmax, (t0, t1), dict(z=z, wewnetrzne=wewnetrzne, d_min=2 * rmin)))
@@ -448,7 +470,7 @@ class Rozpoznanie:
         y = _cross(os.kierunek, x)
         katy = []
         for i in sciany:
-            c = _v(self.k.Faces[i].CenterOfMass)
+            c = _v(self.sciany[i].CenterOfMass)
             q = tuple(a - b for a, b in zip(c, os.punkt_na(os.rzut(c))))
             katy.append(math.atan2(_dot(q, y), _dot(q, x)) % (2 * pi))
         katy.sort()
@@ -484,9 +506,9 @@ class Rozpoznanie:
     def _molety(self, molety):
         import Part
         for nr, dane in molety:
-            if not 0 <= nr < len(self.k.Faces):
+            if not 0 <= nr < len(self.sciany):
                 continue
-            f = self.k.Faces[nr]
+            f = self.sciany[nr]
             s = f.Surface
             if not isinstance(s, Part.Cylinder):
                 self.cechy.append(Cecha('faktura', opis_faktury(dane), (nr,), None, None, None, dict(dane)))

@@ -1,8 +1,8 @@
 # Rysunek Techniczny — instalacja i instrukcja / Installation and guide
 
-**Najnowsza wersja testowa: 1.6 · SQ2KRR · FreeCAD · PL / EN / RU**
+**Najnowsza wersja testowa: 1.7 · SQ2KRR · FreeCAD · PL / EN / RU**
 
-[**Pobierz 1.6 ZIP / Download 1.6 ZIP**](downloads/RysunekTechniczny-1.6.zip) · [Opis zmian / Release notes](../CHANGELOG.md) · [Wszystkie wydania / All versions](DOWNLOAD.md)
+[**Pobierz 1.7 ZIP / Download 1.7 ZIP**](downloads/RysunekTechniczny-1.7.zip) · [Opis zmian / Release notes](../CHANGELOG.md) · [Wszystkie wydania / All versions](DOWNLOAD.md)
 
 Wybierz jeden kompletny pakiet. Starsza wersja 1.0.0 jest nadal dostępna w archiwum. / Choose one complete package. The first public release 1.0.0 remains available in the archive.
 
