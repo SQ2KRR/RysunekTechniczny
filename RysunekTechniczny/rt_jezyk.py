@@ -1,42 +1,27 @@
 """Lokalizacja prezentacji, niezależna od danych i identyfikatorów CAD."""
 import json
-import os
 import re
 from functools import lru_cache
 from pathlib import Path
 
-JEZYKI = {'pl': 'Polski', 'en': 'English', 'ru': 'Русский'}
+from rt_jezyk_wspolny import JEZYKI, KLUCZ, PREFERENCJE, jezyk as jezyk_sesji
+
+DAWNY_KLUCZ = 'JezykInterfejsuV1'
 LACZNIKI = ('\n', '; ', '. ', ' — ', ': ', ' / ', ', ', ' • ')
 # Stan pozycji raportu przed opisem, np. „DO UZUPEŁNIENIA: …” albo „ISTNIEJE — Przekroj: …”.
 STAN = re.compile(r'([A-ZĄĆĘŁŃÓŚŹŻ]{2,}(?: [A-ZĄĆĘŁŃÓŚŹŻ]+)*)(?: — ([^:]+))?: (.+)', re.S)
-KLUCZ = 'JezykInterfejsuV1'
-PREF = 'User parameter:BaseApp/Preferences/Mod/RysunekTechniczny'
 
-def jezyk(pref=None, system=None):
-    wymuszony = os.environ.get('SQ2KRR_JEZYK', '')  # próby i zrzuty okien we wskazanym języku
-    if pref is None and wymuszony in JEZYKI:
-        return wymuszony
-    if pref is None:
-        try:
-            import FreeCAD as App
-            pref = App.ParamGet(PREF)
-        except ImportError:
-            pass
-    zapis = pref.GetString(KLUCZ, 'auto') if pref is not None else 'auto'
-    if zapis in JEZYKI:
-        return zapis
-    if system is None:
-        try:
-            from PySide import QtCore
-            system = QtCore.QLocale().name()
-        except ImportError:
-            system = 'pl'
-    kod = str(system).lower().split('_')[0].split('-')[0]
-    return kod if kod in JEZYKI else 'en'
+def przenies_dawny_wybor():
+    """Do wersji 1.5 dodatek pamiętał język pod własnym kluczem. Wołane raz, przy starcie środowiska."""
+    import FreeCAD as App
+    pref = App.ParamGet(PREFERENCJE)
+    dawny = pref.GetString(DAWNY_KLUCZ, '')
+    if not dawny:
+        return
+    if dawny in JEZYKI and not pref.GetString(KLUCZ, ''):
+        pref.SetString(KLUCZ, dawny)
+    pref.RemString(DAWNY_KLUCZ)
 
-@lru_cache(maxsize=1)
-def jezyk_sesji():
-    return jezyk()
 
 @lru_cache(maxsize=3)
 def katalog(kod):
@@ -128,10 +113,3 @@ def przecinek():
 def jezyk_planszy():
     """Plansze historyczne mają napisy tylko po polsku i angielsku; ich pisma nie mają cyrylicy."""
     return 'pl' if jezyk_sesji() == 'pl' else 'en'
-
-
-def ustaw(pref, kod, zapisz):
-    if kod not in ('auto', *JEZYKI):
-        raise ValueError('Nieobsługiwany język interfejsu.')
-    pref.SetString(KLUCZ, kod)
-    zapisz()

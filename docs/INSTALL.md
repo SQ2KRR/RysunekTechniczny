@@ -1,8 +1,8 @@
 # Rysunek Techniczny — instalacja i instrukcja / Installation and guide
 
-**Najnowsza wersja testowa: 1.5 · SQ2KRR · FreeCAD · PL / EN / RU**
+**Najnowsza wersja testowa: 1.6 · SQ2KRR · FreeCAD · PL / EN / RU**
 
-[**Pobierz 1.5 ZIP / Download 1.5 ZIP**](downloads/RysunekTechniczny-1.5.zip) · [Opis zmian / Release notes](../CHANGELOG.md) · [Wszystkie wydania / All versions](DOWNLOAD.md)
+[**Pobierz 1.6 ZIP / Download 1.6 ZIP**](downloads/RysunekTechniczny-1.6.zip) · [Opis zmian / Release notes](../CHANGELOG.md) · [Wszystkie wydania / All versions](DOWNLOAD.md)
 
 Wybierz jeden kompletny pakiet. Starsza wersja 1.0.0 jest nadal dostępna w archiwum. / Choose one complete package. The first public release 1.0.0 remains available in the archive.
 
@@ -71,7 +71,7 @@ Ustawienia pisma są pamiętane osobno dla każdego stylu w profilu FreeCAD. Wyb
 ## Pomoc i zgłoszenie błędu
 
 - **⋯ → O programie** — wersja, instrukcja, licencje; **Kopiuj wersje** kopiuje dane środowiska do schowka.
-- **⋯ → Język interfejsu** — PL / EN po ponownym uruchomieniu. Część raportów technicznych pozostaje po polsku.
+- **Przycisk z flagą** — język: Auto, polski, angielski albo rosyjski. Zmiana obejmuje wszystkie dodatki SQ2KRR po ponownym uruchomieniu FreeCAD.
 - Gdy brakuje środowiska, sprawdź poziom rozpakowania i duplikaty w `Mod`. Włącz **Widok → Panele → Widok raportu** i sprawdź pierwszy błąd po starcie.
 - Powrót do poprzedniej wersji: zamknij FreeCAD, przenieś ten katalog poza `Mod`, przywróć poprzednią kopię.
 

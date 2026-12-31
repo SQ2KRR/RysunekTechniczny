@@ -633,19 +633,6 @@ class Panel(Q.QDockWidget):
             sub=m.addMenu(tr(nazwa))
             for i,n in dost: sub.addAction(tr(n),lambda i=i:self.polecenie(i))
         m.addSeparator()
-        from rt_jezyk import KLUCZ, ustaw
-        menu_jezyka=m.addMenu(tr('Język interfejsu / Interface language'))
-        grupa_jezyka=QtGui.QActionGroup(menu_jezyka) if hasattr(QtGui,'QActionGroup') else Q.QActionGroup(menu_jezyka)
-        for kod, etykieta in [('auto','Zgodnie z systemem / System language'), *JEZYKI.items()]:
-            akcja=menu_jezyka.addAction(tr(etykieta)); akcja.setCheckable(True)
-            grupa_jezyka.addAction(akcja); akcja.setChecked(kod==self.pref.GetString(KLUCZ,'auto'))
-            def zmien_jezyk(_=False,kod=kod):
-                try:
-                    ustaw(self.pref,kod,App.saveParameter)
-                    Q.QMessageBox.information(self,tr('Rysunek Techniczny'),tr('Zapisano język. Uruchom ponownie FreeCAD, aby odświeżyć cały interfejs.', None if kod=='auto' else kod))
-                except Exception as blad:
-                    Q.QMessageBox.warning(self,tr('Rysunek Techniczny'),tr(str(blad)))
-            akcja.triggered.connect(zmien_jezyk)
         m.addAction(tr('Pomoc: kroki panelu'),self.pomoc)
         m.addAction(tr('O programie'),self.o_programie)
         self.naglowek.menu.setMenu(m)

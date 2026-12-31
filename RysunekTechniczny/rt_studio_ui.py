@@ -10,6 +10,7 @@ sys.path, więc wspólna nazwa modułu w dwóch dodatkach powodowałaby konflikt
 wersji. Kopia z prefiksem modu jest przewidywalna i nie wymaga instalatora.
 """
 from rt_jezyk import tr
+from rt_jezyk_wspolny import przycisk_jezyka
 
 try:
     from PySide import QtCore as C, QtGui as G, QtWidgets as Q, QtSvg
@@ -105,6 +106,7 @@ class Naglowek(Q.QFrame):
         self.menu = self._ikona('⋯', 'Wszystkie narzędzia i polecenia')
         for b in (self.podpowiedzi, self.motyw, self.menu):
             u.addWidget(b)
+        u.insertWidget(u.count() - 1, przycisk_jezyka(self))   # menu ⋯ zostaje ostatnie
         self.odswiez()
 
     def odswiez(self, motyw='system'):

@@ -1,4 +1,4 @@
-# Rysunek Techniczny 1.5
+# Rysunek Techniczny 1.6
 
 **Wydanie · SQ2KRR · FreeCAD · PL / EN / RU**
 
@@ -52,7 +52,7 @@ Analiza działa na ścianach bryły (B-Rep), a nie na krawędziach rzutu, więc 
 ## Pomoc i zgłoszenie błędu
 
 - **⋯ → O programie** — wersja, instrukcja, licencje; **Kopiuj wersje** kopiuje dane środowiska do schowka.
-- **⋯ → Język interfejsu** — PL / EN po ponownym uruchomieniu. Część raportów technicznych pozostaje po polsku.
+- **Przycisk z flagą** — język: Auto, polski, angielski albo rosyjski. Zmiana obejmuje wszystkie dodatki SQ2KRR po ponownym uruchomieniu FreeCAD.
 - Gdy brakuje środowiska, sprawdź poziom rozpakowania i duplikaty w `Mod`. Włącz **Widok → Panele → Widok raportu** i sprawdź pierwszy błąd po starcie.
 - Powrót do poprzedniej wersji: zamknij FreeCAD, przenieś ten katalog poza `Mod`, przywróć poprzednią kopię.
 

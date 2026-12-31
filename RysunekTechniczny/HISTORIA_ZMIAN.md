@@ -1,5 +1,11 @@
 # Historia zmian
 
+## 1.6 — 31.12.2026
+
+- **Przycisk języka z flagą w nagłówku panelu.** Do wyboru: Auto (jak FreeCAD), polski, angielski i rosyjski. Wygląda tak samo we wszystkich dodatkach SQ2KRR.
+- Wybór języka jest wspólny: zmiana w jednym dodatku działa w pozostałych. Program proponuje ponowne uruchomienie FreeCAD, żeby cały interfejs zmienił się naraz.
+- Wybrany wcześniej język zostaje zachowany.
+
 ## 1.5 — 30.12.2026
 
 Poprawki po recenzji mnesarco ([zgłoszenie 2](https://github.com/SQ2KRR/RysunekTechniczny/issues/2)) i dalszy ciąg języków.
