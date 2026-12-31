@@ -25,6 +25,17 @@
 
 <p align="center"><img src="grafiki/statyw_arkusz_prezentacyjny.webp" width="100%" alt="Штатив для антенны — презентационный лист, исследование конструкции по 3D-модели"><br><sub>Штатив для антенны — презентационный лист, исследование конструкции по 3D-модели</sub></p>
 
+<table>
+<tr>
+<td width="50%" align="center"><a href="grafiki/mikrofon-sojuz-17-leonardo.webp"><img src="grafiki/mikrofon-sojuz-17-leonardo.webp" alt="Микрофон «Союз 17» — стиль Леонардо"></a><br><sub>Микрофон «Союз 17» — стиль Леонардо</sub></td>
+<td width="50%" align="center"><a href="grafiki/gornoplat-art-deco.webp"><img src="grafiki/gornoplat-art-deco.webp" alt="Высокоплан — плакат в стиле ар-деко"></a><br><sub>Высокоплан — плакат в стиле ар-деко</sub></td>
+</tr>
+<tr>
+<td width="50%" align="center"><a href="grafiki/gornoplat-cyjanotypia.webp"><img src="grafiki/gornoplat-cyjanotypia.webp" alt="Высокоплан — белые линии на синем фоне"></a><br><sub>Высокоплан — белые линии на синем фоне</sub></td>
+<td width="50%" align="center"><a href="grafiki/gornoplat-czerwone-kolo.webp"><img src="grafiki/gornoplat-czerwone-kolo.webp" alt="Высокоплан — плакат с красным кругом"></a><br><sub>Высокоплан — плакат с красным кругом</sub></td>
+</tr>
+</table>
+
 ## Возможности
 
 - Автоматические виды, разрезы, изометрия и размеры

@@ -25,6 +25,17 @@ Select a solid and a style, and the add-on proposes views, sections and dimensio
 
 <p align="center"><img src="grafiki/statyw_arkusz_prezentacyjny.webp" width="100%" alt="Antenna tripod — presentation drawing, design study from a 3D model"><br><sub>Antenna tripod — presentation drawing, design study from a 3D model</sub></p>
 
+<table>
+<tr>
+<td width="50%" align="center"><a href="grafiki/mikrofon-sojuz-17-leonardo.webp"><img src="grafiki/mikrofon-sojuz-17-leonardo.webp" alt="Sojuz 17 microphone — Leonardo style"></a><br><sub>Sojuz 17 microphone — Leonardo style</sub></td>
+<td width="50%" align="center"><a href="grafiki/gornoplat-art-deco.webp"><img src="grafiki/gornoplat-art-deco.webp" alt="High-wing aircraft — Art Deco poster"></a><br><sub>High-wing aircraft — Art Deco poster</sub></td>
+</tr>
+<tr>
+<td width="50%" align="center"><a href="grafiki/gornoplat-cyjanotypia.webp"><img src="grafiki/gornoplat-cyjanotypia.webp" alt="High-wing aircraft — blueprint"></a><br><sub>High-wing aircraft — blueprint</sub></td>
+<td width="50%" align="center"><a href="grafiki/gornoplat-czerwone-kolo.webp"><img src="grafiki/gornoplat-czerwone-kolo.webp" alt="High-wing aircraft — red circle poster"></a><br><sub>High-wing aircraft — red circle poster</sub></td>
+</tr>
+</table>
+
 ## Features
 
 - Automatic views, sections, isometric view and dimensions

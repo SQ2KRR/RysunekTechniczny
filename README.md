@@ -25,6 +25,17 @@ Zaznaczasz bryłę, wybierasz styl, a dodatek proponuje rzuty, przekroje i wymia
 
 <p align="center"><img src="grafiki/statyw_arkusz_prezentacyjny.webp" width="100%" alt="Statyw do anteny — plansza prezentacyjna, studium konstrukcyjne z modelu 3D"><br><sub>Statyw do anteny — plansza prezentacyjna, studium konstrukcyjne z modelu 3D</sub></p>
 
+<table>
+<tr>
+<td width="50%" align="center"><a href="grafiki/mikrofon-sojuz-17-leonardo.webp"><img src="grafiki/mikrofon-sojuz-17-leonardo.webp" alt="Mikrofon Sojuz 17 — styl Leonardo"></a><br><sub>Mikrofon Sojuz 17 — styl Leonardo</sub></td>
+<td width="50%" align="center"><a href="grafiki/gornoplat-art-deco.webp"><img src="grafiki/gornoplat-art-deco.webp" alt="Górnopłat — plakat art déco"></a><br><sub>Górnopłat — plakat art déco</sub></td>
+</tr>
+<tr>
+<td width="50%" align="center"><a href="grafiki/gornoplat-cyjanotypia.webp"><img src="grafiki/gornoplat-cyjanotypia.webp" alt="Górnopłat — białe linie na granatowym tle"></a><br><sub>Górnopłat — białe linie na granatowym tle</sub></td>
+<td width="50%" align="center"><a href="grafiki/gornoplat-czerwone-kolo.webp"><img src="grafiki/gornoplat-czerwone-kolo.webp" alt="Górnopłat — plakat z czerwonym kołem"></a><br><sub>Górnopłat — plakat z czerwonym kołem</sub></td>
+</tr>
+</table>
+
 ## Możliwości
 
 - Automatyczne rzuty, przekroje, izometria i wymiary
