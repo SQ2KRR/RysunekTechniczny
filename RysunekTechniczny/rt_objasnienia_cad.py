@@ -244,8 +244,8 @@ def odnosnik(page, v, kotwica, tekst, cel_arkusza, rodzaj, grot='Filled arrow'):
 
 
 def odsun_odnosniki(page):
-    """Odnośniki dodatku, na które weszły przestawione wymiary, szukają nowego miejsca. Zwraca ich liczbę."""
-    from rt_plan_wymiarow import przecina
+    """Odnośniki dodatku, które wyszły za ramkę albo na które weszły przestawione wymiary, szukają nowego miejsca. Zwraca ich liczbę."""
+    from rt_plan_wymiarow import przecina, zawiera
     balony = [b for b in page.Views if b.TypeId == 'TechDraw::DrawViewBalloon' and getattr(b, 'RTObjasnienie', '')]
     przesuniete = 0
     for b in balony:
@@ -256,7 +256,8 @@ def odsun_odnosniki(page):
         kotwica = na_arkusz(v, (float(b.OriginX), float(b.OriginY)))
         srodek = ((wlasny[0] + wlasny[1]) / 2, (wlasny[2] + wlasny[3]) / 2)
         obrys_rzutu = [z for z in zajete if z[0] < kotwica[0] < z[1] and z[2] < kotwica[1] < z[3]]
-        if not any(przecina(wlasny, z) or z not in obrys_rzutu and _odcinek_przecina(kotwica, srodek, z) for z in zajete):
+        kolizja = any(przecina(wlasny, z) or z not in obrys_rzutu and _odcinek_przecina(kotwica, srodek, z) for z in zajete)
+        if zawiera(gr, wlasny) and not kolizja:
             continue
         m = miejsce(kotwica, str(b.Text), gr, zajete)
         if m is None:

@@ -12,8 +12,11 @@ import FreeCAD as App
 import FreeCADGui as Gui
 
 from rt_jezyk import tr
-from rt_rzutowanie import METODY, NAZWY, odbicie, wystaje, z_arkusza, zmiesc, zsuniecie
+from rt_rzutowanie import METODY, NAZWY, nachodzi, odbicie, wystaje, z_arkusza, zmiesc, zsuniecie
 from rt_zgodnosc import ustaw_enum
+
+
+DOTYK_MM = 1.    # tyle pola napisów mogą się zetknąć, zanim oko zobaczy kolizję
 
 
 def arkusz_w_oknie():
@@ -55,6 +58,7 @@ def blok(widok, page, odnosniki=True):
     from rt_dodatkowe_cad import na_arkusz
     from rt_objasnienia_cad import obwiednia_balonu
     from rt_plan_wymiarow import obszar_napisu
+    from rt_porzadek_cad import obszary_sladow
     from rt_warsztat import opis_istniejacego, wymiary_widoku
     from rt_wymiary import obwiednia_z_geometrii
     obrys = obwiednia_z_geometrii(widok)
@@ -64,6 +68,8 @@ def blok(widok, page, odnosniki=True):
     czesci = [obrys, *(obszar_napisu(opis_istniejacego(d), (float(d.X), float(d.Y))) for d in wymiary_widoku(widok))]
     if widok.isDerivedFrom('TechDraw::DrawViewSection'):
         czesci.append((obrys[0], obrys[1], obrys[2] - 13, obrys[2]))
+    elif widok.isDerivedFrom('TechDraw::DrawProjGroupItem'):
+        czesci += obszary_sladow(widok)
     czesci = [przesun_prostokat(r, poczatek) for r in czesci]
     czesci += [obwiednia_balonu(b) for b in page.Views
                if odnosniki and b.TypeId == 'TechDraw::DrawViewBalloon' and getattr(b.SourceView, 'Name', '') == widok.Name]
@@ -129,18 +135,49 @@ def _bloki(page, odnosniki=True):
 
 
 def mieszcza_sie(page, bloki):
-    """Czy rzuty razem z wymiarami stoją w ramce, obok tabliczki i obok izometrii."""
+    """Czy rzuty razem z wymiarami stoją w ramce, obok tabliczki i nie wchodzą na siebie."""
     from rt_izometria import pomocnicza
     from rt_plan_wymiarow import przecina, zawiera
     from rt_skala_zlozona_cad import granice
     ramka, tabliczki = granice(page)
     zajete = [*tabliczki, *(bloki[v.Name] for v in page.Views if v.Name in bloki and pomocnicza(v))]
+    same_rzuty = _bloki(page, odnosniki=False)[0]    # odnośnik wolno poprowadzić obok sąsiedniego rzutu
+    if nachodzi(same_rzuty, dict.fromkeys(same_rzuty, (0., 0.))) > DOTYK_MM:
+        return False
     return all(zawiera(ramka, r) and not any(przecina(r, t) for t in zajete if t is not r) for r in bloki.values())
 
 
-def uwaga_o_miejscu(page):
-    """Zdanie dla użytkownika, gdy po zmianie układu arkusz okazał się za mały; inaczej pusty tekst."""
-    if mieszcza_sie(page, _bloki(page)[0]):
+def obrys(widok):
+    """Sam rzut w mm arkusza, a przekrój razem z podpisem."""
+    from rt_audyt_ukladu import przesun_prostokat
+    from rt_dodatkowe_cad import na_arkusz
+    from rt_wymiary import obwiednia_z_geometrii
+    a, b, c, d = obwiednia_z_geometrii(widok)
+    pod_spodem = 13 if widok.isDerivedFrom('TechDraw::DrawViewSection') else 0
+    return przesun_prostokat((a, b, c - pod_spodem, d), na_arkusz(widok, (0, 0)))
+
+
+def czytelny(page, zasloniete):
+    """Rzuty mają własne miejsce, a zmiana nie zasłoniła kolejnych napisów. Prostokąty wymiarów mogą się przy tym
+    stykać: rogi prostokąta bywają puste, więc samo ich zetknięcie nie znaczy, że arkusz jest za mały."""
+    from rt_objasnienia_cad import obwiednia_balonu
+    from rt_plan_wymiarow import zawiera
+    from rt_skala_zlozona_cad import granice
+    from rt_warsztat import widoki_strony
+    ramka, tabliczki = granice(page)
+    rzuty = {v.Name: obrys(v) for v in widoki_strony(page)}
+    rzuty.update({f'tabliczka {i}': t for i, t in enumerate(tabliczki)})
+    wymiary = _bloki(page, odnosniki=False)[0]
+    odnosniki = [obwiednia_balonu(b) for b in page.Views if b.TypeId == 'TechDraw::DrawViewBalloon']
+    return (all(zawiera(ramka, r) for r in odnosniki) and nachodzi(rzuty, dict.fromkeys(rzuty, (0., 0.))) <= DOTYK_MM
+            and wystaje(wymiary, dict.fromkeys(wymiary, (0., 0.)), ramka) <= DOTYK_MM
+            and liczba_zaslonietych(page) <= zasloniete)
+
+
+def uwaga_o_miejscu(page, zasloniete=0):
+    """Zdanie dla użytkownika, gdy po zmianie układu arkusz okazał się za mały; inaczej pusty tekst.
+    zasloniete: ile napisów było zasłoniętych przed zmianą."""
+    if mieszcza_sie(page, _bloki(page)[0]) or czytelny(page, zasloniete):
         return ''
     return 'Ten arkusz jest za mały na nowy układ: rzuty lub wymiary wchodzą na siebie albo na tabliczkę. Utwórz rysunek od nowa, a dodatek dobierze arkusz i skalę.'
 
@@ -156,14 +193,17 @@ def upakuj(page):
     ramka, tabliczki = granice(page)
     glowny = grupy[0].Anchor.Name
     same_rzuty, proby = _bloki(page, odnosniki=False)[0], []
+
+    def klopot(ruch):
+        return wystaje(same_rzuty, ruch, ramka) + nachodzi(same_rzuty, ruch)
     # Długi odnośnik potrafi stanąć nad sąsiednim rzutem i sam znajdzie nowe miejsce, więc druga próba go pomija.
     for nr, odnosniki in enumerate((True, False)):
         bloki, poczatki = _bloki(page, odnosniki)
         ruch = zmiesc(zsuniecie(bloki, poczatki, glowny), bloki, poczatki, glowny, ramka, tabliczki)
-        proby.append((wystaje(same_rzuty, ruch, ramka), nr, ruch))
+        proby.append((klopot(ruch), nr, ruch))
     najlepsza = min(proby, key=lambda p: p[:2])
     # Rzut wypchnięty za ramkę jest gorszy od ciasnego, dlatego nieudane zsunięcie zostawia arkusz w spokoju.
-    if najlepsza[0] > wystaje(same_rzuty, dict.fromkeys(same_rzuty, (0., 0.)), ramka):
+    if najlepsza[0] > klopot(dict.fromkeys(same_rzuty, (0., 0.))):
         return False
     przesun(page, najlepsza[2], glowny)
     page.Document.recompute()

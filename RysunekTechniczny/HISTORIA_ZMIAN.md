@@ -1,5 +1,14 @@
 # Historia zmian
 
+## 2.5 — 31.12.2026
+
+- **Cale działają także w polskim FreeCAD.** Dodatek szukał układu cali po angielskiej nazwie, a po polsku nazywa się on „Dziesiętny brytyjski”. Rysunek zostawał w milimetrach i kończył się błędem `StopIteration`. Teraz język FreeCAD nie ma znaczenia.
+- **W zapisie amerykańskim zawsze jest kropka.** Przy polskich ustawieniach regionu było `0,787`, a ma być `.787`.
+- Rysunek dla USA jest po angielsku także w polskim oknie: `SECTION A-A` zamiast „PRZEKRÓJ A-A” i „Not specified” zamiast „Nie ustalono”. Po powrocie do zapisu europejskiego wracają polskie napisy.
+- **Rzuty nie wchodzą na siebie** po przełączaniu między Europą a USA. Gdy przekrój nie ma miejsca, pozostałe rzuty mu ustępują.
+- Odnośnik, który po przełączeniu wyszedłby za ramkę, szuka miejsca na arkuszu.
+- Litera i strzałka przekroju nie chowają się już pod sąsiednim rzutem.
+
 ## 2.4 — 31.12.2026
 
 - **Przełącznik „Wymiary”: Auto, Tylko gabaryty, Wszystkie.** W trybie Auto pojedyncza część dostaje pełny komplet, a zespół powyżej 4 części tylko gabaryty. Wcześniej decydowała liczba ścian, więc mikrofon ze 175 części potrafił dostać średnicę każdego widocznego kółka. Granicę zmienisz w **☰ → Granice liczenia**.

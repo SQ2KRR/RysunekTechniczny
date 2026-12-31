@@ -7,9 +7,9 @@ import FreeCAD as App
 
 from rt_jednostki import format_calowy, napis_w_calach
 from rt_jezyk import katalog, tr
-from rt_zapis_asme import MOLET, zapisz
+from rt_zapis_asme import MOLET, podpis_przekroju, zapisz
 
-UKLADY = {'mm': 'Standard', 'cal': 'Imperial decimal'}
+UKLADY = {'mm': ('Internal', 0), 'cal': ('ImperialDecimal', 3)}   # identyfikator w FreeCAD i jego stałe miejsce na liście
 ZAPIS_MM = 'RTZapisMm'       # napis sprzed zamiany; powrót do milimetrów nie może niczego zaokrąglić
 ZAPIS_PO = 'RTZapisPo'       # napis po zamianie; inny obecny znaczy, że użytkownik wpisał swój
 PISMO_ISO = 'RTPismoIso'
@@ -23,6 +23,14 @@ def uklad_dokumentu(doc):
     return str(doc.UnitSystem) if 'UnitSystem' in doc.PropertiesList else ''
 
 
+def nazwa_ukladu(doc, jednostka):
+    """Dokument ma na liście nazwy w języku FreeCAD, na przykład „Dziesiętny brytyjski” zamiast „Imperial decimal”.
+    Kolejność jest za to wszędzie ta sama co kolejność identyfikatorów, więc szukamy po niej, a nie po tekście."""
+    klucz, miejsce = UKLADY[jednostka]
+    klucze = list(App.Units.listSchemas()) if hasattr(App.Units, 'listSchemas') else []
+    return doc.getEnumerationsOfProperty('UnitSystem')[klucze.index(klucz) if klucz in klucze else miejsce]
+
+
 def ustaw_uklad(doc, jednostka):
     if 'UnitSystem' not in doc.PropertiesList:
         if jednostka == 'mm':
@@ -30,7 +38,7 @@ def ustaw_uklad(doc, jednostka):
         raise ValueError('Cale wymagają FreeCAD z układem jednostek w dokumencie. Zaktualizuj FreeCAD.')
     if jednostka == 'cal' and App.ParamGet('User parameter:BaseApp/Preferences/Units').GetBool('IgnoreProjectSchema', False):
         raise ValueError('W ustawieniach FreeCAD (Jednostki) wyłącz ignorowanie układu jednostek projektu. Inaczej wymiary zostaną w milimetrach.')
-    nazwa = next(n for n in doc.getEnumerationsOfProperty('UnitSystem') if n.startswith(UKLADY[jednostka]))
+    nazwa = nazwa_ukladu(doc, jednostka)
     if uklad_dokumentu(doc) != nazwa:
         doc.UnitSystem = nazwa
 
@@ -114,7 +122,7 @@ def _napisy(page, jednostka, norma):
         elif o.TypeId == 'TechDraw::DrawViewBalloon':
             _przepisz(o, 'Text', zmien_napis)
         elif o.isDerivedFrom('TechDraw::DrawViewSection'):
-            _przepisz(o, 'Label', (lambda t: t.upper().replace('–', '-')) if norma == 'asme' else str)
+            _przepisz(o, 'Label', podpis_przekroju if norma == 'asme' else str)
             continue
         else:
             continue
@@ -167,7 +175,7 @@ def zmien(page, jednostka, norma=None, *, poprawiaj=True):
             _napisy(p, jednostka, nowa)
             if (z_arkusza(p), norma_arkusza(p)) != (jednostka, nowa):
                 wymien_tabliczke(p, jednostka=jednostka, norma=nowa)
-                _rubryka_formatu(p, nowa)
+                _rubryki(p, nowa)
         doc.recompute()
         gotowy(page)
         if poprawiaj:
@@ -178,14 +186,24 @@ def zmien(page, jednostka, norma=None, *, poprawiaj=True):
         raise
 
 
-def _rubryka_formatu(page, norma):
+def _puste_rubryki(pola, norma):
+    """Amerykańska tabliczka ma angielskie nagłówki, więc „Nie ustalono” też ma być po angielsku. Wpisy użytkownika zostają."""
+    from rt_dane_tabliczki import DO_UZUPELNIENIA
+    for t in DO_UZUPELNIENIA:
+        formy = {t, *(katalog(k).get(t) for k in ('en', 'ru'))}
+        cel = katalog('en')[t] if norma == 'asme' else tr(t)
+        pola = {k: cel if v in formy else v for k, v in pola.items()}
+    return pola
+
+
+def _rubryki(page, norma):
     """W rubryce SIZE amerykańskiej tabliczki stoi sama litera."""
     from rt_szablony import rozpoznaj_szablon
     from rt_uklad import nazwa_formatu
-    pola, nazwa = dict(page.Template.EditableTexts), nazwa_formatu(rozpoznaj_szablon(page.Template.Template)[0])
+    pola, nazwa = _puste_rubryki(dict(page.Template.EditableTexts), norma), nazwa_formatu(rozpoznaj_szablon(page.Template.Template)[0])
     if 'Format' in pola:
         pola['Format'] = nazwa.removeprefix('ANSI ') if norma == 'asme' else nazwa
-        page.Template.EditableTexts = pola
+    page.Template.EditableTexts = pola
 
 
 def przyjmuje_norme(page):

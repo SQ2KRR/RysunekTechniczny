@@ -1310,13 +1310,14 @@ class Panel(Q.QDockWidget):
         self.format.setCurrentText('Auto')
         self.pokaz_ramke(); self.odloz(); self.zaplanuj_podglad()
         from rt_rzutowanie import z_arkusza
-        from rt_zmiana_metody_cad import arkusz_w_oknie, uwaga_o_miejscu, zmien
+        from rt_zmiana_metody_cad import arkusz_w_oknie, liczba_zaslonietych, uwaga_o_miejscu, zmien
         page=arkusz_w_oknie()
         if page is None: return
         def akcja():
+            zasloniete=liczba_zaslonietych(page)
             if z_arkusza(page)!=metoda: zmien(page,metoda)
             self.nadaj_jednostke(page)
-            uwaga=uwaga_o_miejscu(page)
+            uwaga=uwaga_o_miejscu(page,zasloniete)
             if uwaga:
                 self._stan_operacji='uwagi'
                 return tr(uwaga)

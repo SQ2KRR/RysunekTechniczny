@@ -48,6 +48,12 @@ def _okrag_podzialowy(tekst):
     return f'{m[2]} EQL SP ON {m[1]} BC' if m[2] else f'{m[1]} BC'
 
 
+def podpis_przekroju(tekst):
+    """„Przekrój A–A” → „SECTION A-A”, w każdym języku okna. Odstępy na końcu zostają: rozróżniają podpisy na kolejnych arkuszach."""
+    m = re.search(r'\b([A-Z])\s*[–—-]\s*\1(\s*)$', tekst)
+    return f'SECTION {m[1]}-{m[1]}{m[2]}' if m else tekst.upper().replace('–', '-')
+
+
 def zapisz(tekst, *, cale, slowa_glebokosci=(), nazwy_moletu=()):
     """Napis lub format wymiaru w notacji ASME. nazwy_moletu: pary (nazwa w języku programu, nazwa amerykańska)."""
     for nazwa, amerykanska in nazwy_moletu:

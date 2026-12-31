@@ -9,7 +9,8 @@ def domyslne(nazwa,data):
     return dict(Nazwa=nazwa,Numer='001',Material=tr('Nie ustalono'),Autor=tr('Do uzupełnienia'),Data=data,Rewizja='A',Tolerancje=tr('Nie ustalono'),Technologia=tr('Nie ustalono'),Masa='—',Litera='—',Jednostka=tr('Warsztat'),Sprawdzil='—',Zatwierdzil='—')
 
 
-_BRAK = ('Nie ustalono', 'Do uzupełnienia', 'ISO 2768:2026 — ustal klasę')
+DO_UZUPELNIENIA = ('Nie ustalono', 'Do uzupełnienia')
+_BRAK = (*DO_UZUPELNIENIA, 'ISO 2768:2026 — ustal klasę')
 # Rysunek mógł powstać w innym języku interfejsu niż obecny, dlatego sprawdzamy wszystkie katalogi.
 PUSTE = {'', '—', '-', '–', 'not specified', 'unspecified'} | {
     katalog(kod).get(t, t).casefold() for kod in JEZYKI for t in _BRAK}

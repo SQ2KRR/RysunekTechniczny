@@ -6,6 +6,7 @@ KRAJE_TRZECIEGO_KATA={'US','CA'}
 WYROWNANIE_MM=.5
 ODDECH_MM=2.
 KROK_MM=2.
+KROK_GRUPY_MM=10.   # przestawianie powiązanych rzutów razem; za każdym razem trzeba na nowo ułożyć resztę
 ZSUNIETE_MM=5.   # między wymiarami sąsiednich rzutów, gdy na arkuszu brakuje miejsca
 
 def domyslna_metoda(ustawienia_regionu):
@@ -84,6 +85,11 @@ def wystaje(bloki, ruch, ramka):
         razem+=max(0.,ramka[0]-a)+max(0.,b-ramka[1])+max(0.,ramka[2]-c)+max(0.,d-ramka[3])
     return razem
 
+def nachodzi(bloki, ruch):
+    """Ile milimetrów rzuty z wymiarami wchodzą na siebie po przesunięciu; zero, gdy każdy ma własne miejsce."""
+    rzuty=[_przesuniety(r,ruch[n]) for n,r in bloki.items()]
+    return sum(max(0.,min(min(p[1],q[1])-max(p[0],q[0]),min(p[3],q[3])-max(p[2],q[2]))) for i,p in enumerate(rzuty) for q in rzuty[i+1:])
+
 def _rozsun(ruch,bloki,glowny,nazwy,os,na_styk=None):
     """Odsuwa rzuty od głównego wzdłuż osi, po kolei od najbliższego. na_styk: odstęp, do którego także dosuwa."""
     def zakres(n): return tuple(z+ruch[n][os] for z in bloki[n][2*os:2*os+2])
@@ -96,37 +102,43 @@ def _rozsun(ruch,bloki,glowny,nazwy,os,na_styk=None):
             if brak>0 or na_styk is not None: ruch[n][os]+=strona*brak
             granica=zakres(n)[strona>0]
 
-def _najblizsze(rzuty,ramka,pasuje):
-    """Najmniejsze wspólne przesunięcie, przy którym każdy rzut się mieści, albo None.
+def _miejsca(rzuty,ramka,pasuje,krok=KROK_MM):
+    """Wspólne przesunięcia, przy których każdy rzut się mieści, od najmniejszego.
 
     Rzuty tworzą zwykle literę L, której wcięcie obejmuje tabliczkę, dlatego sprawdzamy je
     osobno, a nie ich wspólny prostokąt. Siatka 2 mm wystarcza dla oka i jest szybka.
     """
     a,b,c,d=_suma(rzuty)
-    def kroki(od,do): return [0.,*(od+i*KROK_MM for i in range(int((do-od)/KROK_MM)+1))] if do>=od else []
+    def kroki(od,do): return [0.,*(od+i*krok for i in range(int((do-od)/krok)+1))] if do>=od else []
     kandydaci=[(x,y) for x in kroki(ramka[0]-a,ramka[1]-b) for y in kroki(ramka[2]-c,ramka[3]-d)]
-    return next((k for k in sorted(kandydaci,key=lambda k:k[0]**2+k[1]**2)
-                 if all(pasuje(_przesuniety(r,k)) for r in rzuty)),None)
+    return (k for k in sorted(kandydaci,key=lambda k:k[0]**2+k[1]**2) if all(pasuje(_przesuniety(r,k)) for r in rzuty))
 
 def zmiesc(ruch, bloki, poczatki, glowny, ramka, tabliczki):
     """Mieści odbite rzuty w ramce i obok tabliczki.
 
     Rzuty powiązane liniami rzutowania jadą razem. Izometria i przekroje poza tymi liniami
-    mogą stanąć gdziekolwiek, więc szukają najbliższego wolnego miejsca. Czego nie da się
-    zmieścić, zostaje na odbitym miejscu, a kontrola układu to zgłosi.
+    mogą stanąć gdziekolwiek, więc szukają najbliższego wolnego miejsca. Gdy któryś go nie ma,
+    powiązane rzuty ustępują mu razem. Czego nadal nie da się zmieścić, zostaje na odbitym
+    miejscu, a kontrola układu to zgłosi.
     """
     from rt_dodatkowe_widoki import miesci, powieksz
     powiazane=[glowny,*(n for l in linie_rzutowania(poczatki,glowny) for n in l)]
     zajete=[powieksz(t,ODDECH_MM) for t in tabliczki]
-    wynik=dict(ruch)
-    def przestaw(nazwy,przeszkody):
-        rzuty=[_przesuniety(bloki[n],wynik[n]) for n in nazwy]
-        d=_najblizsze(rzuty,ramka,lambda r:miesci(r,ramka,przeszkody))
-        if d is not None:
-            for n in nazwy: wynik[n]=(wynik[n][0]+d[0],wynik[n][1]+d[1])
-    przestaw(powiazane,zajete)
-    gotowe=list(powiazane)
-    for n in (n for n in bloki if n not in powiazane):
-        przestaw([n],[*zajete,*(_przesuniety(bloki[k],wynik[k]) for k in gotowe)])
-        gotowe.append(n)
-    return wynik
+    def miejsca(nazwy,stan,przeszkody,krok=KROK_MM):
+        return _miejsca([_przesuniety(bloki[n],stan[n]) for n in nazwy],ramka,lambda r:miesci(r,ramka,przeszkody),krok)
+    def dosun(nazwy,stan,d):
+        return {**stan,**{n:(stan[n][0]+d[0],stan[n][1]+d[1]) for n in nazwy}}
+    def uloz(d):
+        """(liczba rzutów bez miejsca, przesunięcia), gdy powiązane rzuty odjadą o d."""
+        stan,gotowe,bez_miejsca=dosun(powiazane,ruch,d),list(powiazane),0
+        for n in (n for n in bloki if n not in powiazane):
+            m=next(miejsca([n],stan,[*zajete,*(_przesuniety(bloki[k],stan[k]) for k in gotowe)]),None)
+            if m is None: bez_miejsca+=1
+            else: stan=dosun([n],stan,m)
+            gotowe.append(n)
+        return bez_miejsca,stan
+    najlepszy=uloz(next(miejsca(powiazane,ruch,zajete),(0.,0.)))
+    for d in miejsca(powiazane,ruch,zajete,KROK_GRUPY_MM) if najlepszy[0] else ():
+        najlepszy=min(najlepszy,uloz(d),key=lambda p:p[0])
+        if not najlepszy[0]: break
+    return najlepszy[1]

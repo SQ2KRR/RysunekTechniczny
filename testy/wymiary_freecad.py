@@ -6,6 +6,7 @@ import os
 import sys
 import traceback
 import unittest
+from types import SimpleNamespace
 
 try:
     KATALOG = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -23,6 +24,7 @@ import rt_wzorce_warsztatowe_cad as W  # noqa: E402
 from rt_dobor_widokow import widoczne_dna  # noqa: E402
 from rt_duzy_model import kopia_uproszczona  # noqa: E402
 from rt_gwint_zewnetrzny import CzescUmowna  # noqa: E402
+from rt_jednostki_cad import _puste_rubryki, nazwa_ukladu, ustaw_uklad  # noqa: E402
 from rt_porzadek_cad import _szwy_i_krawedzie  # noqa: E402
 from rt_rowki import rowki, sam_walek  # noqa: E402
 from rt_rowki_pochyle_cad import rowki_frezowane  # noqa: E402
@@ -207,6 +209,31 @@ class TestSiatkiZDrutow(unittest.TestCase):
         self.assertEqual([round(s.Volume) if s.Solids else 0 for s in wynik], [0, 50])
         with self.assertRaises(ValueError):
             przetnij([pudlo(5, 5, 5, z=10)], 2.)
+
+
+class TestUkladuJednostek(unittest.TestCase):
+    PO_POLSKU = ['Standardowe (mm, kg, s, °)', 'MKS (m, kg, s, °)', 'Zwyczajowy USA (in, lb)', 'Dziesiętny brytyjski (in, lb)',
+                 'Budowlany europejski (cm, m², m³)']
+
+    def test_cale_w_kazdym_jezyku_freecad(self):
+        """Dodatek szukał „Imperial decimal”, a w polskim FreeCAD cale nazywają się „Dziesiętny brytyjski”."""
+        doc = SimpleNamespace(getEnumerationsOfProperty=lambda _: self.PO_POLSKU)
+        self.assertEqual(nazwa_ukladu(doc, 'cal'), 'Dziesiętny brytyjski (in, lb)')
+        self.assertEqual(nazwa_ukladu(doc, 'mm'), 'Standardowe (mm, kg, s, °)')
+
+    def test_uklad_dokumentu_naprawde_sie_zmienia(self):
+        doc = App.newDocument('Cale')
+        try:
+            ustaw_uklad(doc, 'cal')
+            self.assertIn('(in, lb)', doc.UnitSystem)
+            ustaw_uklad(doc, 'mm')
+            self.assertIn('(mm, kg', doc.UnitSystem)
+        finally:
+            App.closeDocument(doc.Name)
+
+    def test_puste_rubryki_w_jezyku_tabliczki(self):
+        pola = _puste_rubryki({'Material': 'Nie ustalono', 'Autor': 'Stefan'}, 'asme')
+        self.assertEqual(pola, {'Material': 'Not specified', 'Autor': 'Stefan'})
 
 
 class TestPolozeniaKopii(unittest.TestCase):

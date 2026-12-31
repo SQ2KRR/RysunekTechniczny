@@ -3,7 +3,8 @@
 ASME Y14.5 każe pisać wymiar calowy bez zera z przodu: .394 zamiast 0.394, a TechDraw tego nie umie.
 Zamiana wymiaru na zwykły tekst zerwałaby jego związek z modelem. Dlatego zero znika dopiero w kroju
 pisma: TechDraw nadal mierzy i zapisuje 0.394, a litera „0” przed kropką nie ma rysunku.
-Kto otworzy plik bez tego kroju, zobaczy 0.394, czyli nadal prawdziwą wartość.
+Tak samo znika przecinek dziesiętny: FreeCAD z polskimi ustawieniami regionu zapisuje 0,394, a ASME zna tylko kropkę.
+Kto otworzy plik bez tego kroju, zobaczy 0.394 lub 0,394, czyli nadal prawdziwą wartość.
 
     pip install fonttools
     python3 narzedzia/zbuduj_pismo_asme.py
@@ -18,14 +19,21 @@ from fontTools.ttLib import TTFont
 DODATEK = Path(__file__).resolve().parents[1] / 'RysunekTechniczny'
 ZRODLO = DODATEK / 'czcionki' / 'IBMPlexSans-Regular.ttf'
 ZNAKI = ''.join(map(chr, range(32, 127))) + 'Ø±×°²³µ·–—−„”’ąćęłńóśźżĄĆĘŁŃÓŚŹŻ'
-ZERO_W_CALACH = '''
+KROPKA = '''
 @cyfra = [zero one two three four five six seven eight nine];
 @separator = [period comma];
 feature calt {
-    ignore sub [@cyfra @separator] zero' period;
-    sub zero' period by zero.brak;
-} calt;
+    lookup kropka {
+        sub @cyfra comma' @cyfra by period;
+    } kropka;
 '''
+BEZ_ZERA = '''
+    lookup bezzera {
+        ignore sub [@cyfra @separator] zero' period;
+        sub zero' period by zero.brak;
+    } bezzera;
+'''
+KONIEC = '} calt;'
 
 
 def belka(pioro, *rogi):
@@ -95,11 +103,10 @@ def nazwij(kroj, rodzina):
             kroj['name'].setName(tekst, nr, 1, 0, 0)
 
 
-for rodzina, regula in (('Rysunek ASME Inch', ZERO_W_CALACH), ('Rysunek ASME Metric', None)):
+for rodzina, regula in (('Rysunek ASME Inch', KROPKA + BEZ_ZERA + KONIEC), ('Rysunek ASME Metric', KROPKA + KONIEC)):
     kroj = wytnij()
     dodaj_znaki(kroj)
-    if regula:
-        addOpenTypeFeaturesFromString(kroj, regula)
+    addOpenTypeFeaturesFromString(kroj, regula)
     nazwij(kroj, rodzina)
     cel = DODATEK / 'czcionki' / (rodzina.replace(' ', '') + '.ttf')
     kroj.save(str(cel))
