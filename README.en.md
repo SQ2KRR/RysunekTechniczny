@@ -1,7 +1,7 @@
 <!-- Ten plik tworzy SQ2KRR/standard/zbuduj.py. Zmieniaj dane w SQ2KRR/standard/projekty/RysunekTechniczny.json. -->
 <p align="center"><img src="grafiki/naglowek.webp" width="100%" alt="Rysunek Techniczny"></p>
 
-# Rysunek Techniczny (Technical Drawing) 2.1
+# Rysunek Techniczny (Technical Drawing) 2.2
 
 [Polski](README.md) · **English** · [Русский](README.ru.md)
 
@@ -11,15 +11,15 @@ Select a solid and a style, and the add-on proposes views, sections and dimensio
 
 | Version | Status | Requires | Licence |
 |:---:|:---:|:---:|:---:|
-| 2.1 | for testing | FreeCAD 1.0+, TechDraw | [MIT](LICENSE) |
+| 2.2 | for testing | FreeCAD 1.0+, TechDraw | [MIT](LICENSE) |
 
-### [⬇ Download version 2.1](https://github.com/SQ2KRR/RysunekTechniczny/raw/main/docs/downloads/RysunekTechniczny-2.1.zip)
+### [⬇ Download version 2.2](https://github.com/SQ2KRR/RysunekTechniczny/raw/main/docs/downloads/RysunekTechniczny-2.2.zip)
 
 <table>
 <tr>
 <td width="33%" align="center"><img src="docs/gallery-v1/knob-workshop-final.jpg" alt="Workshop style"><br><sub>Workshop style</sub></td>
 <td width="33%" align="center"><img src="docs/gallery-v1/knob-leonardo-calligraphy.jpg" alt="Leonardo style"><br><sub>Leonardo style</sub></td>
-<td width="33%" align="center"><img src="docs/gallery-v1/excavator-poster-blue.jpg" alt="Technical poster"><br><sub>Technical poster</sub></td>
+<td width="33%" align="center"><img src="docs/gallery-v2/style-plakatu.jpg" alt="Poster styles"><br><sub>Poster styles</sub></td>
 </tr>
 </table>
 
@@ -27,10 +27,10 @@ Select a solid and a style, and the add-on proposes views, sections and dimensio
 
 ## Features
 
-- Automatic views, sections, isometric view and dimensions; first-angle or third-angle projection
-- Millimetres on A4 and A3, or inches on ANSI A and ANSI B
-- Callouts for holes, threads, keyways and knurling
-- Eight styles: ISO, workshop, Lwów 1931, GOST, Leonardo, Edison, Tesla and poster
+- Automatic views, sections, isometric view and dimensions
+- One click for a European drawing (ISO, millimetres, A4 and A3) or a US drawing (ASME Y14.5, inches, ANSI A and ANSI B)
+- Callouts for holes, metric and inch threads, keyways and knurls; large knurled models are simplified automatically
+- Eight styles: ISO, workshop, Lwów 1931, GOST, Leonardo, Edison, Tesla and a poster with 15 ready-made looks
 - Title blocks and persistent drawing numbers
 - SVG, PDF and 300 dpi PNG export
 
@@ -54,13 +54,13 @@ Select a solid and a style, and the add-on proposes views, sections and dimensio
 ## Before you use it
 
 - Check the views, dimensions and tolerances before making a part.
-- Version 2.1 was checked in FreeCAD 26.3 on Linux, on nineteen reference parts in both projections. You add the thread tolerance class yourself. A reported Windows issue with a flange and fully modelled thread remains open.
+- Version 2.2 was checked in FreeCAD 26.3 on Linux, on nineteen reference parts in both projections. You add the thread tolerance class yourself. A reported Windows issue with a flange and fully modelled thread remains open.
 - The historical plates are modern interpretations, not patent documents.
 
 ## Documentation
 
 - [Installation and help](docs/INSTALL.md)
-- [Gallery of 18 examples](docs/GALLERY.md)
+- [Gallery of 20 examples](docs/GALLERY.md)
 - [Dimensioning improvement plan (Polish)](docs/PLAN_WYMIAROWANIA.md)
 - [Changelog](CHANGELOG.md)
 - [Third-party notices](THIRD_PARTY.md)

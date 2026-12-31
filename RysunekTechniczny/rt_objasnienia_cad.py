@@ -243,6 +243,32 @@ def odnosnik(page, v, kotwica, tekst, cel_arkusza, rodzaj, grot='Filled arrow'):
     return b
 
 
+def odsun_odnosniki(page):
+    """Odnośniki dodatku, na które weszły przestawione wymiary, szukają nowego miejsca. Zwraca ich liczbę."""
+    from rt_plan_wymiarow import przecina
+    balony = [b for b in page.Views if b.TypeId == 'TechDraw::DrawViewBalloon' and getattr(b, 'RTObjasnienie', '')]
+    przesuniete = 0
+    for b in balony:
+        gr, zajete = przeszkody(page)
+        wlasny, v, s = obwiednia_balonu(b), b.SourceView, float(b.SourceView.getScale())
+        zajete = [z for z in zajete if max(abs(p - q) for p, q in zip(z, wlasny)) > 1.]
+        zajete += [obwiednia_balonu(o) for o in balony if o.Name != b.Name]
+        kotwica = na_arkusz(v, (float(b.OriginX), float(b.OriginY)))
+        srodek = ((wlasny[0] + wlasny[1]) / 2, (wlasny[2] + wlasny[3]) / 2)
+        obrys_rzutu = [z for z in zajete if z[0] < kotwica[0] < z[1] and z[2] < kotwica[1] < z[3]]
+        if not any(przecina(wlasny, z) or z not in obrys_rzutu and _odcinek_przecina(kotwica, srodek, z) for z in zajete):
+            continue
+        m = miejsce(kotwica, str(b.Text), gr, zajete)
+        if m is None:
+            continue
+        poczatek = na_arkusz(v, (0., 0.))
+        b.X, b.Y = (m[0][0] - poczatek[0]) / s, (m[0][1] - poczatek[1]) / s
+        przesuniete += 1
+    if przesuniete:
+        page.Document.recompute()
+    return przesuniete
+
+
 class StylLinii:
     """Nowe krawędzie kosmetyczne TechDraw dostają typ linii z preferencji
     Decorations/CenterLineStyle, a nie z argumentu makeCosmeticLine. Na czas
@@ -270,10 +296,26 @@ class StylLinii:
 LiniaCiagla = StylLinii
 
 
+class BezMalowania:
+    """TechDraw maluje cały rzut po każdej dodanej linii: 600 linii moletu zajmowało przez to 6 minut."""
+
+    def __init__(self, v):
+        self.vo = getattr(v, 'ViewObject', None)
+
+    def __enter__(self):
+        self.widoczny = self.vo is not None and self.vo.Visibility
+        if self.widoczny:
+            self.vo.Visibility = False
+
+    def __exit__(self, *_):
+        if self.widoczny:
+            self.vo.Visibility = True
+
+
 def linie_kosmetyczne(v, odcinki, grubosc=.13, styl=1):
     """Cienkie linie w układzie rzutu (domyślnie ciągłe); zwraca liczbę dodanych."""
     n = 0
-    with StylLinii(styl):
+    with StylLinii(styl), BezMalowania(v):
         for a, b in odcinki:
             v.makeCosmeticLine(App.Vector(a[0], a[1], 0), App.Vector(b[0], b[1], 0), styl, grubosc)
             n += 1

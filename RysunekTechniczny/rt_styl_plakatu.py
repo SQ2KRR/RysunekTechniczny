@@ -3,24 +3,43 @@ import json
 import re
 from math import cos, sin, radians
 
+from rt_cieniowanie_plakatu import CIENIE, SPOSOBY
+from rt_tlo_modelu import RODZAJE
+
 PALETY = {
     'Stal': ('#3879a7','#cf803d','#63847a','#957caf'),
     'Miedź': ('#c17241','#337b82','#dfb35d','#654c43'),
     'Zieleń': ('#337969','#bd9046','#577aa0','#aa5450'),
     'Karmin': ('#a83648','#40688d','#ce934d','#477774'),
     'Tytan': ('#72869a','#436174','#a7b5bf','#53686a'),
-    'Indygo': ('#524ba0','#d58848','#467e94','#7f9872')}
+    'Indygo': ('#524ba0','#d58848','#467e94','#7f9872'),
+    'Złoto': ('#c99a2e','#8a5a2b','#e6cf8a','#4d4637'),
+    'Grafit': ('#4b525b','#d98c2b','#8b949e','#2c3138'),
+    'Biel': ('#dfe4e9','#b9c3cc','#8fa3b5','#e9d9c2'),
+    'Neon': ('#19c8d6','#ff3d8b','#b6f23c','#8a5bff'),
+    'Pastel': ('#86b8d9','#f0a48f','#a9d3a0','#c9b2e4'),
+    'Lata 70.': ('#d9672b','#f0b03c','#7a8b3a','#5b2f1c'),
+    'Ocean': ('#1f7a8c','#f2a65a','#4fb0a5','#22577a'),
+    'Las': ('#4c7a46','#b98b46','#8ba888','#33513a'),
+    'Plakatowa': ('#d8342b','#1f5fa8','#f2b21b','#2f8f5b')}
+Z_MODELU = 'Barwy z modelu'
+BARWY = ('kolor','akcent','tusz','tlo','tlo2','napisy','plama')
+# Nazwa w edytorze → rola typograficzna z rt_typografia_planszy.
+KROJE = {'Kaligrafia':'plakat','Nowoczesne':'plakat_nowoczesne','Drukarskie':'plakat_drukarskie',
+         'Kreślarskie':'plakat_kreslarskie','Maszynowe':'plakat_maszynowe'}
 LISTY = dict(tryb=['Dotychczasowy','Automatyczny','Ręczny','Wyłączony'],
-             paleta=list(PALETY)+['Własna'], motyw=['Klasyczny','Art déco','Techniczny','Botaniczny','Bez ozdób'],
-             rama=['Podwójna','Pojedyncza','Potrójna','Brak'],
+             paleta=list(PALETY)+[Z_MODELU,'Własna'], cieniowanie=SPOSOBY, podcien=CIENIE, tlo_modelu=RODZAJE, kroj=list(KROJE),
+             motyw=['Klasyczny','Art déco','Techniczny','Botaniczny','Bez ozdób'],
+             rama=['Podwójna','Pojedyncza','Potrójna','Gruba','Zaokrąglona','Ścięte rogi','Znaczniki narożne','Brak'],
              pola=['Dane i notatki','Własne pola','Bez dolnego pasa'],
              liczba=['1','2','3'], obrys=['Linia','Karta','Brak'])
 ZAKRESY = dict(kat=(0,359,135), wysokosc=(5,90,35), cien=(0,100,52),
                polysk=(0,100,19), jasnosc=(40,160,100), krycie=(10,100,100),
-               kontur=(0,250,100), grubosc=(30,230,100), pismo=(70,140,100))
+               kontur=(0,250,100), grubosc=(30,230,100), pismo=(70,140,100), moc_tla=(5,100,70))
 DOMYSLNE = {k:v[0] for k,v in LISTY.items()}
 DOMYSLNE.update({k:v[2] for k,v in ZAKRESY.items()})
 DOMYSLNE.update(podklad={},liczba='3', kolor='#3879a7', akcent='#cd793d', tusz='#293f51',
+                tlo='#f4f1ea', tlo2='#d9d2c4', napisy='#23262b', plama='#e07a3f', przejscie=False,
                 roza=True, pieczec=True, ornament=True, winieta=True, plamy=True)
 for i in '123':
     DOMYSLNE['tytul'+i]=''
@@ -44,7 +63,7 @@ def ustawienia(dane):
         if k in ZAKRESY:
             a,b,_=ZAKRESY[k]
             v=min(b,max(a,v))
-        if k in ('kolor','akcent','tusz') and not re.fullmatch('#[0-9A-Fa-f]{6}',v):
+        if k in BARWY and not re.fullmatch('#[0-9A-Fa-f]{6}',v):
             continue
         if k.startswith(('tytul','tekst')):
             v=''.join(c for c in v if c.isprintable() or c=='\n')[:60 if k.startswith('tytul') else 600]
@@ -75,17 +94,47 @@ def parametry(dane,papier,material):
 def oswietlenie(u):
     kat,h=map(radians,(u['kat'],u['wysokosc']))
     swiatlo=(cos(kat)*cos(h),sin(kat)*cos(h),sin(h))
-    kolory=PALETY.get(u['paleta'],(u['kolor'],u['akcent']))
+    kolory=u.get('_barwy_modelu') or PALETY.get(u['paleta'],(u['kolor'],u['akcent']))
     return swiatlo,tuple(tuple(bytes.fromhex(c[1:])) for c in kolory)
+
+
+def _prostokat(w,h,d,r,barwa,g):
+    return f'<rect x="{d:.3f}" y="{d:.3f}" width="{w-2*d:.3f}" height="{h-2*d:.3f}" rx="{r:.3f}" fill="none" stroke="{barwa}" stroke-width="{g:.3f}"/>'
+
+
+def _gruba(w,h,k,barwa,g):
+    return _prostokat(w,h,9.5*k,0,barwa,1.7*g)
+
+
+def _zaokraglona(w,h,k,barwa,g):
+    return _prostokat(w,h,9*k,9*k,barwa,.7*g)+_prostokat(w,h,11*k,7*k,barwa,.18*g)
+
+
+def _sciete(w,h,k,barwa,g):
+    def obrys(d,c):
+        return (f'M{d+c:.3f} {d:.3f}H{w-d-c:.3f}L{w-d:.3f} {d+c:.3f}V{h-d-c:.3f}L{w-d-c:.3f} {h-d:.3f}'
+                f'H{d+c:.3f}L{d:.3f} {h-d-c:.3f}V{d+c:.3f}Z')
+    return ''.join(f'<path d="{obrys(d*k,c*k)}" fill="none" stroke="{barwa}" stroke-width="{s*g:.3f}"/>' for d,c,s in ((9,9,.6),(11,8.2,.18)))
+
+
+def _narozne(w,h,k,barwa,g):
+    d,b=9*k,16*k
+    droga=''.join(f'M{x:.3f} {y+sy*b:.3f}V{y:.3f}H{x+sx*b:.3f}' for x,y,sx,sy in ((d,d,1,1),(w-d,d,-1,1),(d,h-d,1,-1),(w-d,h-d,-1,-1)))
+    return f'<path d="{droga}" fill="none" stroke="{barwa}" stroke-width="{1.1*g:.3f}"/>'
+
+
+OSOBNE_RAMY = {'Gruba':_gruba,'Zaokrąglona':_zaokraglona,'Ścięte rogi':_sciete,'Znaczniki narożne':_narozne}
 
 
 def rama(p):
     u=p.stylizacja
     k=p.k
-    liczba={'Brak':0,'Pojedyncza':1,'Podwójna':2,'Potrójna':3}[u['rama']]
+    linie=p.warstwy['ozdoby']
+    if u['rama'] in OSOBNE_RAMY:
+        linie.append(OSOBNE_RAMY[u['rama']](p.W,p.H,k,u['tusz'],k*u['grubosc']/100))
+    liczba={'Pojedyncza':1,'Podwójna':2,'Potrójna':3}.get(u['rama'],0)
     if not liczba:
         return
-    linie=p.warstwy['ozdoby']
     for i in range(liczba):
         d=(9+1.6*i)*k
         g=(.46 if i==0 else .16)*k*u['grubosc']/100

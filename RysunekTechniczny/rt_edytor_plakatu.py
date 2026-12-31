@@ -1,17 +1,18 @@
 """Natywny edytor Qt. Preferencje zmieniamy dopiero po zatwierdzeniu."""
 from rt_jezyk import tr
-import json
 from PySide import QtCore, QtGui
 try:
     from PySide import QtWidgets as Q
 except ImportError:
     Q=QtGui
+from rt_studio_ui import ubierz_okno
 from rt_styl_plakatu import DOMYSLNE, LISTY, ZAKRESY, ustawienia
 
 
 class Edytor(Q.QDialog):
     def __init__(self, rodzic, dane):
         super().__init__(rodzic)
+        self.wlasne_barwy=getattr(rodzic,'paleta_plakatu',None) is not None and rodzic.paleta_plakatu.currentData()=='wlasny'
         self.setWindowTitle(tr('Rysunek Techniczny · Opracowanie plakatu'))
         self.resize(610,570)
         self.pola={}
@@ -22,11 +23,22 @@ class Edytor(Q.QDialog):
         self.karta('Model', 'Automat korzysta z materiału i palety papieru. Wybierz kolorowy model w panelu plakatu. Pióro pozostaje monochromatyczne.')
         self.lista('tryb','Tryb')
         self.lista('paleta','Paleta modelu')
+        self.lista('cieniowanie','Cieniowanie')
         self.barwa('kolor','Kolor główny')
         self.barwa('akcent','Drugi kolor części')
         for k,n in [('kat','Kierunek światła'),('wysokosc','Wysokość światła'),('cien','Siła cienia'),('polysk','Połysk'),('jasnosc','Jasność'),('krycie','Krycie'),('kontur','Grubość konturu')]:
             self.suwak(k,n)
+        self.karta('Tło','Motyw stoi za głównym widokiem modelu. Barwy tła i napisów działają, gdy w panelu wybierzesz papier „Własne barwy”.')
+        self.lista('tlo_modelu','Motyw za modelem')
+        self.barwa('plama','Kolor motywu')
+        self.suwak('moc_tla','Siła motywu')
+        self.lista('podcien','Cień modelu na papierze')
+        self.barwa('tlo','Tło kartki')
+        self.dodaj('przejscie','Przejście barw ku brzegom',Q.QCheckBox())
+        self.barwa('tlo2','Kolor brzegów')
+        self.barwa('napisy','Napisy i kreska')
         self.karta('Oprawa','Wyłączony model kolorowy pozostawia rysunek liniowy. Oprawę możesz też wyłączyć niezależnie.')
+        self.lista('kroj','Krój napisów')
         self.lista('motyw','Narożniki')
         self.lista('rama','Rama')
         self.barwa('tusz','Kolor ramy i kart')
@@ -66,9 +78,10 @@ class Edytor(Q.QDialog):
             b.setAutoDefault(False)
             b.clicked.connect(akcja)
             dol.addWidget(b)
-        for k in ('tryb','paleta','pola','liczba','rama'):
+        for k in ('tryb','paleta','pola','liczba','rama','tlo_modelu'):
             self.pola[k].currentIndexChanged.connect(self.odswiez)
         self.wczytaj(dane)
+        ubierz_okno(self)
 
     def karta(self,nazwa,opis):
         strona=Q.QWidget()
@@ -140,6 +153,11 @@ class Edytor(Q.QDialog):
             self.grupy[k].setEnabled(reczny)
         for k in ('kolor','akcent'):
             self.grupy[k].setEnabled(reczny and self.pola['paleta'].currentData()=='Własna')
+        for k in ('plama','moc_tla'):
+            self.grupy[k].setEnabled(self.pola['tlo_modelu'].currentData()!='Brak')
+        for k in ('tlo','przejscie','tlo2','napisy'):
+            self.grupy[k].setEnabled(self.wlasne_barwy)
+        self.grupy['cieniowanie'].setEnabled(tryb!='Wyłączony')
         wlasne=self.pola['pola'].currentData()=='Własne pola'
         for k in ('liczba','obrys','pismo'):
             self.grupy[k].setEnabled(wlasne)
@@ -174,6 +192,5 @@ class Edytor(Q.QDialog):
 def edytuj(panel):
     dialog=Edytor(panel,panel.stylizacja)
     if dialog.exec_():
-        panel.stylizacja=dialog.dane()
-        panel.pref.SetString('StylizacjaPlakatu1',json.dumps(panel.stylizacja))
-        panel.zaplanuj_podglad()
+        panel.zapisz_stylizacje(dialog.dane())
+        panel.zmieniono_plakat()

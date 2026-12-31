@@ -1,7 +1,7 @@
 <!-- Ten plik tworzy SQ2KRR/standard/zbuduj.py. Zmieniaj dane w SQ2KRR/standard/projekty/RysunekTechniczny.json. -->
 <p align="center"><img src="grafiki/naglowek.webp" width="100%" alt="Rysunek Techniczny"></p>
 
-# Rysunek Techniczny (Технический чертёж) 2.1
+# Rysunek Techniczny (Технический чертёж) 2.2
 
 [Polski](README.md) · [English](README.en.md) · **Русский**
 
@@ -11,15 +11,15 @@
 
 | Версия | Состояние | Требования | Лицензия |
 |:---:|:---:|:---:|:---:|
-| 2.1 | для испытаний | FreeCAD 1.0+, TechDraw | [MIT](LICENSE) |
+| 2.2 | для испытаний | FreeCAD 1.0+, TechDraw | [MIT](LICENSE) |
 
-### [⬇ Скачать версию 2.1](https://github.com/SQ2KRR/RysunekTechniczny/raw/main/docs/downloads/RysunekTechniczny-2.1.zip)
+### [⬇ Скачать версию 2.2](https://github.com/SQ2KRR/RysunekTechniczny/raw/main/docs/downloads/RysunekTechniczny-2.2.zip)
 
 <table>
 <tr>
 <td width="33%" align="center"><img src="docs/gallery-v1/knob-workshop-final.jpg" alt="Цеховой стиль"><br><sub>Цеховой стиль</sub></td>
 <td width="33%" align="center"><img src="docs/gallery-v1/knob-leonardo-calligraphy.jpg" alt="Стиль Леонардо"><br><sub>Стиль Леонардо</sub></td>
-<td width="33%" align="center"><img src="docs/gallery-v1/excavator-poster-blue.jpg" alt="Технический плакат"><br><sub>Технический плакат</sub></td>
+<td width="33%" align="center"><img src="docs/gallery-v2/style-plakatu.jpg" alt="Стили плаката"><br><sub>Стили плаката</sub></td>
 </tr>
 </table>
 
@@ -27,10 +27,10 @@
 
 ## Возможности
 
-- Автоматические виды, разрезы, изометрия и размеры; европейская или американская проекция
-- Миллиметры на A4 и A3 или дюймы на ANSI A и ANSI B
-- Обозначения отверстий, резьб, шпоночных пазов и накатки
-- Восемь стилей: ISO, цеховой, Львов 1931, ГОСТ, Леонардо, Эдисон, Тесла и плакат
+- Автоматические виды, разрезы, изометрия и размеры
+- Одним нажатием чертёж для Европы (ISO, миллиметры, A4 и A3) или для США (ASME Y14.5, дюймы, ANSI A и ANSI B)
+- Обозначения отверстий, метрических и дюймовых резьб, шпоночных пазов и накатки; большие модели с накаткой упрощаются сами
+- Восемь стилей: ISO, цеховой, Львов 1931, ГОСТ, Леонардо, Эдисон, Тесла и плакат с 15 готовыми видами
 - Основные надписи и постоянная нумерация
 - Экспорт в SVG, PDF и PNG 300 dpi
 
@@ -54,13 +54,13 @@
 ## Перед использованием
 
 - Перед изготовлением детали проверьте виды, размеры и допуски.
-- Версия 2.1 проверена в FreeCAD 26.3 под Linux на девятнадцати эталонных деталях в обеих проекциях. Класс точности резьбы укажите сами. Ошибка в Windows с фланцем и смоделированной резьбой пока не исправлена.
+- Версия 2.2 проверена в FreeCAD 26.3 под Linux на девятнадцати эталонных деталях в обеих проекциях. Класс точности резьбы укажите сами. Ошибка в Windows с фланцем и смоделированной резьбой пока не исправлена.
 - Исторические листы — современная интерпретация, а не патентные документы.
 
 ## Документация
 
 - [Установка и помощь (на английском)](docs/INSTALL.md)
-- [Галерея: 18 примеров](docs/GALLERY.md)
+- [Галерея: 20 примеров](docs/GALLERY.md)
 - [План улучшения размеров (на польском)](docs/PLAN_WYMIAROWANIA.md)
 - [История изменений](CHANGELOG.md)
 - [Материалы других авторов](THIRD_PARTY.md)

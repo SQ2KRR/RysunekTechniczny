@@ -12,7 +12,7 @@ import FreeCAD as App
 import FreeCADGui as Gui
 
 from rt_jezyk import tr
-from rt_rzutowanie import METODY, NAZWY, odbicie, z_arkusza, zmiesc
+from rt_rzutowanie import METODY, NAZWY, odbicie, z_arkusza, zmiesc, zsuniecie
 from rt_zgodnosc import ustaw_enum
 
 
@@ -118,13 +118,60 @@ def liczba_zaslonietych(page):
         return 0   # arkusza, którego nie umiemy sprawdzić, nie poprawiamy, ale rzutowanie wolno zmienić
 
 
-def popraw_wymiary(page):
-    """Na ciasnym arkuszu odbite rzuty potrafią wejść na wymiary; wtedy wymiary szukają nowego miejsca."""
-    from rt_dopasowanie_ramki_cad import dosun_do_ramki
-    from rt_porzadek_cad import ustaw_pasy
+def _bloki(page):
+    from rt_warsztat import widoki_strony
+    dane = {v.Name: blok(v, page) for v in widoki_strony(page)}
+    return {n: r for n, (_, r) in dane.items()}, {n: xy for n, (xy, _) in dane.items()}
+
+
+def mieszcza_sie(page, bloki):
+    """Czy rzuty razem z wymiarami stoją w ramce, obok tabliczki i obok izometrii."""
+    from rt_izometria import pomocnicza
+    from rt_plan_wymiarow import przecina, zawiera
+    from rt_skala_zlozona_cad import granice
+    ramka, tabliczki = granice(page)
+    zajete = [*tabliczki, *(bloki[v.Name] for v in page.Views if v.Name in bloki and pomocnicza(v))]
+    return all(zawiera(ramka, r) and not any(przecina(r, t) for t in zajete if t is not r) for r in bloki.values())
+
+
+def uwaga_o_miejscu(page):
+    """Zdanie dla użytkownika, gdy po zmianie układu arkusz okazał się za mały; inaczej pusty tekst."""
+    if mieszcza_sie(page, _bloki(page)[0]):
+        return ''
+    return 'Ten arkusz jest za mały na nowy układ: rzuty lub wymiary wchodzą na siebie albo na tabliczkę. Utwórz rysunek od nowa, a dodatek dobierze arkusz i skalę.'
+
+
+def upakuj(page):
+    """Zsuwa rzuty do siebie, gdy razem z wymiarami wychodzą poza ramkę, na tabliczkę albo na izometrię. Zwraca True po zmianie."""
+    from rt_skala_zlozona_cad import granice
+    grupy = grupy_rzutow(page)
+    if len(grupy) != 1:
+        return False
+    bloki, poczatki = _bloki(page)
+    if mieszcza_sie(page, bloki):
+        return False
+    ramka, tabliczki = granice(page)
+    glowny = grupy[0].Anchor.Name
+    przesun(page, zmiesc(zsuniecie(bloki, poczatki, glowny), bloki, poczatki, glowny, ramka, tabliczki), glowny)
+    page.Document.recompute()
+    return True
+
+
+def popraw_wymiary(page, wycentruj=False):
+    """Na ciasnym arkuszu odbite rzuty potrafią wejść na wymiary; wtedy wymiary szukają nowego miejsca.
+    wycentruj: po zmianie normy pasy mają inną szerokość, więc przesuwa się cały rysunek razem z izometrią."""
+    from rt_dopasowanie_ramki_cad import dosun_do_ramki, wycentruj_kompozycje
+    from rt_objasnienia_cad import odsun_odnosniki
+    from rt_porzadek_cad import ustaw_pasy, ustaw_srednice
     from rt_proces_cad import gotowy
     nazwy = set(pomiary(page))
-    for krok in (lambda: ustaw_pasy(page, nazwy, na_arkuszu=False), lambda: dosun_do_ramki(page), lambda: ustaw_pasy(page, nazwy)):
+    kroki = [lambda: ustaw_pasy(page, nazwy, na_arkuszu=False), lambda: dosun_do_ramki(page), lambda: ustaw_pasy(page, nazwy)]
+    if wycentruj:
+        kroki[1] = lambda: wycentruj_kompozycje(page, transakcja=False) or dosun_do_ramki(page, razem=True)
+        kroki.insert(2, lambda: upakuj(page))
+        kroki += [lambda: dosun_do_ramki(page, razem=True), lambda: upakuj(page),
+                  lambda: ustaw_srednice(page, nazwy), lambda: odsun_odnosniki(page)]
+    for krok in kroki:
         krok()
         gotowy(page)
 
@@ -134,7 +181,6 @@ def zmien(page, metoda):
     from rt_dodatkowe_cad import otworz
     from rt_proces_cad import gotowy
     from rt_skala_zlozona_cad import granice
-    from rt_warsztat import widoki_strony
     if z_arkusza(page) == metoda:
         return False
     sprawdz(page, metoda)
@@ -142,9 +188,7 @@ def zmien(page, metoda):
     glowny = grupa.Anchor.Name
     # Tuż po otwarciu pliku wymiary mają wartość zero; taki odczyt nie nadaje się do porównania.
     gotowy(page, warunek=lambda: all(pomiary(page).values()))
-    dane = {v.Name: blok(v, page) for v in widoki_strony(page)}
-    bloki = {n: r for n, (_, r) in dane.items()}
-    poczatki = {n: xy for n, (xy, _) in dane.items()}
+    bloki, poczatki = _bloki(page)
     ruch = zmiesc(odbicie(bloki, poczatki, glowny), bloki, poczatki, glowny, *granice(page))
     przed, zakryte = pomiary(page), liczba_zaslonietych(page)
     doc = page.Document

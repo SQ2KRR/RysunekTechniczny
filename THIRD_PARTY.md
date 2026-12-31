@@ -7,6 +7,7 @@ Original project code and templates are distributed under MIT. Preserve the copy
 ## Czcionki zewnętrzne / Third-party fonts
 
 - IBM Plex Sans i IBM Plex Mono — `czcionki/OFL-IBM-Plex.txt`
+- Rysunek ASME Inch i Rysunek ASME Metric, zmienione wersje IBM Plex Sans / modified versions of IBM Plex Sans — `czcionki/OFL-IBM-Plex.txt`, skrypt / script `narzedzia/zbuduj_pismo_asme.py`
 - Fondamento — `fonty_historyczne/fondamento-OFL.txt`
 - Herr Von Muellerhoff — `fonty_historyczne/herrvonmuellerhoff-OFL.txt`
 - Noto Sans Math — `fonty_historyczne/notosansmath-OFL.txt`

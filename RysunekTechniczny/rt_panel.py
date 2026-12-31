@@ -5,6 +5,7 @@ dotychczasowe funkcje pozostają dostępne — rzadziej używane są w zwijanej
 sekcji „Zaawansowane” i w menu ⋯, a nie usunięte.
 """
 from rt_oczekiwanie import bez_pol_kreskowania, obsluz_zdarzenia, trwa
+from rt_granice import granica, przekroczona
 from rt_jezyk import JEZYKI, jezyk_planszy, jezyk_sesji, tr
 import FreeCAD as App
 import FreeCADGui as Gui
@@ -19,6 +20,7 @@ from rt_wyglad_cad import zastosuj_wyglad
 from rt_szablony import TABLICZKI, POLA, pola_stylu
 from rt_gost_pl import POLA_DODATKOWE
 from datetime import date
+import os
 from time import monotonic
 from rt_panel_model import GRUPY, planuj, podglad  # noqa: F401
 from rt_uklad import opis_skali, skala_z_opisu
@@ -56,7 +58,9 @@ class ObserwatorZaznaczenia:
 
 ODSTEP_POSTEPU = .2  # s
 # Powyżej tej liczby ścian wymiarowanie cech trwa wiele minut, a wymiary i tak nie zmieściłyby się na arkuszu.
-LIMIT_SCIAN_WYMIAROWANIA = 2000
+ODBIORCY = {'eu':('E','mm','iso'),'us':('A','cal','asme')}   # rzutowanie, jednostki, zapis
+# Dwa ostatnie to typowe formaty amerykańskich drukarni plakatów.
+FORMATY_PLANSZY = [('arkusz','Jak arkusz'),('A4','A4'),('A3','A3'),('A2','A2'),('A1','A1'),('ANSIB','ANSI B · 11 × 17″'),('US18','18 × 24″'),('US24','24 × 36″')]
 FORMATY_PANELU = [('Auto','Auto'),('A4','A4'),('A3','A3'),('ANSIA','ANSI A'),('ANSIB','ANSI B')]
 
 
@@ -242,6 +246,12 @@ class Panel(Q.QDockWidget):
         # --- arkusz wykonawczy
         self.grupa_arkusza=Q.QWidget(); fa=Q.QFormLayout(self.grupa_arkusza); fa.setContentsMargins(0,0,0,0)
         fa.setFieldGrowthPolicy(Q.QFormLayout.AllNonFixedFieldsGrow); fa.setHorizontalSpacing(10); fa.setVerticalSpacing(6)
+        self.odbiorca=S.Segmenty([('eu','Europa'),('us','USA'),('wlasny','Własne')])
+        for k,b in self.odbiorca.przyciski.items():
+            if k in ODBIORCY:
+                b.setIcon(QtGui.QIcon(os.path.join(os.path.dirname(__file__),f'odbiorca_{k}.svg'))); b.setIconSize(QtCore.QSize(24,16)); b.setToolButtonStyle(QtCore.Qt.ToolButtonTextBesideIcon)
+        self.odbiorca.setToolTip(tr('Jednym kliknięciem ustawia rzutowanie, jednostki i zapis. Europa: pierwszy kąt, milimetry, ISO, arkusze A4 i A3. USA: trzeci kąt, cale, ASME Y14.5, arkusze ANSI A i B. Zmienia też otwarty arkusz.'))
+        fa.addRow(tr('Rysunek dla'),self.odbiorca)
         fmt=S.Segmenty(FORMATY_PANELU,self.format.currentText())
         fmt.zmieniono.connect(self.format.setCurrentText); self.format.currentTextChanged.connect(fmt.ustaw)
         fmt.setToolTip(tr('Auto dobiera arkusz do wielkości części i liczby rzutów: A4 albo A3, a przy calach ANSI A (8,5 × 11 cala) albo ANSI B (11 × 17 cali).'))
@@ -271,6 +281,13 @@ class Panel(Q.QDockWidget):
         self.jednostka.setToolTip(tr('Cale: wymiary w calach z trzema miejscami po przecinku i arkusze ANSI. Zmiana obejmuje nowe rysunki oraz arkusze otwartego dokumentu. Układ jednostek w FreeCAD jest wspólny dla całego dokumentu, więc model też pokaże cale. Kształt się nie zmienia.'))
         self.jednostka.zmieniono.connect(self.wybrano_jednostke)
         fa.addRow(tr('Jednostki'),self.jednostka)
+        self.norma=S.Segmenty([('iso','ISO'),('asme','ASME Y14.5')],self.pref.GetString('Norma','asme' if self.jednostka.wartosc()=='cal' else 'iso'))
+        self.norma.setToolTip(tr('ISO: 4×Ø8,5, liczby wzdłuż linii wymiarowej, 0.394. ASME: 4X Ø.335, liczby zawsze poziomo, cale bez zera z przodu, amerykańska tabliczka.'))
+        self.norma.zmieniono.connect(self.wybrano_norme)
+        fa.addRow(tr('Zapis wymiarów'),self.norma)
+        for pole in (self.metoda_podst,self.jednostka,self.norma): pole.zmieniono.connect(lambda *_: self.pokaz_odbiorce())
+        self.pokaz_odbiorce()
+        self.odbiorca.zmieniono.connect(self.wybrano_odbiorce)
         prz=S.Segmenty([('Brak','Bez przekroju'),('Pionowy','Pionowy'),('Poziomy','Poziomy')],self.przekroj.currentText())
         prz.zmieniono.connect(self.przekroj.setCurrentText); self.przekroj.currentTextChanged.connect(prz.ustaw)
         prz.setToolTip(tr('Przekrój osiowy A–A. W trybie automatycznym program sam dodaje przekroje, gdy model ma ukryte wnętrze.'))
@@ -282,6 +299,7 @@ class Panel(Q.QDockWidget):
         # --- plansza epoki
         self.grupa_planszy=Q.QWidget(); fp=Q.QFormLayout(self.grupa_planszy); fp.setContentsMargins(0,0,0,0)
         fp.setFieldGrowthPolicy(Q.QFormLayout.AllNonFixedFieldsGrow); fp.setHorizontalSpacing(10); fp.setVerticalSpacing(6)
+        self.wstaw_galerie_plakatow(fp)
         self.pismo_planszy=S.Segmenty([('pioro','Pióro historyczne'),('druk','Druk klasyczny')],self.pref.GetString('PismoPlanszy','pioro'))
         self.pismo_planszy.setToolTip(tr('Pióro historyczne: litery rysowane piórem jak na oryginalnych arkuszach (domyślne). Druk klasyczny: kroje drukarskie Old Standard i Fondamento. „Fig.” Tesli zawsze kaligrafią.'))
         self.pismo_planszy.zmieniono.connect(lambda v:(self.pref.SetString('PismoPlanszy',v),self.probka_pisma(),self.zaplanuj_podglad()))
@@ -293,11 +311,12 @@ class Panel(Q.QDockWidget):
         fak.valueChanged.connect(self.faktura.setValue); self.faktura.valueChanged.connect(fak.setValue)
         fak.setToolTip(tr('0% — czysty biały papier. Więcej — postarzały papier i ślady druku.'))
         fp.addRow(tr('Papier'),fak)
+        self.pola_piora=[w for pole in (self.pismo_planszy,self.probka,fak) for w in (pole,fp.labelForField(pole)) if w is not None]
         lustro=self.przelaczniki_planszy['Lustro']
         self.lustro_podst=S.przelacznik('Pismo lustrzane',lustro.isChecked(),'Leonardo: notatki od prawej do lewej, jak w kodeksach.')
         self.lustro_podst.toggled.connect(lustro.setChecked); lustro.toggled.connect(self.lustro_podst.setChecked)
         fp.addRow(self.lustro_podst)
-        fpl=S.Segmenty([('arkusz','Jak arkusz'),('A4','A4'),('A3','A3'),('A2','A2')],self.format_planszy.wartosc() or 'arkusz')
+        fpl=S.Lista(FORMATY_PLANSZY,self.format_planszy.wartosc() or 'arkusz')
         fpl.zmieniono.connect(lambda v:(self.format_planszy.ustaw(v),self.pref.SetString('FormatPlanszy',v),self.zaplanuj_podglad()))
         self.format_planszy.zmieniono.connect(fpl.ustaw)
         fp.addRow(tr('Format'),fpl)
@@ -309,8 +328,25 @@ class Panel(Q.QDockWidget):
         self.grupa_arkusza.setVisible(not plansza)
         self.grupa_planszy.setVisible(plansza)
         self.lustro_podst.setVisible(self.styl=='leonardo')
+        for w in self.wiersze_galerii: w.setVisible(self.styl=='plakat')
+        # Pióro i faktura papieru nie mają wpływu na plakat w nowych barwach i krojach.
+        for w in self.pola_piora: w.setVisible(self.styl!='plakat' or self.plakat_piorem())
         self.krok_podst.streszczenie.setText(tr('plansza' if plansza else 'arkusz wykonawczy'))
         self.probka_pisma()
+
+    def plakat_piorem(self):
+        from rt_motywy_plakatu import motyw
+        return motyw(self.paleta_plakatu.currentData(),self.stylizacja) is None and self.stylizacja['kroj']=='Kaligrafia'
+
+    def wstaw_galerie_plakatow(self,f):
+        """Gotowe style stoją w najważniejszych ustawieniach, a szczegóły zostają w „Więcej ustawień”."""
+        from rt_edytor_plakatu import edytuj
+        etykieta=Q.QLabel(tr('Gotowy styl plakatu'))
+        edytor=Q.QPushButton(tr('Kolory, cieniowanie, tło, oprawa i tekst…'))
+        edytor.setToolTip(tr('Dopasuj wybrany styl: paletę modelu, światło, cień, motyw za modelem, ramę, krój napisów i własne teksty.'))
+        edytor.clicked.connect(lambda *_: edytuj(self))
+        self.wiersze_galerii=[etykieta,self.galeria_plakatow,edytor]
+        for w in self.wiersze_galerii: f.addRow(w)
 
     def probka_pisma(self):
         """Próbka pisma rysowana tym samym silnikiem co plansza."""
@@ -539,7 +575,7 @@ class Panel(Q.QDockWidget):
         self.watki_planszy.currentIndexChanged.connect(lambda _:self.pref.SetInt('WatkiPlanszy',self.watki_planszy.currentData()))
         self.watki_planszy.setToolTip(tr('Liczba wątków obliczania widoczności. Geometria CAD i typografia pozostają w głównym wątku. Więcej nie zawsze oznacza szybciej.'))
         f.addRow(tr('Wątki widoczności'),self.watki_planszy)
-        self.format_planszy=S.Segmenty([('arkusz','Jak arkusz'),('A4','A4'),('A3','A3'),('A2','A2')],self.pref.GetString('FormatPlanszy','arkusz'))
+        self.format_planszy=S.Lista(FORMATY_PLANSZY,self.pref.GetString('FormatPlanszy','arkusz'))
         self.format_planszy.zmieniono.connect(lambda v:(self.pref.SetString('FormatPlanszy',v),self.zaplanuj_podglad()))
         self.format_planszy.setToolTip(tr('Format planszy prezentacyjnej. Tesla i Edison — pionowo jak arkusz patentowy; Leonardo — poziomo.'))
         f.addRow(tr('Format planszy'),self.format_planszy)
@@ -830,9 +866,15 @@ class Panel(Q.QDockWidget):
 
     def krok_plakatu(self,f):
         """Opcje widoczne tylko dla stylu „Plakat techniczny”."""
-        self.paleta_plakatu=S.Segmenty([('sepia','Sepia'),('blueprint','Atrament niebieski'),('grafit','Grafit')],self.pref.GetString('PaletaPlakatu','sepia'))
-        self.paleta_plakatu.setToolTip(tr('Paleta papieru, a w trybie Pióro także tuszu. Przy kolorowym modelu rzuty i napisy pozostają monochromatyczne.'))
-        self.paleta_plakatu.zmieniono.connect(lambda v:(self.pref.SetString('PaletaPlakatu',v),self.zaplanuj_podglad()))
+        from rt_galeria_plakatow import Galeria, lista_papierow
+        self.paleta_plakatu=lista_papierow()
+        self.paleta_plakatu.setCurrentIndex(max(0,self.paleta_plakatu.findData(self.pref.GetString('PaletaPlakatu','sepia'))))
+        self.paleta_plakatu.setToolTip(tr('Tło, barwa pisma i kreski. Trzy pierwsze to papier z fakturą, pozostałe mają gładkie tło. Własne barwy ustawisz w oknie poniżej.'))
+        self._papier_plakatu=self.paleta_plakatu.currentData()
+        self.paleta_plakatu.currentIndexChanged.connect(self.zmieniono_papier_plakatu)
+        self.galeria_plakatow=Galeria(self.pref.GetBool('WszystkieStylePlakatu',False))
+        self.galeria_plakatow.wiecej.toggled.connect(lambda v:self.pref.SetBool('WszystkieStylePlakatu',v))
+        self.galeria_plakatow.wybrano.connect(self.wybrano_gotowy_plakat)
         self.uklad_plakatu=S.Segmenty([('P','Pionowy'),('L','Poziomy')],self.pref.GetString('UkladPlakatu','L'))
         self.uklad_plakatu.setToolTip(tr('Orientacja papieru. Rozmieszczenie figur wybierasz osobno w polu Kompozycja.'))
         self.uklad_plakatu.zmieniono.connect(lambda v:(self.pref.SetString('UkladPlakatu',v),self.zaplanuj_podglad()))
@@ -843,25 +885,52 @@ class Panel(Q.QDockWidget):
         for klucz,nazwa in (('pioro','Pióro — klasyczny'),('jednolity','Kolorowy model — jeden kolor'),('czesci','Kolorowy model — osobne części'),('akwarela','Ilustracja akwarelowa'),('przekroj','Kolorowy przekrój przestrzenny'),('rozstrzelony','Widok rozstrzelony — części'),('minimal','Plakat minimalistyczny')): self.kolor_plakatu.addItem(tr(nazwa),klucz)
         self.kolor_plakatu.setCurrentIndex(max(0,self.kolor_plakatu.findData(self.pref.GetString('KolorPlakatu','jednolity'))))
         self.kolor_plakatu.setToolTip(tr('Koloruje rzeczywiste powierzchnie modelu. Przekrój: położenie ustaw w Rzutach i przekrojach (domyślnie połowa). Rozstrzelony: rozsuwa kopie brył, nie symuluje montażu. Minimalistyczny: duży model i krótki opis. Nie zmienia modelu 3D.'))
-        self.kolor_plakatu.currentIndexChanged.connect(lambda _:(self.pref.SetString('KolorPlakatu',self.kolor_plakatu.currentData()),self.zaplanuj_podglad()))
+        self.kolor_plakatu.currentIndexChanged.connect(lambda _:(self.pref.SetString('KolorPlakatu',self.kolor_plakatu.currentData()),self.zmieniono_plakat()))
         self.kompozycja_plakatu=Q.QComboBox()
         for klucz,nazwa in (('auto','Automatyczna'),('klasyczna','Klasyczna — model i rzuty'),('centralna','Centralna — rzuty po bokach')): self.kompozycja_plakatu.addItem(tr(nazwa),klucz)
         self.kompozycja_plakatu.setCurrentIndex(max(0,self.kompozycja_plakatu.findData(self.pref.GetString('KompozycjaPlakatu','auto'))))
         self.kompozycja_plakatu.setToolTip(tr('Automat: przy kolorowym plakacie poziomym model pośrodku, rzuty po bokach. Jeśli brak miejsca, układ klasyczny.'))
-        self.kompozycja_plakatu.currentIndexChanged.connect(lambda _:(self.pref.SetString('KompozycjaPlakatu',self.kompozycja_plakatu.currentData()),self.zaplanuj_podglad()))
+        self.kompozycja_plakatu.currentIndexChanged.connect(lambda _:(self.pref.SetString('KompozycjaPlakatu',self.kompozycja_plakatu.currentData()),self.zmieniono_plakat()))
         from rt_styl_plakatu import ustawienia
         self.stylizacja=ustawienia(self.pref.GetString('StylizacjaPlakatu1','{}'))
         self.opcje_plakatu=[]
-        for nazwa,w in (('Wygląd modelu',self.kolor_plakatu),('Kompozycja',self.kompozycja_plakatu),('Paleta plakatu',self.paleta_plakatu),('Układ plakatu',self.uklad_plakatu)):
+        for nazwa,w in (('Wygląd modelu',self.kolor_plakatu),('Kompozycja',self.kompozycja_plakatu),('Papier i barwy',self.paleta_plakatu),('Układ plakatu',self.uklad_plakatu)):
             f.addRow(tr(nazwa),w); self.opcje_plakatu += [w, f.labelForField(w)]
-        def otworz_edytor(*_):
-            from rt_edytor_plakatu import edytuj
-            edytuj(self)
-        edytor=Q.QPushButton(tr('Kolory, papier, oprawa i tekst…'))
-        edytor.clicked.connect(otworz_edytor)
-        f.addRow(edytor)
-        self.opcje_plakatu.append(edytor)
         f.addRow(self.wymiary_plakatu); self.opcje_plakatu.append(self.wymiary_plakatu)
+        self.zaznacz_gotowy_plakat()
+
+    def zaznacz_gotowy_plakat(self):
+        from rt_gotowe_plakaty import rozpoznaj
+        self.galeria_plakatow.zaznacz(rozpoznaj(self.kolor_plakatu.currentData(),self.paleta_plakatu.currentData(),
+                                                self.kompozycja_plakatu.currentData(),self.stylizacja))
+
+    def zmieniono_plakat(self):
+        """Po ręcznej zmianie kafel gotowego stylu przestaje być zaznaczony."""
+        self.zaznacz_gotowy_plakat()
+        self.odswiez_podstawowe()
+        self.zaplanuj_podglad()
+
+    def zapisz_stylizacje(self,ustawienia):
+        import json
+        self.stylizacja=ustawienia
+        self.pref.SetString('StylizacjaPlakatu1',json.dumps(ustawienia))
+
+    def zmieniono_papier_plakatu(self,*_):
+        from rt_gotowe_plakaty import przemaluj
+        nowy=self.paleta_plakatu.currentData()
+        self.zapisz_stylizacje(przemaluj(self.stylizacja,self._papier_plakatu,nowy))
+        self._papier_plakatu=nowy
+        self.pref.SetString('PaletaPlakatu',nowy)
+        self.zmieniono_plakat()
+
+    def wybrano_gotowy_plakat(self,klucz):
+        from rt_gotowe_plakaty import GOTOWE, stylizacja
+        g=GOTOWE[klucz]
+        self.zapisz_stylizacje(stylizacja(g,self.stylizacja)); self._papier_plakatu=g.papier
+        for lista,pref,wartosc in ((self.kolor_plakatu,'KolorPlakatu',g.model),(self.paleta_plakatu,'PaletaPlakatu',g.papier),(self.kompozycja_plakatu,'KompozycjaPlakatu',g.kompozycja)):
+            cicho=QtCore.QSignalBlocker(lista); lista.setCurrentIndex(lista.findData(wartosc)); del cicho
+            self.pref.SetString(pref,wartosc)
+        self.zmieniono_plakat()
 
     def domyslne_opisy(self,*_):
         for kk,ed in self.pola_planszy.items(): ed.clear(); self.pref.SetString('PlanszaTekst_'+kk,'')
@@ -900,7 +969,7 @@ class Panel(Q.QDockWidget):
         pion=self.uklad_plakatu.wartosc()!='L' if self.styl=='plakat' else self.styl!='leonardo'
         return Opcje(format=fmt,pion=pion,faktura=self.faktura.value(),ukryte=self.ukryte.isChecked(),
                      stylizacja=dict(self.stylizacja) if self.styl=="plakat" else {},
-                     paleta=self.paleta_plakatu.wartosc() or 'sepia',wymiary=self.wymiary_plakatu.isChecked(),
+                     paleta=self.paleta_plakatu.currentData() or 'sepia',wymiary=self.wymiary_plakatu.isChecked(),
                      kolor_modelu=self.kolor_plakatu.currentData() or 'pioro',kompozycja_plakatu=self.kompozycja_plakatu.currentData() or 'auto',
                      odnosniki=p['Odnosniki'].isChecked(),swiatlocien=p['Swiatlocien'].isChecked(),lustro=p['Lustro'].isChecked(),
                      konstrukcja=p['Konstrukcja'].isChecked(),naglowek=p['Naglowek'].isChecked(),podpisy=p['Podpisy'].isChecked(),
@@ -1181,6 +1250,11 @@ class Panel(Q.QDockWidget):
         fmt=self.format.currentText()
         return 'AutoANSI' if fmt=='Auto' and self.jednostka_arkusza()=='cal' else fmt
 
+    def rezerwa_wymiarow(self):
+        """Poziomy napis pionowego wymiaru potrzebuje szerszego pasa niż napis wzdłuż linii."""
+        dodatek = 4 if self.styl in ('iso','warsztat') and self.norma.wartosc()=='asme' else 0
+        return min(self.rezerwa.maximum(),self.rezerwa.value()+dodatek)
+
     def jednostka_arkusza(self):
         return self.jednostka.wartosc() if self.styl in ('iso','warsztat') else 'mm'
 
@@ -1196,11 +1270,55 @@ class Panel(Q.QDockWidget):
             return tr('Jednostki arkusza')+': '+tr(JEDNOSTKI[jednostka])+'. '+tr('Ctrl+Z cofa.')
         self.wykonaj('Jednostki rysunku',akcja)
 
+    def wybrano_norme(self,norma):
+        self.pref.SetString('Norma',norma)
+        if hasattr(self,'timer'): self.odloz(); self.zaplanuj_podglad()
+        from rt_zmiana_metody_cad import arkusz_w_oknie
+        page=arkusz_w_oknie()
+        if page is None: return
+        def akcja():
+            from rt_zapis_asme import NORMY
+            self.nadaj_jednostke(page)
+            return tr('Zapis wymiarów')+': '+NORMY[norma]+'. '+tr('Ctrl+Z cofa.')
+        self.wykonaj('Zapis wymiarów',akcja)
+
+    def pokaz_odbiorce(self):
+        wybor=(self.metoda.currentData() or 'E',self.jednostka.wartosc(),self.norma.wartosc())
+        cichy=QtCore.QSignalBlocker(self.odbiorca)
+        self.odbiorca.ustaw(next((k for k,v in ODBIORCY.items() if v==wybor),'wlasny'))
+        del cichy
+
+    def wybrano_odbiorce(self,odbiorca):
+        """Trzy ustawienia naraz i jedna zmiana otwartego arkusza zamiast trzech kolejnych."""
+        if odbiorca not in ODBIORCY: return
+        metoda,jednostka,norma=ODBIORCY[odbiorca]
+        pola=[(self.metoda,lambda: self.metoda.setCurrentIndex(self.metoda.findData(metoda))),(self.metoda_podst,lambda: self.metoda_podst.ustaw(metoda)),
+              (self.jednostka,lambda: self.jednostka.ustaw(jednostka)),(self.norma,lambda: self.norma.ustaw(norma))]
+        for pole,ustaw in pola:
+            cichy=QtCore.QSignalBlocker(pole); ustaw(); del cichy
+        for klucz,wartosc in (('MetodaRzutowania',metoda),('Jednostka',jednostka),('Norma',norma)): self.pref.SetString(klucz,wartosc)
+        self.format.setCurrentText('Auto')
+        self.pokaz_ramke(); self.odloz(); self.zaplanuj_podglad()
+        from rt_rzutowanie import z_arkusza
+        from rt_zmiana_metody_cad import arkusz_w_oknie, uwaga_o_miejscu, zmien
+        page=arkusz_w_oknie()
+        if page is None: return
+        def akcja():
+            if z_arkusza(page)!=metoda: zmien(page,metoda)
+            self.nadaj_jednostke(page)
+            uwaga=uwaga_o_miejscu(page)
+            if uwaga:
+                self._stan_operacji='uwagi'
+                return tr(uwaga)
+            return tr('Arkusz ma teraz zapis dla wybranego odbiorcy. Rozmiar papieru zostaje; nowe rysunki dostaną właściwy.')
+        self.wykonaj('Rysunek dla odbiorcy',akcja)
+
     def nadaj_jednostke(self,page):
         """Dokument ma jeden układ jednostek, więc wszystkie jego arkusze idą razem."""
-        from rt_jednostki_cad import arkusze, z_arkusza, zmien
-        jednostka=self.jednostka_arkusza()
-        if any(z_arkusza(p)!=jednostka for p in arkusze(page.Document)): zmien(page,jednostka)
+        from rt_jednostki_cad import arkusze, norma_arkusza, przyjmuje_norme, z_arkusza, zmien
+        jednostka, norma = self.jednostka_arkusza(), self.norma.wartosc() or 'iso'
+        if any(z_arkusza(p)!=jednostka or przyjmuje_norme(p) and norma_arkusza(p)!=norma for p in arkusze(page.Document)):
+            zmien(page,jednostka,norma)
 
     def przyjmij_metode(self,metoda,komunikat):
         """Arkusz zmieniono poleceniem z paska; panel ma pokazywać ten sam wybór."""
@@ -1396,7 +1514,7 @@ class Panel(Q.QDockWidget):
         return Ustawienia(orientacja=list(ORIENTACJE)[self.orient.currentIndex()],
                           format=self.format_planowany(),pion=self.pion.isChecked(),styl=profil_wykonawczy(self.styl),
                           tabliczka=self.tabliczka.currentData(),tryb_skali=('zalecana','wypelnienie','reczna')[self.tryb_skali.currentIndex()],
-                          skala_procent=self.procent.value(),rezerwa_mm=self.rezerwa.value(),odstep_mm=self.odstep.value(),
+                          skala_procent=self.procent.value(),rezerwa_mm=self.rezerwa_wymiarow(),odstep_mm=self.odstep.value(),
                           lewy=self.lewy.isChecked(),gora=self.gora.isChecked(),przekroj=list(PRZEKROJE)[self.przekroj.currentIndex()],
                           ciecie_procent=self.ciecie.value(),ukryte=self.ukryte.isChecked(),gabaryty=self.gabaryty.isChecked(),auto_papier=False)
 
@@ -1812,9 +1930,11 @@ class Panel(Q.QDockWidget):
             if zrodla is not None: obs=zrodla
             elif self.styl in STYLE_PLANSZ: obs=self.modele_planszy()
             else: obs=self.zrodla_wykonawcze()
-            if tryb in ('auto','polauto') and not wewnetrznie:
-                from rt_duzy_model import przygotuj
-                self.postep('Sprawdzanie wielkości modelu'); obs=przygotuj(self,obs,LIMIT_SCIAN_WYMIAROWANIA)
+            uwagi_moletu = []
+            if not wewnetrznie:
+                from rt_duzy_model import przygotuj, uwaga_moletu
+                self.postep('Sprawdzanie wielkości modelu'); obs=przygotuj(self,obs,granica('wymiary'))
+                uwagi_moletu = [u for u in (uwaga_moletu(obs),) if u]
             # Rysunek wykonawczy jednej części: gwint umowny, bez zbędnych rzutów, z przekrojem przez rowek.
             normowy = tryb in ('auto','polauto') and not wewnetrznie and len(obs)==1 and self.styl in ('iso','warsztat')
             uwagi_gwintu_modelu = []
@@ -1828,7 +1948,9 @@ class Panel(Q.QDockWidget):
                 ustawienia=rt_pn.ustawienia(ustawienia)
             liczba_etapow = 5 if tryb=='auto' else 0
             liczba_scian = sum(len(o.Shape.Faces) for o in obs)
-            zlozeniowy = liczba_scian > LIMIT_SCIAN_WYMIAROWANIA and tryb in ('auto', 'polauto') and not wewnetrznie
+            zespol = sum(len(o.Shape.Solids) for o in obs) > 1
+            prog_wymiarow = 'wymiary_zespolu' if zespol else 'wymiary'
+            zlozeniowy = liczba_scian > granica(prog_wymiarow) and tryb in ('auto', 'polauto') and not wewnetrznie
             self.postep('Analiza bryły i dobór rzutów', 0, liczba_etapow)
             trzy_rzuty = self.trzy_rzuty() and not wewnetrznie and not pn and self.styl in ('iso', 'warsztat')
             odzysk=''
@@ -1897,7 +2019,7 @@ class Panel(Q.QDockWidget):
                 arkusze=utworz_arkusze(obs,analiza,decyzje,dane,wyglad,izometria=self.izometria.isChecked() and tryb not in ("auto","polauto"),
                                         zglos_uwage=zglos_uwage)
             nowe_gabaryty={o.Name for o in obs[0].Document.Objects if o.Name not in przed and getattr(o,"RTGabaryt","")}
-            strony=arkusze.strony; msg=arkusze.opis(); bledy=[*arkusze.bledy, *uwagi_rzutow, *uwagi_gwintu_modelu]
+            strony=arkusze.strony; msg=arkusze.opis(); bledy=[*arkusze.bledy, *uwagi_rzutow, *uwagi_gwintu_modelu, *uwagi_moletu]
             if normowy and strony and not trzy_rzuty and not zlozeniowy:
                 bledy.extend(self.dobierz_rzuty(strony[0],obs[0]))
             if tryb=='auto' and analiza.raport.strip():
@@ -1925,7 +2047,7 @@ class Panel(Q.QDockWidget):
             if zlozeniowy and strony:
                 if pn: msg=rt_pn.STATUS+'. '+msg
                 with bez_pol_kreskowania(True):
-                    return self.rysunek_zlozeniowy(strony, msg, bledy, liczba_scian, liczba_etapow)
+                    return self.rysunek_zlozeniowy(strony, msg, bledy, przekroczona(prog_wymiarow, liczba_scian), liczba_etapow)
             uwagi_gwintu = []
             if tryb=='auto' and strony and len(obs)==1 and self.styl in ('iso','warsztat') and not wewnetrznie and not trzy_rzuty:
                 try:
@@ -1981,7 +2103,7 @@ class Panel(Q.QDockWidget):
                     except Exception as e:
                         gwinty=[]; bledy.append('Odczyt historii gwintów: '+str(e))
                     if gwinty:
-                        bledy.extend(f'Gwint z historii operacji: {g.etykieta}, M{g.srednica:g}×{g.skok:g}, {g.klasa}'+(' lewy' if g.lewy else '') for g in gwinty)
+                        bledy.extend(f'Gwint z historii operacji: {g.etykieta}, {g.oznaczenie or f"M{g.srednica:g}×{g.skok:g}"}, {g.klasa}'+(' lewy' if g.lewy else '') for g in gwinty)
                         bledy.append('Oznaczenie wynika z historii, nie z samej średnicy. Adnotacja nie zastępuje natywnego wymiaru z odnośnikiem.')
                         self._stan_operacji='uwagi'
                 if wynik.przerwano: self._stan_operacji='przerwano'
@@ -2027,6 +2149,8 @@ class Panel(Q.QDockWidget):
                             bledy.append(utworz_izometrie(front).Label)
                         except Exception as e:
                             bledy.append('Izometria nieutworzona: '+str(e))
+                    from rt_faktury_rzutu import narysuj_molet
+                    bledy.extend(narysuj_molet(strony))
                     if self.styl in ('iso', 'warsztat'):
                         from rt_dopasowanie_ramki_cad import wycentruj_kompozycje
                         for page in strony:
@@ -2087,7 +2211,7 @@ class Panel(Q.QDockWidget):
             except Exception as e: uwagi.append(f'Dobór rzutów: {e}')
         return uwagi
 
-    def rysunek_zlozeniowy(self, strony, msg, uwagi, liczba_scian, liczba_etapow):
+    def rysunek_zlozeniowy(self, strony, msg, uwagi, powod, liczba_etapow):
         """Zespół z tysiącami ścian: rzuty, gabaryty i izometria, bez wymiarowania każdego ząbka radełkowania."""
         self.postep('Rysunek złożeniowy: izometria', 3, liczba_etapow)
         if self.izometria.isChecked():
@@ -2096,22 +2220,28 @@ class Panel(Q.QDockWidget):
                 front=next(g.Anchor for g in strony[0].Views if g.TypeId=='TechDraw::DrawProjGroup')
                 utworz_izometrie(front)
             except Exception as e: uwagi.append('Izometria nieutworzona: '+str(e))
+        from rt_faktury_rzutu import narysuj_molet
+        uwagi.extend(narysuj_molet(strony))
         self.postep('Kontrola i raport końcowy', 4, liczba_etapow)
         self._diag.append('\n'.join([msg, *uwagi]))
         self._stan_operacji='uwagi' if uwagi else 'gotowe'
         self.pokaz_wynik(strony)
-        return tr(f'Powstał rysunek złożeniowy z gabarytami, bo model ma {liczba_scian} ścian. Pełne wymiary części: zaznacz jedną część i opracuj ją osobno.')
+        return tr('Powstał rysunek z wymiarami gabarytowymi. Pełne wymiary dostanie pojedyncza zaznaczona część.') + ' ' + tr(powod)
 
     def utworz(self,*_):
         def akcja():
             obs=self.zrodla_wykonawcze()
             if not obs: raise ValueError('Zaznacz bryłę w drzewie.')
+            from rt_duzy_model import przygotuj
+            obs=przygotuj(self,obs)
             p=self.parametry(); dane=self.dane_do_arkusza(obs)
             trzy_rzuty = self.trzy_rzuty() and self.styl in ('iso', 'warsztat')
             parametry = dict(p, lewy=True, gora=True, wypelnij=p['skala'] is None) if trzy_rzuty else p
             page=self.R.utworz(obs,dane=dane,metoda=self.metoda.currentData() if self.styl in ('iso','warsztat') else 'E',**parametry)
             self.odswiez_numer(wymus=True); self.zapamietaj(p); self.pref.SetString('Autor',self.dane['Autor'].text().strip())
             dodatek=self.dodaj_przeciwlegly([page]) if not trzy_rzuty else ''
+            from rt_faktury_rzutu import narysuj_molet
+            self._diag.extend(narysuj_molet([page]))
             self.pokaz_wynik([page])
             self.pref.SetBool('Stylizuj',self.stylizuj.isChecked()); self.pref.SetString('WygladJSON',self.wyglad().zapis())
             if self.wyglad_wykonawczy() is not None:

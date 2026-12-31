@@ -15,7 +15,13 @@ KROJ_SYMBOLI = ('notosansmath', 'NotoSansMath-Regular.ttf',
 LICENCJA_SYMBOLI = '8d0233915288c80e1d1ca9e164a76bdcae2ddc45'
 ZNAKI_DODATKOWE = '⌀μΩ′″—≤≥≈≠αβΔπ√∅'
 # Półpauza będzie zachowana z kroju głównego, jeżeli jest dostępna.
-KROJE_02 = {**KROJE, 'symbole': KROJ_SYMBOLI}
+# Plakaty: kroje już dołączone do dodatku, bez pobierania nowych.
+KROJE_PLAKATU = {
+    'plex_mocny': ('ibmplexsans', '../czcionki/IBMPlexSans-SemiBold.ttf', 'c345356f1a9cad49a468593e6b33c6038cc2a4a8', 1.),
+    'plex': ('ibmplexsans', '../czcionki/IBMPlexSans-Regular.ttf', '8506efb1c5de55639e15bc6a6fca62b374cc444d', 1.),
+    'plex_mono': ('ibmplexmono', '../czcionki/IBMPlexMono-Medium.ttf', '20c5f1fba594d1f683f338a7603c217f705a47bd', 1.),
+    'kreslarskie': ('studio', 'STUDIOKreslarskieProste.ttf', '81b55251d714989d72967cb4ee3da501b6559264', 1.)}
+KROJE_02 = {**KROJE, **KROJE_PLAKATU, 'symbole': KROJ_SYMBOLI}
 LICENCJE_02 = {**LICENCJE, 'notosansmath': LICENCJA_SYMBOLI}
 # Wielkości em w mm, nie deklarowana wysokość samych liter.
 # (krój, rozmiar zalecany, dolna granica rozmiaru)
@@ -49,6 +55,13 @@ ROLE = {
         'podpis': ('tesla_script', 6.0, 4.0),
     },
 }
+def _role_plakatu(tytul, reszta):
+    return {rola: (tytul if rola in ('tytul', 'naglowek') else reszta, r, m) for rola, (_, r, m) in ROLE['plakat'].items()}
+
+
+ROLE.update(plakat_nowoczesne=_role_plakatu('plex_mocny', 'plex'), plakat_drukarskie=_role_plakatu('tesla_patent', 'tesla_patent'),
+            plakat_kreslarskie=_role_plakatu('kreslarskie', 'kreslarskie'), plakat_maszynowe=_role_plakatu('plex_mono', 'plex_mono'))
+
 
 @dataclass(frozen=True)
 class Wynik:

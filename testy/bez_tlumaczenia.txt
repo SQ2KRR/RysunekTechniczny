@@ -1,3 +1,9 @@
 Język interfejsu / Interface language
 <text x="12" y="198" font-size="3.5">Zachowano oryginalny model. Pominięte cechy i gabaryty wymagają osobnej kontroli.</text></svg>
 Tworzy rysunki techniczne z modeli 3D w programie FreeCAD. Rozmieszcza rzuty, proponuje przekroje, dodaje wymiary i rozpoznaje cechy bryły (otwory, gwinty, moletowanie, wielowypusty) z odnośnikami na arkuszu.⏎⏎Przed wykonaniem części sprawdź wymiary, położenie otworów, tolerancje i opisy.
+krzyżowy
+skośny
+Proponowany arkusz {}, skala {}. Obwiednia zespołu zajmie {}% obszaru roboczego.
+Rzeczywista wielkość (ekran {} dpi):
+Plansza: {} figur, odnośniki:
+{}, ściany {}: zakres osiowy {} mm, średnice

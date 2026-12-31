@@ -7,6 +7,7 @@ kierunku patrzenia. Gwint i moletowanie pochodzą z jawnych danych modelu
 nigdy na rysunek.
 """
 from rt_jezyk import przecinek, tr
+from rt_profile_obrotowe import KATY_WIERTEL
 from dataclasses import dataclass, field
 from math import atan2, degrees, isfinite, pi, sqrt
 
@@ -330,6 +331,8 @@ class Rozpoznanie:
             dr = max(promienie) - min(promienie)
             if dl <= TOL or dr <= TOL:
                 continue
+            if min(promienie) <= TOL and KATY_WIERTEL[0] <= 2 * kat <= KATY_WIERTEL[1]:
+                continue  # ślad wiertła na dnie otworu wynika z narzędzia, więc się go nie wymiaruje
             # Faza: krótki stożek. Dłuższe stożki opisuje profil obrotowy.
             if max(dl, dr) <= 5 and abs(kat - 45) <= .5:
                 opis = f'faza {liczba(dl)} × 45°'
@@ -525,7 +528,7 @@ def napis_gwintu(g, glebokosc=None, *, klasa=True):
     """M3 – 6H, gł. 13. Gwint zwykły bez skoku, drobnozwojowy ze skokiem (ISO 965)."""
     from rt_dane_gwintow import SKOKI_ZWYKLE
     zwykly = abs(SKOKI_ZWYKLE.get(round(g.srednica, 2), -1) - g.skok) <= 1e-6
-    t = 'M' + liczba(g.srednica) + ('' if zwykly else ' × ' + liczba(g.skok))
+    t = g.oznaczenie or 'M' + liczba(g.srednica) + ('' if zwykly else ' × ' + liczba(g.skok))
     if g.lewy:
         t += ' LH'
     if klasa and g.klasa:

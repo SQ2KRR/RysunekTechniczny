@@ -113,7 +113,7 @@ def papier_plakatu(p,strefy):
     u=ustawienia_papieru(p.stylizacja.get('podklad'))
     w,h=p.W,p.H
     if u['typ']!='brak':
-        if u['czysty']:
+        if u['czysty'] and (p.motyw is None or u['kartka']!=DOMYSLNY['kartka']):
             p.warstwy['papier']=[f'<rect width="{w}" height="{h}" fill="{u["kartka"]}"/>']
         marginesy=(0,0,0,0)
         if u['obszar']=='W ramce':

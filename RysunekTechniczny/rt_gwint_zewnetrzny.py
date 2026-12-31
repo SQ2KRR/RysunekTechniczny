@@ -70,6 +70,18 @@ def oznaczenie_metryczne(srednica, skok, lewy=False):
     return f'M{liczba(d)}' + ('' if zwykly else f' × {liczba(skok)}') + (' LH' if lewy else '')
 
 
+def oznaczenie_z_pomiaru(srednica, skok, lewy=False):
+    """Metryczne albo calowe, zależnie od tego, do którego skoku pomiar pasuje dokładnie."""
+    from rt_dane_gwintow import SKOKI_ZWYKLE
+    from rt_gwinty_calowe import ODCHYLKA_SKOKU, dopasuj
+    metryczne = oznaczenie_metryczne(srednica, skok, lewy)
+    okragly = abs(skok * 20 - round(skok * 20)) < 20 * ODCHYLKA_SKOKU or any(abs(skok - p) < ODCHYLKA_SKOKU for p in SKOKI_ZWYKLE.values())
+    if metryczne and okragly:
+        return metryczne
+    calowe = dopasuj(srednica, skok, ZAPAS_SREDNICY)
+    return calowe + (' LH' if lewy else '') if calowe else metryczne
+
+
 def _uklad_osi(os):
     from rt_rozpoznanie_cech import _cross, _norm
     pomoc = (1, 0, 0) if abs(os.kierunek[0]) < .9 else (0, 1, 0)
@@ -156,7 +168,7 @@ def wykryj(zrodlo, ksztalt):
     od, do = _zakres_zwojow(ksztalt, os, [*(h[2] for h in helisy), *(h[3] for h in helisy)])
     od, do = (_do_plaszczyzny(ksztalt, os, t) for t in (od, do))
     lewy = skok < 0
-    nazwa = _oznaczenie_z_modelu(zrodlo, 2 * promien, abs(skok)) or oznaczenie_metryczne(2 * promien, abs(skok), lewy)
+    nazwa = _oznaczenie_z_modelu(zrodlo, 2 * promien, abs(skok)) or oznaczenie_z_pomiaru(2 * promien, abs(skok), lewy)
     return GwintZewnetrzny(os, (od, do), round(2 * promien, 4), round(2 * rdzen, 4), round(abs(skok), 3), lewy, nazwa)
 
 
@@ -377,7 +389,7 @@ def oznacz(page, widoki, g, nowe):
     pasujace = [d for v in widoki for d in wymiary_widoku(v)
                 if d.Name in nowe and str(d.FormatSpec).startswith('Ø') and abs(float(d.getRawValue()) - g.srednica) < 1e-3]
     if not g.oznaczenie:
-        return [f'Gwint Ø{liczba(g.srednica)} o skoku {liczba(g.skok)} nie pasuje do szeregu metrycznego. Opisz go ręcznie.']
+        return [f'Gwint Ø{liczba(g.srednica)} o skoku {liczba(g.skok)} nie pasuje do gwintów metrycznych ani calowych UNC, UNF i UNEF. Opisz go ręcznie.']
     if not pasujace:
         return [f'Gwint {g.oznaczenie}: brak wymiaru średnicy do opisania. Dodaj oznaczenie ręcznie.']
     ustaw_oznaczenie(pasujace[0], g.oznaczenie)

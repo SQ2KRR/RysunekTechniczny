@@ -7,6 +7,7 @@ Dwa źródła figur:
 
 import FreeCAD as App
 
+from rt_kolory_cad import barwy_bryl
 from rt_plansza_epoki import Liternictwo, Opcje, plansza
 from rt_dane_tabliczki import nazwa_dokumentu, nazwa_rysunku
 
@@ -84,6 +85,7 @@ def z_arkusza(page, styl, opcje=None, wybor=None, postep=None, *, dane_nadpisane
     if baza is not None:
         dane['_opis'] = _opis(ksztalty_widoku(baza), page, styl)
         dane['_czesci'] = _nazwy_czesci(baza)
+        dane['_barwy'] = barwy_bryl(baza.Source, [o.Shape for o in baza.Source])
         from rt_cechy_planszy import opisy_i_sciany, oznacz_figury
         from rt_odnosniki_epoki import zrodlo_figury
         opisy, powiazania=opisy_i_sciany(list(baza.Source))
@@ -116,12 +118,14 @@ def osie_rzutow(n, x):
 
 
 def figury_podgladu(obs, n, x, *, gora=True, lewy=True, przeciwlegly=False, izometria=True,
-                    przekroj='Brak', ciecie=50, ukryte=False, uwagi=None, postep=None, ksztalty=None, kolor_glownej=False):
+                    przekroj='Brak', ciecie=50, ukryte=False, uwagi=None, postep=None, ksztalty=None, kolor_glownej=False, faktury=()):
     """Figury z zaznaczonej bryły dla ustawień panelu (bez tworzenia arkusza)."""
-    from rt_bryla import ksztalt_globalny
+    from rt_duzy_model import ksztalty_podgladu
     from rt_izometria import osie_izometrii
     from rt_scena_cad import figura
-    ks = [ksztalt_globalny(o) for o in obs] if ksztalty is None else ksztalty
+    ks = ksztalty
+    if ks is None:
+        ks, faktury, _ = ksztalty_podgladu(obs)
     if not ks:
         raise ValueError('Zaznacz bryłę modelu.')
     o = osie_rzutow(n, x); wynik = []
@@ -129,7 +133,7 @@ def figury_podgladu(obs, n, x, *, gora=True, lewy=True, przeciwlegly=False, izom
         if postep: postep('Rzut: '+nazwa, 0, 0)
         # Kolorowy plakat maluje tylko widok ogólny; rzuty obok są kreskowe.
         cieniowanie=not (kolor_glownej and izometria and rola=='rzut')
-        try: wynik.append(figura(ks, kierunek, poziom, nazwa, rola, postep=postep, cieniowanie=cieniowanie, **opcje))
+        try: wynik.append(figura(ks, kierunek, poziom, nazwa, rola, postep=postep, cieniowanie=cieniowanie, faktury=faktury, **opcje))
         except (ValueError, RuntimeError) as e:
             if uwagi is None and rola!='przekroj': raise
             opis=f'{nazwa}: {type(e).__name__}: {e}'
@@ -162,8 +166,9 @@ def podglad_epoki(obs, n, x, styl, ustawienia, dane, opcje, postep=None, *, tole
     if postep: postep("Wyznaczanie rzutów podglądu", 0, 0)
     global _PAMIEC_FIGUR
     from hashlib import sha256
-    from rt_bryla import ksztalt_globalny
-    ks=[ksztalt_globalny(o) for o in obs]
+    from rt_duzy_model import ksztalty_podgladu
+    ks,faktury,uproszczony=ksztalty_podgladu(obs)
+    ks_obiektow=ks    # widok rozstrzelony i przekrój zastępują niżej ks spisem brył
     specjalny=opcje.kolor_modelu if styl=='plakat' and opcje.kolor_modelu in ('przekroj','rozstrzelony') else ''
     ustawienia=dict(ustawienia)
     kolorowy=styl=='plakat' and opcje.kolor_modelu!='pioro' and not specjalny
@@ -186,10 +191,10 @@ def podglad_epoki(obs, n, x, styl, ustawienia, dane, opcje, postep=None, *, tole
             ks,czesci=rozloz_bryly(obs,ks)
             ustawienia['izometria']=False  # jedna figura główna, oryginalne rzuty wokół
             if specjalny=='przekroj':
-                glowna=przekroj_przestrzenny(ks,n,x,ustawienia.get('przekroj'),ustawienia.get('ciecie',50),postep)
+                glowna=przekroj_przestrzenny(ks,n,x,ustawienia.get('przekroj'),ustawienia.get('ciecie',50),postep,faktury)
                 ustawienia['przekroj']='Brak'  # nie liczymy drugi raz tego samego cięcia
-            else: glowna=rozstrzelony(ks,n,x,postep)
-        figury,_=figury_podgladu(obs,n,x,**ustawienia,uwagi=uwagi,postep=postep,ksztalty=ks,kolor_glownej=kolorowy)
+            else: glowna=rozstrzelony(ks,n,x,postep,faktury)
+        figury,_=figury_podgladu(obs,n,x,**ustawienia,uwagi=uwagi,postep=postep,ksztalty=ks,kolor_glownej=kolorowy,faktury=faktury)
         if specjalny: figury=[glowna,*figury]
         if postep: postep('Opis geometrii modelu',0,0)
         opisy=_opis(ks,None,styl)
@@ -197,9 +202,11 @@ def podglad_epoki(obs, n, x, styl, ustawienia, dane, opcje, postep=None, *, tole
         if podpis is not None and not uwagi and len(figury)==liczba_oczekiwana:
             _PAMIEC_FIGUR=(podpis,tuple(figury),opisy,czesci)
     dane = dict(dane); dane['Nazwa']=nazwa_rysunku(obs,dane.get('Nazwa')); dane['_opis'] = opisy; dane['_czesci'] = czesci
+    dane['_barwy'] = barwy_bryl(obs, ks_obiektow)
     # Metadane czytamy także przy trafieniu w pamięć HLR (mogły się zmienić).
     from rt_cechy_planszy import opisy_i_sciany, oznacz_figury
-    opisy_tech, powiazania=opisy_i_sciany(obs,tylko_opisy=opcje.podglad)
+    # Numery ścian uproszczonej bryły nie pasują do modelu, a rozpoznawanie cech w podglądzie tylko by go opóźniło.
+    opisy_tech, powiazania=((),{}) if uproszczony else opisy_i_sciany(obs,tylko_opisy=opcje.podglad)
     dane['_technologia']=opisy_tech
     if not specjalny:
         figury=oznacz_figury(figury,powiazania)

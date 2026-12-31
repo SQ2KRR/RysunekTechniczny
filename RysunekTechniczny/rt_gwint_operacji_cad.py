@@ -4,7 +4,7 @@ Nie zamieniamy nominalnego gwintu na pomiar, nie nadpisujemy wymiarów użytkown
 """
 from rt_jezyk import tr
 from math import dist, isfinite
-from rt_dane_gwintow import historia, metryczny, glebokosc_zadana, napis_operacji
+from rt_dane_gwintow import gwint_operacji, historia, glebokosc_zadana, napis_operacji
 from rt_osie_klasyczne import ta_sama_os
 from rt_cechy import jednostkowy, odejmij, radialny, strona_materialu
 from rt_geometria import skalarny
@@ -81,7 +81,7 @@ def podpis(ksztalt):
 
 def sprawdz_notatke(o):
     from rt_bryla import ksztalt_globalny
-    g=metryczny(o.RTGwintOperacja)
+    g=gwint_operacji(o.RTGwintOperacja)
     if g is None or list(o.Text)!=['Rzut '+o.RTGwintWidok.Label+': '+g.etykieta,*napis_operacji(g,glebokosc_zadana(o.RTGwintOperacja))]:
         raise ValueError('Nieaktualny opis gwintu: '+o.Name)
     if podpis(ksztalt_globalny(o.RTGwintZrodlo))!=o.RTGwintPodpis:

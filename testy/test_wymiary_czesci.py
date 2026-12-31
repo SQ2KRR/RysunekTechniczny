@@ -112,5 +112,14 @@ class TestKrawedziUkryteNaWidocznych(unittest.TestCase):
         self.assertEqual(indeksy_widoczne(n, [okrag], [okrag], zgodne, kolejnosc=False), ())
 
 
+class TestSladuWiertla(unittest.TestCase):
+    def test_dno_po_wiertle_bez_wymiarow(self):
+        from rt_profile_obrotowe import Profil, inwentarz, slad_wiertla
+        wiertlo, stozek = (Profil('stozek_wewnetrzny_z_wierzcholkiem', (9, 7), 1.5, (5., 0.), kat) for kat in (118., 60.))
+        self.assertTrue(slad_wiertla(wiertlo))
+        self.assertFalse(slad_wiertla(stozek))
+        self.assertEqual(len(inwentarz('Bryla', [wiertlo, stozek])), 1)
+
+
 if __name__ == '__main__':
     unittest.main()

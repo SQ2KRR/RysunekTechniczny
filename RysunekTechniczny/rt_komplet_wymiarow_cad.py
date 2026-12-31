@@ -7,7 +7,6 @@ from rt_komplet_wymiarow import TOL, Miejsce, braki
 from rt_rozpoznanie_cech import _v
 
 OSIE = ((1., 0., 0.), (0., 1., 0.), (0., 0., 1.))
-MAKS_DODANYCH = 14     # więcej naraz zaciera rysunek; wtedy lepszy jest rysunek ze szkicem albo ręczny wybór
 MIN_OTWOROW_NA_OKREGU = 3
 
 
@@ -209,6 +208,7 @@ def brakujace_pomiary(ksztalt, r, wpusty, klucze):
 def uzupelnij_komplet(widoki, ksztalt, r, wpusty, klucze):
     from rt_wymiary_czesci_cad import dodaj
     pomiary = brakujace_pomiary(ksztalt, r, wpusty, klucze)
-    if len(pomiary) > MAKS_DODANYCH:
-        return [], [f'Część wymaga jeszcze {len(pomiary)} wymiarów położenia. To za dużo na jeden rysunek; dodaj potrzebne ręcznie.']
+    from rt_granice import granica, przekroczona
+    if len(pomiary) > granica('wymiary_dodane'):
+        return [], ['Brakuje wymiarów położenia. ' + przekroczona('wymiary_dodane', len(pomiary))]
     return dodaj(widoki, pomiary, klucze)

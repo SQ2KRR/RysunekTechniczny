@@ -19,15 +19,17 @@ def domyslna_jednostka(ustawienia_regionu):
 
 def format_calowy(fmt):
     """'4×Ø%.2f' → '4×Ø%.3f'. Zapis bez pola liczbowego, na przykład M16, zostaje bez zmian."""
-    return re.sub(r'%\.\d+[fw]', f'%.{MIEJSCA_CALI}f', fmt)
+    return re.sub(r'%\.\d+[fw](?!\s*°)', f'%.{MIEJSCA_CALI}f', fmt)
 
 
 def cale(mm):
     return f'{mm / MM_W_CALU:.{MIEJSCA_CALI}f}'
 
 
-def faza_w_calach(tekst):
-    """'2× 1 × 45°' → '2× 0.039 × 45°'; inne napisy wracają bez zmian."""
+def napis_w_calach(tekst):
+    """Liczby wpisane na stałe: '2× 1 × 45°' → '2× 0.039 × 45°', '6 × Ø9' → '6 × Ø0.354'. Inne napisy wracają bez zmian."""
     def zamien(m):
         return cale(float(m[1].replace(',', '.'))) + m[2]
+    tekst = re.sub(r'(?<=Ø)(\d+(?:[.,]\d+)?)()', zamien, tekst)
+    tekst = re.sub(r'(?<=\bP)( ?\d+(?:[.,]\d+)?)()$', lambda m: ' ' * m[1].startswith(' ') + zamien(m), tekst)     # podziałka moletu
     return re.sub(r'(\d+(?:[.,]\d+)?)(\s*×\s*\d+(?:[.,]\d+)?°)', zamien, tekst)

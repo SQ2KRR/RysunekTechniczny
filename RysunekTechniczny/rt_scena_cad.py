@@ -13,14 +13,10 @@ import FreeCAD as App
 import Part
 
 from rt_duzy_model import sprawdz_liczbe
+from rt_granice import granica, przekroczona
+from rt_faktury_rzutu import faktury_rzutu
 from rt_scena_epoki import Cecha, Figura, Sciana
 from rt_budzet_siatki import siatka_adaptacyjna, teseluj_sciane
-
-# Granice z pomiaru na radełkowanym statywie: 2772 ściany to 1,2 s rzutowania, 11 000 ścian 8 s.
-LIMIT_SCIAN = 12000
-LIMIT_SCIAN_CIENIOWANIA = 40000
-LIMIT_TROJKATOW = 250000
-LIMIT_PUNKTOW = 200000
 
 
 NAZWY_RZUTOW = ('Przód', 'Tył', 'Lewy', 'Prawy', 'Góra', 'Dół', 'Przekrój', 'Izometria', 'Widok od')
@@ -32,7 +28,7 @@ def nazwa_figury(etykieta):
     Plansza rozpoznaje strony modelu po nazwie, a opisy ma we własnym języku.
     """
     for nazwa in NAZWY_RZUTOW:
-        if etykieta.startswith(tr(nazwa)):
+        if etykieta.casefold().startswith(tr(nazwa).casefold()):   # na arkuszu ASME stoi „SECTION A-A”
             return nazwa + etykieta[len(tr(nazwa)):]
     return etykieta
 
@@ -55,7 +51,7 @@ def _polaczone(c):
     return [e for e in c.Edges if e.Length > 1e-9]
 
 
-def _linie(krawedzie, krok, limit_punktow=LIMIT_PUNKTOW):
+def _linie(krawedzie, krok, limit_punktow):
     """Odcinki: dwa punkty; krzywe: gęsto i równomiernie (okrąg nie może być wielokątem
     na wydruku — krok liczony od przekątnej bryły, nie od tolerancji teselacji)."""
     wynik = []; liczba_punktow=0
@@ -65,13 +61,13 @@ def _linie(krawedzie, krok, limit_punktow=LIMIT_PUNKTOW):
         else:
             liczba=max(8, min(2000, ceil(e.Length / krok) + 1))
             if liczba_punktow+liczba>limit_punktow:
-                raise ValueError('Przekroczono budżet próbkowania krawędzi planszy.')
+                raise ValueError(przekroczona('punkty', 'więcej'))
             pts = e.discretize(Number=liczba)
         k = tuple((float(p.x), float(p.y)) for p in pts)
         if len(k) >= 2 and all(isfinite(q) for p in k for q in p):
             liczba_punktow+=len(k)
             if liczba_punktow>limit_punktow:
-                raise ValueError('Przekroczono budżet punktów planszy.')
+                raise ValueError(przekroczona('punkty', 'więcej'))
             wynik.append(k)
     return wynik
 
@@ -134,10 +130,12 @@ def _opis_walca(r, wewnetrzny):
 
 
 def figura(ksztalty, kierunek, x_kierunek, nazwa, rola='rzut', *, przekroj=None,
-           ukryte=False, gladkie=True, cieniowanie=True, odchylka=None, zrodlo=None, znacz_ciecie=None, postep=None):
+           ukryte=False, gladkie=True, cieniowanie=True, odchylka=None, zrodlo=None, znacz_ciecie=None, postep=None,
+           faktury=()):
     """ksztalty: lista Part.Shape w układzie globalnym (po jednym na obiekt źródłowy).
 
     przekroj: punkt płaszczyzny cięcia (App.Vector) prostopadłej do kierunku.
+    faktury: molet uproszczonych brył, rysowany umownie (rt_faktury.Faktura w układzie globalnym).
     """
     if not ksztalty:
         raise ValueError('Brak źródła figury.')
@@ -150,7 +148,7 @@ def figura(ksztalty, kierunek, x_kierunek, nazwa, rola='rzut', *, przekroj=None,
         bryly = [_przetnij(s, z_ciecia) for s in bryly]
     # Sprawdzamy przed HLR, bo tego obliczenia nie da się przerwać w połowie.
     liczba_scian = sum(len(s.Faces) for s in bryly)
-    sprawdz_liczbe(liczba_scian, LIMIT_SCIAN)
+    sprawdz_liczbe(liczba_scian)
     zestaw = bryly[0] if len(bryly) == 1 else Part.makeCompound(bryly)
     bb = zestaw.BoundBox
     przekatna = sqrt(bb.XLength ** 2 + bb.YLength ** 2 + bb.ZLength ** 2)
@@ -164,7 +162,7 @@ def figura(ksztalty, kierunek, x_kierunek, nazwa, rola='rzut', *, przekroj=None,
     if postep: postep(nazwa+': odczyt krawędzi',0,0)
     if len(grupy) != 10:
         raise RuntimeError('Niezgodny kontrakt TechDraw.projectEx.')
-    kreski = []; klasy = []; budzet=LIMIT_PUNKTOW
+    kreski = []; klasy = []; budzet = granica('punkty')
     for indeks, klasa in ((3, 'zarys'), (0, 'krawedz'), (1, 'gladka')):
         if klasa == 'gladka' and not gladkie:
             continue
@@ -172,8 +170,6 @@ def figura(ksztalty, kierunek, x_kierunek, nazwa, rola='rzut', *, przekroj=None,
             kreski.append(k); klasy.append(klasa); budzet-=len(k)
     if not kreski:
         raise ValueError('Pusty rzut HLR: ' + nazwa)
-    if sum(len(k) for k in kreski) > LIMIT_PUNKTOW:
-        raise ValueError('Za złożona figura planszy: ' + nazwa)
     niewidoczne = []
     if ukryte:
         for indeks in (5, 8):
@@ -198,13 +194,16 @@ def figura(ksztalty, kierunek, x_kierunek, nazwa, rola='rzut', *, przekroj=None,
             postep(f'{nazwa}: siatka powierzchni ({tolerancja:.3g} mm)', i, razem)
 
     pelna, tolerancja = (None, None)
-    if cieniowanie and liczba_scian <= LIMIT_SCIAN_CIENIOWANIA:
+    za_duzo = liczba_scian > granica('cieniowanie')
+    if cieniowanie and not za_duzo:
         pelna, tolerancja = siatka_adaptacyjna([f for _, f in wpisy], odchylka,
-                                               LIMIT_TROJKATOW, teseluj, postep_siatki)
+                                               granica('trojkaty'), teseluj, postep_siatki)
     if not cieniowanie:
         pass   # rzut kreskowy obok kolorowego modelu; siatka byłaby policzona na darmo
     elif pelna is None:
-        uwagi.append(f'{nazwa}: pominięto światłocień (budżet lub błąd siatki); zachowano rzeczywiste krawędzie HLR.')
+        powod = przekroczona('cieniowanie', liczba_scian) if za_duzo else (
+            f'Siatka powierzchni nie powstała albo przekracza granicę „Dokładność koloru do” ({granica("trojkaty")}).')
+        uwagi.append(f'{nazwa}: bez koloru i światłocienia, kontury są dokładne. {powod}')
     elif tolerancja > odchylka:
         uwagi.append(f'{nazwa}: uproszczono wyłącznie siatkę cieniowania do odchyłki {tolerancja:.3g} mm; kontury bez zmian.')
     # Kreskowanie przekroju ma niezależny budżet. Nie wymaga pełnej siatki bryły.
@@ -221,7 +220,7 @@ def figura(ksztalty, kierunek, x_kierunek, nazwa, rola='rzut', *, przekroj=None,
         ciecia = [(nr, f) for nr, f in wpisy if pole_ciecia(f)]
         if ciecia:
             tr_ciecia, _ = siatka_adaptacyjna([f for _, f in ciecia], odchylka,
-                                               LIMIT_TROJKATOW, teseluj, postep_siatki)
+                                               granica('trojkaty'), teseluj, postep_siatki)
             if tr_ciecia is None:
                 uwagi.append(f'{nazwa}: pominięto kreskowanie pola przekroju (budżet lub błąd siatki).')
             else:
@@ -281,7 +280,8 @@ def figura(ksztalty, kierunek, x_kierunek, nazwa, rola='rzut', *, przekroj=None,
     return Figura(nazwa, rola, tuple(kreski), tuple(klasy), tuple(niewidoczne), tuple(przekroj_tr),
                   tuple(przekroj_br), tuple(siatka), sciany,
                   {i: Cecha(i, o, w) for i, (o, w) in cechy.items()}, tuple(osie), zrodlo,
-                  tuple(float(a) for a in kierunek), tuple(uwagi), mapa_scian)
+                  tuple(float(a) for a in kierunek), tuple(uwagi), mapa_scian,
+                  faktury_rzutu(bryly, faktury, ox, oy, on, siatka))
 
 
 def _sciana(f, id_sc, nr_bryly, odchylka):
@@ -351,6 +351,11 @@ def ksztalty_widoku(v):
     return [ksztalt_globalny(o) for o in v.Source]
 
 
+def _faktury_widoku(v):
+    from rt_duzy_model import faktury_zrodel
+    return faktury_zrodel(v.Source)
+
+
 def figury_arkusza(page, *, izometria=True, ukryte=False, przeciwlegle=True, limit=12):
     """Figury planszy z rzutów arkusza wykonawczego: te same kierunki i przekroje.
 
@@ -377,23 +382,24 @@ def figury_arkusza(page, *, izometria=True, ukryte=False, przeciwlegle=True, lim
     for v in zwykle:
         wynik.append(figura(ksztalty_widoku(v), tuple(v.Direction), tuple(v.XDirection), nazwa_figury(str(v.Label)),
                             'rzut', ukryte=ukryte and bool(getattr(v, 'HardHidden', False)),
-                            zrodlo=zrodlo_figury(v)))
+                            zrodlo=zrodlo_figury(v), faktury=_faktury_widoku(v)))
     for v in przekroje:
         try:
             wynik.append(figura(ksztalty_widoku(v), tuple(v.Direction), tuple(v.XDirection), nazwa_figury(str(v.Label)),
-                                'przekroj', przekroj=App.Vector(v.SectionOrigin), zrodlo=zrodlo_figury(v)))
+                                'przekroj', przekroj=App.Vector(v.SectionOrigin), zrodlo=zrodlo_figury(v),
+                                faktury=_faktury_widoku(v)))
         except (ValueError, RuntimeError) as e:
             App.Console.PrintWarning(tr('Plansza: pominięto przekrój ' + str(v.Label) + ': ' + str(e) + '\n'))
     if izometria and len(wynik) < limit:
         if izo is not None:
             wynik.append(figura(ksztalty_widoku(izo), tuple(izo.Direction), tuple(izo.XDirection),
-                                'Izometria', 'izometria', zrodlo=zrodlo_figury(izo)))
+                                'Izometria', 'izometria', zrodlo=zrodlo_figury(izo), faktury=_faktury_widoku(izo)))
         else:
             from rt_czolo import osie_izometrii_czola
             front = zwykle[0]
             n, x = osie_izometrii_czola(ksztalty_widoku(front), tuple(front.Direction), tuple(front.XDirection))
             wynik.append(figura(ksztalty_widoku(front), n, x, 'Izometria', 'izometria',
-                                zrodlo=zrodlo_figury(front)))
+                                zrodlo=zrodlo_figury(front), faktury=_faktury_widoku(front)))
     return wynik[:limit]
 
 
@@ -406,19 +412,19 @@ def figury_z_wyboru(page, kierunki, izometria, przekroje):
                  and not getattr(v, 'RTIzometria', False)), None)
     if baza is None:
         raise ValueError('Arkusz nie ma rzutów bazowych.')
-    ks = ksztalty_widoku(baza)
+    ks, faktury = ksztalty_widoku(baza), _faktury_widoku(baza)
     wynik = []
     for k in kierunki:
         x = _x_dla(k, baza)
-        wynik.append(figura(ks, k, x, _nazwa_kierunku(k), 'rzut', zrodlo=zrodlo_figury(baza)))
+        wynik.append(figura(ks, k, x, _nazwa_kierunku(k), 'rzut', zrodlo=zrodlo_figury(baza), faktury=faktury))
     for v in widoki:
         if getattr(v, 'TypeId', '') == 'TechDraw::DrawViewSection' and str(v.Name) in przekroje:
             wynik.append(figura(ks, tuple(v.Direction), tuple(v.XDirection), nazwa_figury(str(v.Label)), 'przekroj',
-                                przekroj=App.Vector(v.SectionOrigin), zrodlo=zrodlo_figury(v)))
+                                przekroj=App.Vector(v.SectionOrigin), zrodlo=zrodlo_figury(v), faktury=faktury))
     if izometria:
         from rt_czolo import osie_izometrii_czola
         n, x = osie_izometrii_czola(ks, tuple(baza.Direction), tuple(baza.XDirection))
-        wynik.append(figura(ks, n, x, 'Izometria', 'izometria', zrodlo=zrodlo_figury(baza)))
+        wynik.append(figura(ks, n, x, 'Izometria', 'izometria', zrodlo=zrodlo_figury(baza), faktury=faktury))
     if not wynik:
         raise ValueError('Nie wybrano żadnej figury.')
     return wynik[:12]

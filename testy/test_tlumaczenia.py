@@ -46,6 +46,13 @@ def opisy(drzewo):
             if isinstance(w, (ast.Module, ast.FunctionDef, ast.ClassDef)) and w.body and isinstance(w.body[0], ast.Expr)}
 
 
+def skladniki(wezel):
+    """Składniki sumy napisów, także zagnieżdżonej: tr('…') + ' ' + tr(powód) to dwa osobne teksty."""
+    if not isinstance(wezel, ast.BinOp):
+        return [wezel]
+    return [*skladniki(wezel.left), *skladniki(wezel.right)]
+
+
 def teksty(drzewo):
     """Teksty pliku bez docstringów, porównań i kluczy słowników."""
     pominiete = opisy(drzewo)
@@ -67,8 +74,12 @@ def teksty(drzewo):
             yield tekst
         dzieci = wezel.values if isinstance(wezel, ast.Dict) else ast.iter_child_nodes(wezel)
         for d in dzieci:
-            if tekst is None or not isinstance(d, (ast.Constant, ast.BinOp)):
+            if tekst is None:
                 yield from idz(d)
+                continue
+            for c in skladniki(d):
+                if not isinstance(c, ast.Constant):
+                    yield from idz(c)
     return idz(drzewo)
 
 

@@ -32,6 +32,7 @@ class Wyglad:
     kontrola_pn: bool = False
     jezyk_tabliczki: str = 'pl'
     jednostka: str = 'mm'
+    norma: str = 'iso'
 
     def __post_init__(self):
         if self.jezyk_tabliczki not in ('pl','en','ru') or (self.jezyk_tabliczki!='pl' and (self.kontrola_pn or self.styl not in ('iso','warsztat'))):
@@ -47,6 +48,9 @@ class Wyglad:
         from rt_podklad import SIATKI
         from rt_jednostki import JEDNOSTKI
         if self.jednostka not in JEDNOSTKI or (self.jednostka!='mm' and self.kontrola_pn): raise ValueError('Arkusz PN-EN jest z założenia w milimetrach.')
+        from rt_zapis_asme import NORMY
+        if self.norma not in NORMY or (self.norma!='iso' and (self.kontrola_pn or self.styl not in ('iso','warsztat'))):
+            raise ValueError('Zapis ASME jest dostępny w stylach ISO i warsztatowym.')
         if not isinstance(self.barwy_siatki,str) or len(self.barwy_siatki)>1024:
             raise ValueError('Nieprawidłowy zapis barw siatki.')
         if self.metoda not in METODY or self.siatka not in SIATKI or type(self.siatka_druk) is not bool: raise ValueError('Nieznane ustawienie rzutowania lub siatki.')
@@ -141,7 +145,7 @@ def papier_svg(w,a,b):
 def szablon_wlasny(format_arkusza,pion,tabliczka,w,*,podglad=False):
     """Prosty SVG (bez filtrów); tło i typografia nie zmieniają obszaru roboczego."""
     if w.styl not in PROFILE: raise ValueError('Profil jest przeznaczony wyłącznie do prezentacji.')
-    tekst=svg(format_arkusza,w.styl,pion,tabliczka=tabliczka,ramka=w.ramka,metoda=w.metoda,kontrola_pn=w.kontrola_pn,jezyk_tabliczki=w.jezyk_tabliczki,jednostka=w.jednostka)
+    tekst=svg(format_arkusza,w.styl,pion,tabliczka=tabliczka,ramka=w.ramka,metoda=w.metoda,kontrola_pn=w.kontrola_pn,jezyk_tabliczki=w.jezyk_tabliczki,jednostka=w.jednostka,norma=w.norma)
     a,b=FORMATY[format_arkusza]; a,b=(b,a) if pion else (a,b)
     pierwszy,pozostale=tekst.split('\n',1)
     # Pierwszy prostokąt jest ramką. Pozostawiamy go przejrzystym, pod nim pełny papier.

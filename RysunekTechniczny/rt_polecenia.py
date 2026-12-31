@@ -349,6 +349,8 @@ def rejestruj():
            'RT_Cechy','RT_UkladWymiarow','RT_RozmiescArkusz','RT_Gwint','RT_Osie','RT_Wymagania','RT_Kontrola']
     from rt_zmiana_metody_cad import ZmienRzutowanie
     Gui.addCommand('RT_Rzutowanie', ZmienRzutowanie()); lista.append('RT_Rzutowanie')
+    from rt_granice_okno import ZmienGranice
+    Gui.addCommand('RT_Granice', ZmienGranice()); lista.append('RT_Granice')
     from rt_autotest_cad import Autotest
     Gui.addCommand('RT_Autotest', Autotest()); lista.append('RT_Autotest')
     try:

@@ -6,6 +6,7 @@ from collections import defaultdict
 from math import dist
 from rt_cechy import jednostkowy, prostopadly, odejmij
 from rt_geometria import skalarny, wektorowy
+from rt_profile_obrotowe import slad_wiertla
 from rt_powiazania import rownolegle, rzutuj, TOL_POZ
 from rt_plan_calego import Pomiar, zgodny_odcinek, grupy_stopni
 
@@ -34,6 +35,8 @@ def _cele(nazwa, p, zs):
         return wynik
     if p.rodzaj=='glebokosc_do_dna_fazowana':
         return [(kl('glebokosc'),'głębokość od płaskiego wlotu do dna',p.dlugosc,0)]
+    if slad_wiertla(p):
+        return []
     if p.rodzaj in ('faza_obrotowa_zewnetrzna','poglebienie_stozkowe','stozek_wewnetrzny_z_wierzcholkiem'):
         return [(kl('osiowy'),'zakres osiowy',p.dlugosc,0),
                 (kl('promieniowy'),'zakres promieniowy',abs(p.srednice[1]-p.srednice[0])/2,1)]

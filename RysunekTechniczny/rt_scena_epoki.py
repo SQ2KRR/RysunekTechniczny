@@ -61,6 +61,7 @@ class Figura:
     uwagi: tuple = ()  # diagnostyka teselacji, niezależna od konturów
 
     sciany_zrodla: dict = field(default_factory=dict)  # id siatki → (źródło, indeks ściany)
+    faktury: tuple = ()  # umowny molet: rt_faktury.FakturaRzutu
 
     def granice(self):
         punkty = [p for k in self.kreski for p in k]

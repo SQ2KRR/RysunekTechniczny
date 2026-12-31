@@ -2,6 +2,14 @@
 
 Actual exports from development. Sample names anonymized. Historical patent-style sheets are illustrations, not official patent filings. / Rzeczywiste eksporty, zanonimizowane podpisy.
 
+### Nine of the fifteen poster styles in 2.2 / Dziewięć z piętnastu stylów plakatu w wersji 2.2
+
+[![Poster styles](gallery-v2/style-plakatu.jpg)](gallery-v2/style-plakatu.jpg)
+
+### US drawing, ASME Y14.5 in inches / Rysunek dla USA, ASME Y14.5 w calach
+
+[![US drawing, ASME Y14.5](gallery-v2/rysunek-asme.jpg)](gallery-v2/rysunek-asme.jpg)
+
 ### Knurled knob · workshop sheet / Pokrętło · arkusz warsztatowy
 
 [![Knurled knob · workshop sheet](gallery-v1/knob-workshop-final.jpg)](gallery-v1/knob-workshop-final.jpg)

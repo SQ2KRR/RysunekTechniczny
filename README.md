@@ -1,7 +1,7 @@
 <!-- Ten plik tworzy SQ2KRR/standard/zbuduj.py. Zmieniaj dane w SQ2KRR/standard/projekty/RysunekTechniczny.json. -->
 <p align="center"><img src="grafiki/naglowek.webp" width="100%" alt="Rysunek Techniczny"></p>
 
-# Rysunek Techniczny (Technical Drawing) 2.1
+# Rysunek Techniczny (Technical Drawing) 2.2
 
 **Polski** · [English](README.en.md) · [Русский](README.ru.md)
 
@@ -11,15 +11,15 @@ Zaznaczasz bryłę, wybierasz styl, a dodatek proponuje rzuty, przekroje i wymia
 
 | Wersja | Stan | Wymagania | Licencja |
 |:---:|:---:|:---:|:---:|
-| 2.1 | do prób | FreeCAD 1.0+, TechDraw | [MIT](LICENSE) |
+| 2.2 | do prób | FreeCAD 1.0+, TechDraw | [MIT](LICENSE) |
 
-### [⬇ Pobierz wersję 2.1](https://github.com/SQ2KRR/RysunekTechniczny/raw/main/docs/downloads/RysunekTechniczny-2.1.zip)
+### [⬇ Pobierz wersję 2.2](https://github.com/SQ2KRR/RysunekTechniczny/raw/main/docs/downloads/RysunekTechniczny-2.2.zip)
 
 <table>
 <tr>
 <td width="33%" align="center"><img src="docs/gallery-v1/knob-workshop-final.jpg" alt="Styl warsztatowy"><br><sub>Styl warsztatowy</sub></td>
 <td width="33%" align="center"><img src="docs/gallery-v1/knob-leonardo-calligraphy.jpg" alt="Styl Leonardo"><br><sub>Styl Leonardo</sub></td>
-<td width="33%" align="center"><img src="docs/gallery-v1/excavator-poster-blue.jpg" alt="Plakat techniczny"><br><sub>Plakat techniczny</sub></td>
+<td width="33%" align="center"><img src="docs/gallery-v2/style-plakatu.jpg" alt="Style plakatu"><br><sub>Style plakatu</sub></td>
 </tr>
 </table>
 
@@ -27,10 +27,10 @@ Zaznaczasz bryłę, wybierasz styl, a dodatek proponuje rzuty, przekroje i wymia
 
 ## Możliwości
 
-- Automatyczne rzuty, przekroje, izometria i wymiary; rzutowanie europejskie albo amerykańskie
-- Milimetry na A4 i A3 albo cale na ANSI A i ANSI B
-- Opisy otworów, gwintów, rowków wpustowych i moletowania
-- Osiem stylów: ISO, warsztatowy, Lwów 1931, GOST, Leonardo, Edison, Tesla i plakat
+- Automatyczne rzuty, przekroje, izometria i wymiary
+- Rysunek dla Europy (ISO, milimetry, A4 i A3) albo dla USA (ASME Y14.5, cale, ANSI A i ANSI B) jednym kliknięciem
+- Opisy otworów, gwintów metrycznych i calowych, rowków wpustowych i moletu; duże modele z moletem upraszczają się same
+- Osiem stylów: ISO, warsztatowy, Lwów 1931, GOST, Leonardo, Edison, Tesla i plakat z 15 gotowymi wyglądami
 - Tabliczki rysunkowe i stała numeracja
 - Eksport SVG, PDF i PNG 300 dpi
 
@@ -54,13 +54,13 @@ Zaznaczasz bryłę, wybierasz styl, a dodatek proponuje rzuty, przekroje i wymia
 ## Zanim użyjesz
 
 - Przed wykonaniem części sprawdź rzuty, wymiary i tolerancje.
-- Wersję 2.1 sprawdzono w FreeCAD 26.3 pod Linuksem, na dziewiętnastu częściach wzorcowych w obu rzutowaniach. Klasę tolerancji gwintu podajesz sam. Zgłoszony w Windows błąd z kołnierzem i modelowanym gwintem pozostaje otwarty.
+- Wersję 2.2 sprawdzono w FreeCAD 26.3 pod Linuksem, na dziewiętnastu częściach wzorcowych w obu rzutowaniach. Klasę tolerancji gwintu podajesz sam. Zgłoszony w Windows błąd z kołnierzem i modelowanym gwintem pozostaje otwarty.
 - Plansze historyczne to współczesne interpretacje, a nie dokumenty patentowe.
 
 ## Dokumentacja
 
 - [Instalacja i pomoc](docs/INSTALL.md)
-- [Galeria 18 przykładów](docs/GALLERY.md)
+- [Galeria 20 przykładów](docs/GALLERY.md)
 - [Plan poprawek wymiarowania](docs/PLAN_WYMIAROWANIA.md)
 - [Historia zmian](CHANGELOG.md)
 - [Materiały innych autorów](THIRD_PARTY.md)

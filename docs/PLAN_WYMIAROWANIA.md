@@ -42,8 +42,8 @@ FreeCAD 26.3 pod Linuksem, rzutowanie europejskie i amerykańskie.
 1. **Przekrój przez drugi rowek**, gdy na arkuszu brakuje miejsca. Raport o tym mówi; pomaga większy arkusz.
 2. **Gwint wewnętrzny z prawdziwymi zwojami** i gwint uproszczony z Gwintownika nie dostają oznaczenia automatycznie. Gwint z operacji Hole dostaje.
 3. **Zmiana rzutowania bardzo pełnego arkusza** potrafi zostawić zasłonięty napis. Rysunek utworzony od razu w wybranym rzutowaniu tego nie ma.
-4. **Style inne niż ISO i warsztatowy** nie mają jeszcze przekroju przez rowek ani umownego gwintu.
-5. **Zapis według ASME Y14.5.** Cale i arkusze ANSI już są, ale liczby zachowują zero z przodu (0.394, a nie .394), a gwinty calowe UNC i UNF nie są rozpoznawane.
-6. **Radełkowanie na pokrętłach** nie daje się jeszcze uprościć. Uproszczenie usuwa wypustki leżące na jednej ścianie.
+4. **Style inne niż ISO i warsztatowy** nie mają jeszcze przekroju przez rowek ani umownego gwintu. Nie mają też zapisu ASME.
+5. **Zapis ASME Y14.5** (od wersji 2.2) obejmuje liczby, oznaczenia i tabliczkę. Tolerancji geometrycznych z ramką dodatek jeszcze nie proponuje.
+6. **Podziałka moletu** na arkuszu jest zmierzona na modelu i zaokrąglona do 0,1 mm. Oznaczenie według normy narzędzia, na przykład RAA 1,6, dopisujesz sam.
 
 Po każdej zmianie uruchamiamy autotest w obu rzutowaniach. Poprawka jest gotowa, gdy znika jej błąd i nie pojawia się nowy.

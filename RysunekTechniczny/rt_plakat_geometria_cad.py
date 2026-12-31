@@ -19,7 +19,7 @@ def rozloz_bryly(obs, ksztalty):
     return bryly, czytelne_nazwy(nazwy)
 
 
-def przekroj_przestrzenny(ks,n,x,rodzaj,procent,postep=None):
+def przekroj_przestrzenny(ks,n,x,rodzaj,procent,postep=None,faktury=()):
     # Widok izometryczny patrzy od lewej i z góry; usuwamy półprzestrzeń od strony widza.
     ox,oy,on=osie_widoku(App.Vector(*n),App.Vector(*x))
     (w,h,_),centrum=obwiednia_rzutu(ks,on,ox)
@@ -46,7 +46,7 @@ def przekroj_przestrzenny(ks,n,x,rodzaj,procent,postep=None):
     if not pozostale or ubytek<=1e-8:
         raise ValueError('Płaszczyzna nie usuwa materiału lub usuwa cały model. Zmień położenie cięcia.')
     ni,xi=osie_izometrii(n,x)
-    f=figura(pozostale,ni,xi,'Przekrój przestrzenny','izometria',znacz_ciecie=(tuple(normalna),tuple(punkt)),postep=postep)
+    f=figura(pozostale,ni,xi,'Przekrój przestrzenny','izometria',znacz_ciecie=(tuple(normalna),tuple(punkt)),postep=postep,faktury=faktury)
     if not any(sc.cieta for sc in f.sciany.values()):
         raise ValueError('Nie powstała rzeczywista powierzchnia cięcia. Zmień położenie płaszczyzny.')
     # Zachowaj numery części nawet po całkowitym usunięciu części przez płaszczyznę.
@@ -55,7 +55,7 @@ def przekroj_przestrzenny(ks,n,x,rodzaj,procent,postep=None):
     return f
 
 
-def rozstrzelony(ks,n,x,postep=None):
+def rozstrzelony(ks,n,x,postep=None,faktury=()):
     if not 2<=len(ks)<=20:
         raise ValueError('Widok rozstrzelony: wybierz zespół od 2 do 20 brył. Dla większego zespołu wybierz podzespół.')
     ni,xi=osie_izometrii(n,x); m,_=macierz_rzutu(ni,xi)
@@ -63,9 +63,10 @@ def rozstrzelony(ks,n,x,postep=None):
     przedzialy=[(b.XMin,b.XMax) for b in bb]
     odstep=max(1.,max(b.XLength for b in bb)*.14)
     d=przesuniecia(przedzialy,odstep); przesuniete=[]
+    faktury=[replace(f,poczatek=tuple(p+q*d[f.bryla] for p,q in zip(f.poczatek,xi))) for f in faktury]
     for i,(s,v) in enumerate(zip(ks,d)):
         if postep: postep('Rozsuwanie kopii części',i+1,len(ks))
         t=App.Vector(*xi)*v
         mat=App.Matrix(1,0,0,t.x,0,1,0,t.y,0,0,1,t.z,0,0,0,1)
         przesuniete.append(s.transformed(mat))
-    return figura(przesuniete,ni,xi,'Widok rozstrzelony','izometria',postep=postep)
+    return figura(przesuniete,ni,xi,'Widok rozstrzelony','izometria',postep=postep,faktury=faktury)

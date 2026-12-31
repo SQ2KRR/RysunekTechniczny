@@ -128,6 +128,34 @@ class Segmenty(Q.QWidget):
             self.przyciski[k].setChecked(True)
 
 
+def ubierz_okno(okno):
+    """Okno dialogowe w wyglądzie panelu, także ciemnym i o wysokim kontraście."""
+    import rt_panel
+    import rt_wyglad_okna
+    panel = rt_panel._panel
+    return rt_wyglad_okna.ubierz(okno, panel.arkusz_rol if panel is not None else None)
+
+
+class Lista(Q.QComboBox):
+    """Ten sam sposób użycia co Segmenty, gdy wartości jest więcej niż cztery."""
+    zmieniono = C.Signal(object)
+
+    def __init__(self, opcje, wartosc=None):
+        super().__init__()
+        for k, n in opcje:
+            self.addItem(tr(n), k)
+        self.ustaw(wartosc)
+        self.currentIndexChanged.connect(lambda _: self.zmieniono.emit(self.currentData()))
+
+    def wartosc(self):
+        return self.currentData()
+
+    def ustaw(self, k):
+        i = self.findData(k)
+        if i >= 0:
+            self.setCurrentIndex(i)
+
+
 def przelacznik(tekst, stan=False, opis=''):
     c = rola(Q.QCheckBox(tr(tekst)), 'przelacznik'); c.setChecked(stan)
     if opis:

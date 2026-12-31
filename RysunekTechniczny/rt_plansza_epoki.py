@@ -22,7 +22,11 @@ from rt_kompozycja_plansz import kompozycja, kompozycja_studium
 from rt_scena_epoki import (Bufor, Mapa, ciemnosc, kotwica_cechy, kreski_ogolne, kreski_plaszczyzny,
                             kreski_tworzacych, obrys_cienia, wagi_cienia)
 
-FORMATY = {'A4': (297, 210), 'A3': (420, 297), 'A2': (594, 420)}
+ODSTEP_MOLETU_MM = .9
+GESTSZE_NA_PLANSZY = 6     # SVG znosi więcej linii niż arkusz TechDraw, na którym każda jest osobnym obiektem
+# Ostatnie trzy to zwykłe formaty amerykańskie: tabloid oraz plakaty 18×24 i 24×36 cali.
+FORMATY = {'A4': (297, 210), 'A3': (420, 297), 'A2': (594, 420), 'A1': (841, 594),
+           'ANSIB': (431.8, 279.4), 'US18': (609.6, 457.2), 'US24': (914.4, 609.6)}
 ZASOBY = Path(__file__).with_name('zasoby_epoki')
 STYLE = ('tesla', 'edison', 'leonardo')
 MIESIACE = ('stycznia', 'lutego', 'marca', 'kwietnia', 'maja', 'czerwca', 'lipca', 'sierpnia',
@@ -589,7 +593,19 @@ class Plansza:
                 and not any(g.rola == 'przekroj' for g in self.figury)):
             self.ukryte(f, mapa)
         self.kreski(f, mapa, bufor)
+        self.rysuj_molet(f, mapa, self.tusz, self.pioro.forma_min * self.k)
         return mapa, bufor
+
+    def rysuj_molet(self, f, mapa, kolor, grubosc):
+        """Umowny wzór moletu uproszczonej bryły: gładki zarys i cienkie linie, jak każe norma."""
+        if not f.faktury or grubosc <= 0:
+            return
+        from rt_faktury import linie_w_granicy
+        from rt_granice import granica
+        linie, _ = linie_w_granicy(f.faktury, ODSTEP_MOLETU_MM * self.k / mapa.s, granica('kreski') * GESTSZE_NA_PLANSZY)
+        droga = ''.join(_droga(mapa.linia(l)) for l in linie)
+        if droga:
+            self.warstwy['kreski'].append(f'<path d="{droga}" fill="none" stroke="{kolor}" stroke-width="{_f(grubosc)}"/>')
 
     def przekroj(self, f, mapa):
         from rt_kreskowanie_przekroju import kreskuj
@@ -773,13 +789,16 @@ class Plansza:
             self.warstwy['odnosniki'].append(
                 f'<path d="M{_f(ax)},{_f(ay)} Q{_f(cx)},{_f(cy)} {_f(kx)},{_f(ky)}" stroke="{self.tusz}" '
                 f'stroke-width="{_f(sz)}" fill="none" stroke-linecap="round"/>')
-        w = self.lit.napis(self.styl, 'litera', litera, lx, ly + rozmiar * .33, rozmiar, self.tusz, 'center')
+        w = self._litera(litera, lx, ly + rozmiar * .33, rozmiar)
         tekst = w.svg
         if self.styl == 'leonardo' and self.opcje.lustro:
             tekst = f'<g transform="translate({_f(2 * lx)} 0) scale(-1 1)">{tekst}</g>'
         self.warstwy['napisy'].append(tekst)
         x, y, ww, hh = w.obwiednia_mm
         self.zajete.append((x - .5, y - .5, x + ww + .5, y + hh + .5))
+
+    def _litera(self, litera, x, y, rozmiar):
+        return self.lit.napis(self.styl, 'litera', litera, x, y, rozmiar, self.tusz, 'center')
 
     # ------------------------------------------------ patenty
     def uklad_patentowy(self):

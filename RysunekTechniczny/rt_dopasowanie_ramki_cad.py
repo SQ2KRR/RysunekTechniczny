@@ -54,8 +54,8 @@ def _od_zakazanych(tresc, zakazane, dx, dy):
     return sorted([(0., w_gore), (w_lewo, 0.)], key=lambda p: abs(p[0]) + abs(p[1]))
 
 
-def dosun_do_ramki(page):
-    """Zwraca opis przesunięcia albo pusty tekst."""
+def dosun_do_ramki(page, razem=False):
+    """Zwraca opis przesunięcia albo pusty tekst. razem: izometria idzie z rzutami, zamiast stać im na drodze."""
     from rt_audyt_ukladu import obwiednia_wymiaru
     from rt_audyt_ukladu_cad import odczytaj
     from rt_izometria import pomocnicza
@@ -65,14 +65,14 @@ def dosun_do_ramki(page):
     ramka, _, wid, dims = odczytaj(page)
     _, tabliczka = granice(page)
     widoki = widoki_strony(page)
-    ruchome = {v.Name for v in widoki if not pomocnicza(v)}
+    ruchome = {v.Name for v in widoki if razem or not pomocnicza(v)}
     tresc = [wid[n] for n in ruchome if n in wid]
     tresc += [obwiednia_wymiaru(d) for d in dims if d.widok in ruchome]
     tresc += [obwiednia_balonu(b) for b in page.Views
               if b.TypeId == 'TechDraw::DrawViewBalloon' and getattr(b.SourceView, 'Name', '') in ruchome]
     if not tresc:
         return ''
-    zakazane = list(tabliczka) + [wid[v.Name] for v in widoki if pomocnicza(v) and v.Name in wid]
+    zakazane = list(tabliczka) + [wid[v.Name] for v in widoki if v.Name not in ruchome and v.Name in wid]
     p = przesuniecie(ramka, tresc, zakazane)
     if p is None or p == (0., 0.):
         return ''
@@ -101,8 +101,9 @@ def dosun_arkusze(strony):
     return uwagi
 
 
-def wycentruj_kompozycje(page):
-    """Przesuń zestaw nowych rzutów razem z wymiarami i przekrojami."""
+def wycentruj_kompozycje(page, transakcja=True):
+    """Przesuń zestaw nowych rzutów razem z wymiarami i przekrojami.
+    transakcja=False: jeden z kroków większej operacji, którą cofa się w całości."""
     from math import dist
     from rt_audyt_ukladu import obwiednia_wymiaru
     from rt_audyt_ukladu_cad import odczytaj
@@ -129,7 +130,8 @@ def wycentruj_kompozycje(page):
     rzuty = widoki_strony(page)
     przed = {v.Name: na_arkusz(v, (0, 0)) for v in rzuty}
     doc = page.Document
-    doc.openTransaction(tr('Wycentruj rzuty na arkuszu'))
+    if transakcja:
+        doc.openTransaction(tr('Wycentruj rzuty na arkuszu'))
     try:
         for o in page.Views:
             if o.TypeId == 'TechDraw::DrawProjGroup' or (o.Name in przed and o.TypeId != 'TechDraw::DrawProjGroupItem'):
@@ -139,8 +141,10 @@ def wycentruj_kompozycje(page):
         otworz(page)
         if any(dist(na_arkusz(v, (0, 0)), (przed[v.Name][0]+dx, przed[v.Name][1]+dy)) > .05 for v in rzuty):
             raise ValueError('Scena TechDraw nie potwierdziła położeń po przesunięciu.')
-        doc.commitTransaction()
+        if transakcja:
+            doc.commitTransaction()
     except Exception:
-        doc.abortTransaction()
+        if transakcja:
+            doc.abortTransaction()
         raise
     return True

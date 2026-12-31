@@ -25,6 +25,7 @@ class Wymiar:
     dowod_przekroju: str = ''  # lokalny dowód długości / głębokości, nie trwałe dane
     tekst_wzdluz: bool = False  # ISO Oriented: napis biegnie wzdłuż linii wymiarowej
     strona: str = ''  # 'lewo'/'prawo'/'gora'/'dol': najpierw ta strona (krótsze linie pomocnicze)
+    napis_poziomo: bool = False  # ASME: każdy napis stoi poziomo, także przy wymiarze pionowym
 
 
 def prostokat(xy, szer, wys):
@@ -50,6 +51,9 @@ def obszar_napisu(w, xy):
     wiersze=napis.splitlines() or ['']
     szer = max(3*w.pismo, (max(map(len,wiersze))+2)*.85*w.pismo)
     wys = (1.8+1.4*(len(wiersze)-1))*w.pismo
+    if w.napis_poziomo:
+        # Pasy pionowych wymiarów mają tu szerokość całej liczby, więc szacujemy ją ciaśniej.
+        return prostokat(xy, max(2*w.pismo, (.68*max(map(len,wiersze))+1)*w.pismo), wys)
     if w.rodzaj == 'Distance' and getattr(w.dowod_oznaczenia,'rodzaj',None)=='rozstaw':
         # Nowe zwarte rozstawy: FreeCAD rysuje napis poziomo albo wzdłuż
         # linii wymiarowej (ISO oriented), bez ręcznego nadpisania kąta.

@@ -282,6 +282,10 @@ def tekst_wzdluz_linii(o=None):
     return App.ParamGet('User parameter:BaseApp/Preferences/Mod/TechDraw/Dimensions').GetInt('StandardAndStyle',0)==0
 
 
+def napis_poziomo(o):
+    return str(getattr(getattr(o,'ViewObject',None),'StandardAndStyle','')).startswith('ASME')
+
+
 def opis_istniejacego(o):
     f=float(getattr(o.ViewObject,'Fontsize',parametry_pisma()[0]))
     try: wartosc=abs(float(o.getRawValue()))
@@ -289,12 +293,15 @@ def opis_istniejacego(o):
     try:
         tekst=o.getText()
         if not isinstance(tekst,str) or not tekst: raise ValueError('Brak napisu.')
+        # getText dopisuje jednostkę, której na arkuszu nie ma. Napis poziomy zajmuje szerokość pasa, więc musi być zmierzony bez niej.
+        tekst=tekst.removesuffix(' in')
+        if napis_poziomo(o): tekst=tekst.removesuffix(' mm')
     except Exception:
         # Bez getText() (FreeCAD 1.1/26.3) formatujemy wartość wg FormatSpec; dawny
         # zapis „%.2w 24.000000” zawyżał napis do 42 mm i blokował cały pas wymiarów.
         tekst=napis_z_formatu(str(getattr(o,'FormatSpec','') or '%.2w'),wartosc)
     if getattr(o,'OverTolerance',0) or getattr(o,'UnderTolerance',0): tekst+=' ±000.00'
-    return Wymiar(o.Name,str(o.Type),(0,0),(0,0),wartosc,max(f,1.0),tekst,tekst_wzdluz=tekst_wzdluz_linii(o))
+    return Wymiar(o.Name,str(o.Type),(0,0),(0,0),wartosc,max(f,1.0),tekst,tekst_wzdluz=tekst_wzdluz_linii(o),napis_poziomo=napis_poziomo(o))
 
 
 def geometria_strony(v, rygorystycznie=False, linie_sasiadow=None):

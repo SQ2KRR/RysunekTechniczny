@@ -1,4 +1,4 @@
-# Rysunek Techniczny 2.1 · Licencje / Licenses
+# Rysunek Techniczny 2.2 · Licencje / Licenses
 
 Autorskie moduły i szablony projektu Rysunek Techniczny są udostępniane na licencji MIT. Pełny tekst znajduje się w pliku LICENSE. Zawiadomienia dotyczące inspiracji i adaptacji znajdują się w LICENCJE_INSPIRACJI.md.
 
@@ -7,6 +7,7 @@ Original project code and templates are distributed under MIT. Preserve the copy
 ## Czcionki zewnętrzne / Third-party fonts
 
 - IBM Plex Sans i IBM Plex Mono — `czcionki/OFL-IBM-Plex.txt`
+- Rysunek ASME Inch i Rysunek ASME Metric, zmienione wersje IBM Plex Sans / modified versions of IBM Plex Sans — `czcionki/OFL-IBM-Plex.txt`, skrypt / script `narzedzia/zbuduj_pismo_asme.py`
 - Fondamento — `fonty_historyczne/fondamento-OFL.txt`
 - Herr Von Muellerhoff — `fonty_historyczne/herrvonmuellerhoff-OFL.txt`
 - Noto Sans Math — `fonty_historyczne/notosansmath-OFL.txt`
@@ -17,7 +18,7 @@ Original project code and templates are distributed under MIT. Preserve the copy
 
 Pisma z prefiksem STUDIO i atlasy znaków pochodzą z prac projektu STUDIO. Informacje o geometrii pisma kreślarskiego zawiera `fonty_historyczne/STUDIO-Kreslarskie-POCHODZENIE.txt`. Własne zasoby STUDIO w tym wydaniu są objęte licencją MIT. Materiały innych twórców zachowują własne warunki.
 
-Tła i przetarcia wytwarza skrypt `testy/papiery_091.py`. Miniatury powstały z modelu kołnierza generowanego w `testy/miniatury_091.py`. Skrypty są dostępne w wydaniu źródłowym. FreeCAD i jego biblioteki stanowią oddzielną instalację.
+Tła i przetarcia wytwarza skrypt `testy/papiery_091.py`. Miniatury powstały z modelu kołnierza generowanego w `testy/miniatury_091.py`. Miniatury stylów plakatu wytwarza `narzedzia/miniatury_plakatu.py`. Skrypty są dostępne w wydaniu źródłowym. FreeCAD i jego biblioteki stanowią oddzielną instalację.
 
 The STUDIO lettering, glyph atlases and generated backgrounds and previews are project assets under MIT. FreeCAD is installed separately.
 

@@ -5,11 +5,15 @@ mierzy model. Napisy, które TechDraw traktuje jak zwykły tekst (fazy), przelic
 """
 import FreeCAD as App
 
-from rt_jednostki import faza_w_calach, format_calowy
-from rt_jezyk import tr
+from rt_jednostki import format_calowy, napis_w_calach
+from rt_jezyk import katalog, tr
+from rt_zapis_asme import MOLET, zapisz
 
 UKLADY = {'mm': 'Standard', 'cal': 'Imperial decimal'}
 ZAPIS_MM = 'RTZapisMm'       # napis sprzed zamiany; powrót do milimetrów nie może niczego zaokrąglić
+ZAPIS_PO = 'RTZapisPo'       # napis po zamianie; inny obecny znaczy, że użytkownik wpisał swój
+PISMO_ISO = 'RTPismoIso'
+PISMO_ASME = {'cal': 'Rysunek ASME Inch', 'mm': 'Rysunek ASME Metric'}
 
 
 _straznik = None
@@ -41,42 +45,89 @@ def arkusze(doc):
     return [o for o in doc.Objects if o.TypeId == 'TechDraw::DrawPage']
 
 
-def _zapamietaj(o, tekst):
-    if ZAPIS_MM not in o.PropertiesList:
-        o.addProperty('App::PropertyString', ZAPIS_MM, 'Rysunek techniczny', tr('Zapis w milimetrach'))
-        o.setEditorMode(ZAPIS_MM, 2)
-    setattr(o, ZAPIS_MM, tekst)
+def norma_arkusza(page):
+    from rt_wyglad_cad import profil_arkusza
+    profil = profil_arkusza(page)
+    return profil.norma if profil else 'iso'
 
 
-def _przepisz(o, pole, zamiana, jednostka):
-    obecny, zapisany = str(getattr(o, pole)), getattr(o, ZAPIS_MM, '')
-    if jednostka == 'mm':
-        if zapisany:
-            setattr(o, pole, zapisany)
-            _zapamietaj(o, '')
+def _ukryta(o, nazwa, wartosc, opis):
+    if nazwa not in o.PropertiesList:
+        o.addProperty('App::PropertyString', nazwa, 'Rysunek techniczny', tr(opis))
+        o.setEditorMode(nazwa, 2)
+    setattr(o, nazwa, wartosc)
+
+
+def _przepisz(o, pole, zamiana):
+    """Nowy napis liczymy zawsze z pierwotnego, w milimetrach i według ISO. Tekst poprawiony ręcznie zostaje."""
+    obecny, pierwotny = str(getattr(o, pole)), getattr(o, ZAPIS_MM, '')
+    if pierwotny and getattr(o, ZAPIS_PO, obecny) != obecny:
         return
-    nowy = zamiana(obecny)
-    if not zapisany and nowy != obecny:
-        _zapamietaj(o, obecny)
+    pierwotny = pierwotny or obecny
+    nowy = zamiana(pierwotny)
+    if nowy != obecny:
         setattr(o, pole, nowy)
+    if nowy != pierwotny or ZAPIS_MM in o.PropertiesList:
+        zmieniony = nowy != pierwotny
+        _ukryta(o, ZAPIS_MM, pierwotny if zmieniony else '', 'Zapis w milimetrach')
+        _ukryta(o, ZAPIS_PO, nowy if zmieniony else '', 'Zapis po zamianie jednostek lub normy')
 
 
-def _napisy(page, jednostka):
+def zamiana(jednostka, norma):
+    """Funkcja napis → napis dla wymiarów i odnośników."""
+    cale = jednostka == 'cal'
+    if norma == 'asme':
+        slowa = [k[', gł.'] for k in map(katalog, ('en', 'ru')) if ', gł.' in k]
+        molet = [(k.get(pl, pl), us) for k in ({}, katalog('en'), katalog('ru')) for pl, us in MOLET.items()]
+        return lambda t: zapisz(t, cale=cale, slowa_glebokosci=slowa, nazwy_moletu=molet)
+    return (lambda t: napis_w_calach(format_calowy(t))) if cale else str
+
+
+def _styl_napisu(o, norma, jednostka, profil):
+    """ASME: napisy poziome, wpisane w linię wymiarową, krojem bez zera przed kropką."""
+    from rt_zgodnosc import ustaw_enum
+    vo = o.ViewObject
+    if vo is None:
+        return
+    if o.isDerivedFrom('TechDraw::DrawViewDimension') and 'StandardAndStyle' in vo.PropertiesList:
+        styl = 'ISO Oriented' if norma == 'iso' else 'ASME Referencing' if str(o.Type) in ('Diameter', 'Radius') else 'ASME Inlined'
+        if str(vo.StandardAndStyle) != styl:
+            ustaw_enum(vo, 'StandardAndStyle', styl)
+    if 'Font' not in vo.PropertiesList:
+        return
+    if norma == 'asme':
+        if str(vo.Font) not in PISMO_ASME.values():
+            _ukryta(o, PISMO_ISO, str(vo.Font), 'Pismo przed zmianą normy')
+        vo.Font = PISMO_ASME[jednostka]
+    elif str(vo.Font) in PISMO_ASME.values():
+        vo.Font = getattr(o, PISMO_ISO, '') or (profil.pismo if profil else 'osifont')
+
+
+def _napisy(page, jednostka, norma):
+    from rt_wyglad_cad import profil_arkusza
+    zmien_napis, zmien_kat, profil = zamiana(jednostka, norma), zamiana('mm', norma), profil_arkusza(page)
     for o in page.Views:
         if o.isDerivedFrom('TechDraw::DrawViewDimension'):
-            if not o.Arbitrary and str(o.Type) not in ('Angle', 'Angle3Pt'):
-                _przepisz(o, 'FormatSpec', format_calowy, jednostka)
+            if o.Arbitrary and not getattr(o, 'RTGwint', ''):
+                continue    # własny tekst użytkownika
+            _przepisz(o, 'FormatSpec', zmien_kat if str(o.Type) in ('Angle', 'Angle3Pt') else zmien_napis)
         elif o.TypeId == 'TechDraw::DrawViewBalloon':
-            _przepisz(o, 'Text', faza_w_calach, jednostka)
+            _przepisz(o, 'Text', zmien_napis)
+        elif o.isDerivedFrom('TechDraw::DrawViewSection'):
+            _przepisz(o, 'Label', (lambda t: t.upper().replace('–', '-')) if norma == 'asme' else str)
+            continue
+        else:
+            continue
+        _styl_napisu(o, norma, jednostka, profil)
 
 
-def _pasy(page):
-    """Napis calowy jest dłuższy; po zamianie wymiary dostają nowe miejsce, jeśli coś zasłoniły."""
+def _pasy(page, zawsze):
+    """Napis calowy jest dłuższy, a amerykański stoi poziomo, więc wymiary dostają nowe miejsce."""
     from rt_zmiana_metody_cad import liczba_zaslonietych, popraw_wymiary
     from rt_dodatkowe_cad import otworz
     otworz(page)
-    if liczba_zaslonietych(page):
-        popraw_wymiary(page)
+    if zawsze or liczba_zaslonietych(page):
+        popraw_wymiary(page, wycentruj=zawsze)
 
 
 class PilnujCofania:
@@ -98,27 +149,52 @@ def pilnuj_cofania():
         App.addDocumentObserver(_straznik)
 
 
-def zmien(page, jednostka, *, poprawiaj=True):
-    """Układ jednostek jest wspólny dla dokumentu, dlatego zmieniają się wszystkie jego arkusze."""
+def zmien(page, jednostka, norma=None, *, poprawiaj=True):
+    """Układ jednostek jest wspólny dla dokumentu, dlatego zmieniają się wszystkie jego arkusze.
+    norma dotyczy tylko arkuszy w stylu ISO i warsztatowym."""
     from rt_proces_cad import gotowy
     from rt_zmiana_metody_cad import wymien_tabliczke
     doc = page.Document
     pilnuj_cofania()
-    doc.openTransaction(tr('Jednostki rysunku'))
+    doc.openTransaction(tr('Jednostki i zapis rysunku'))
     try:
         ustaw_uklad(doc, jednostka)
+        inna_norma = []
         for p in arkusze(doc):
-            _napisy(p, jednostka)
-            if z_arkusza(p) != jednostka:
-                wymien_tabliczke(p, jednostka=jednostka)
+            nowa = (norma or norma_arkusza(p)) if przyjmuje_norme(p) else 'iso'
+            if nowa != norma_arkusza(p):
+                inna_norma.append(p.Name)
+            _napisy(p, jednostka, nowa)
+            if (z_arkusza(p), norma_arkusza(p)) != (jednostka, nowa):
+                wymien_tabliczke(p, jednostka=jednostka, norma=nowa)
+                _rubryka_formatu(p, nowa)
         doc.recompute()
         gotowy(page)
         if poprawiaj:
-            _pasy(page)
+            _pasy(page, page.Name in inna_norma)
         doc.commitTransaction()
     except Exception:
         doc.abortTransaction()
         raise
+
+
+def _rubryka_formatu(page, norma):
+    """W rubryce SIZE amerykańskiej tabliczki stoi sama litera."""
+    from rt_szablony import rozpoznaj_szablon
+    from rt_uklad import nazwa_formatu
+    pola, nazwa = dict(page.Template.EditableTexts), nazwa_formatu(rozpoznaj_szablon(page.Template.Template)[0])
+    if 'Format' in pola:
+        pola['Format'] = nazwa.removeprefix('ANSI ') if norma == 'asme' else nazwa
+        page.Template.EditableTexts = pola
+
+
+def przyjmuje_norme(page):
+    from rt_szablony import rozpoznaj_szablon
+    try:
+        styl = rozpoznaj_szablon(page.Template.Template)[1]
+    except (ValueError, AttributeError):
+        return False
+    return styl in ('iso', 'warsztat') and 'Wlasciciel' not in page.Template.EditableTexts
 
 
 class PracaWMilimetrach:

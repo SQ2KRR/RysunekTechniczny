@@ -6,7 +6,6 @@ from rt_bryla import ksztalt_globalny
 from rt_duzy_model import sprawdz_liczbe
 from rt_cechy import Cecha, radialny, strona_materialu, pelny_walec, TOL_GEOM
 
-LIMIT_SCIAN = 12000  # jak w rt_scena_cad: tyle ścian daje się jeszcze zrzutować w kilka sekund
 
 
 def xyz(p): return (float(p.x),float(p.y),float(p.z))
@@ -22,7 +21,7 @@ def analizuj_ksztalty(ksztalty):
     for nazwa,s in ksztalty:
         if not s.isValid(): raise ValueError(f'{nazwa}: nieprawidłowy BREP.')
         sciany=s.Faces; liczba_scian+=len(sciany)
-        sprawdz_liczbe(liczba_scian,LIMIT_SCIAN)
+        sprawdz_liczbe(liczba_scian)
         pojedyncza=len(s.Solids)==1
         if not pojedyncza: uwagi.append(f'{nazwa}: brak pojedynczej bryły, strony materiału pozostają nieustalone.')
         for i,f in enumerate(sciany,1):

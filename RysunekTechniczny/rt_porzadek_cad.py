@@ -7,7 +7,8 @@ from math import atan2, cos, degrees, dist, hypot, radians, sin
 
 from rt_jezyk import tr
 from rt_objasnienia_cad import Uklad, _dot
-from rt_porzadek_wymiarow import CIASNO, KROK_MM, PIERWSZY_MM, Linia, Odcinek, odleglosci, pasy, zbedne
+from rt_warsztat import napis_poziomo
+from rt_porzadek_wymiarow import CIASNO, KROK_MM, PIERWSZY_MM, Linia, Odcinek, mijanka, odleglosci, pasy, srodek_napisu, zbedne
 
 PRZECIWNA = {'gora': 'dol', 'dol': 'gora', 'lewo': 'prawo', 'prawo': 'lewo'}
 KATY_SREDNICY = (45, 30, 60, 135, 150, 120, 315, 330, 225, 210, 0, 180)   # bez pionu: napis stałby do góry nogami
@@ -16,6 +17,8 @@ OKRAGLE = ('Diameter', 'Radius')
 LIMIT_KRAWEDZI = 400
 LUZNO = (PIERWSZY_MM, KROK_MM)
 ZA_LITERA = (16., KROK_MM)   # razem z SLAD_MM omija literę przekroju
+ZA_LITERA_CIASNO = (16., CIASNO[1])
+GROT_W_LINII_MM = 5.5   # tyle linii z grotem musi zostać po każdej stronie napisu ASME
 SLAD_MM = 4.          # tyle pasa zajmuje strzałka śladu przekroju
 PRZEZ_PODPIS_MM = 25.  # tyle linii w części jest mniejszym złem niż przecięty podpis przekroju
 POD_PODPISEM_MM = 17.   # podpis „Przekrój A–A” zajmuje 1–13 mm pod przekrojem, a nad linią stoi jeszcze liczba
@@ -23,7 +26,7 @@ LITERA_MM = 14.5
 ODSTEP_TABLICZKI_MM = 2.
 TABLICZKA = 'Tabliczka rysunkowa'   # nazwa z rt_warsztat.geometria_strony
 KOLIZJA_MM = 25.       # tyle linii pomocniczej w poprzek części jest warte ominięcie jednego napisu
-WAGA_RAMKI = 3         # wejście na inny rzut, tabliczkę albo ramkę jest gorsze niż ciasnota przy literze przekroju
+WAGA_RAMKI = 5         # wejście na inny rzut, tabliczkę albo ramkę jest gorsze niż ciasnota przy literze przekroju
 ROZNICA_RZUTOW = .05   # mm modelu
 
 
@@ -136,7 +139,10 @@ def poziomy(d):
 
 
 def _pod_napisem(d):
-    """X i Y wymiaru to środek napisu; linia wymiarowa biegnie pod nim (zmierzone: 0,77 wysokości pisma)."""
+    """X i Y wymiaru to środek napisu; linia wymiarowa biegnie pod nim (zmierzone: 0,77 wysokości pisma).
+    Napis ASME stoi w samej linii."""
+    if napis_poziomo(d):
+        return 0.
     return .8 * float(d.ViewObject.Fontsize)
 
 
@@ -152,7 +158,15 @@ def _linia(d):
     i = 0 if poziomy(d) else 1
     od, do = sorted(p[i] for p in _punkty(d))
     r = obszar_napisu(opis_istniejacego(d), (0, 0))
-    return Linia(d.Name, od, do, r[2 * i + 1] - r[2 * i])
+    napis = r[2 * i + 1] - r[2 * i]
+    return Linia(d.Name, od, do, napis, napis_poziomo(d) and do - od < napis + 2 * GROT_W_LINII_MM)
+
+
+def _szerokosc(d):
+    from rt_plan_wymiarow import obszar_napisu
+    from rt_warsztat import opis_istniejacego
+    r = obszar_napisu(opis_istniejacego(d), (0, 0))
+    return r[1] - r[0]
 
 
 def _slady(v):
@@ -217,6 +231,8 @@ class UkladPasow:
         # Litery i strzałki śladu przekroju stoją przy obrysie i potrzebują własnego pasa.
         self.slady = strony_sladow(v)
         self.przekroj = v.isDerivedFrom('TechDraw::DrawViewSection')
+        # Poziomy napis pionowego wymiaru zajmuje pas o szerokości całej liczby.
+        self.szerokosci = {d.Name: _szerokosc(d) for d in wymiary if napis_poziomo(d) and not poziomy(d)}
 
     def polozenia(self, strony, odstepy):
         x0, x1, y0, y1 = self.obrys
@@ -227,8 +243,15 @@ class UkladPasow:
             pierwszy += SLAD_MM if strona in self.slady else 0.
             if strona == 'dol' and self.przekroj:
                 pierwszy = max(pierwszy, POD_PODPISEM_MM)
-            for n, odl in odleglosci(pasy(linie), pierwszy, krok).items():
-                srodek = (self.linie[n].od + self.linie[n].do) / 2
+            szer = max((self.szerokosci.get(l.nazwa, 0.) for l in linie), default=0.)
+            numery, ruchy = pasy(linie), None
+            if szer:
+                if krok == CIASNO[1] and max(numery.values()) > 0:
+                    pismo = max(float(self.wymiary[n].ViewObject.Fontsize) for n in numery)
+                    ruchy = mijanka(linie, numery, pismo, GROT_W_LINII_MM)
+                pierwszy, krok = pierwszy + max(0., szer / 2 - 4.), szer / 2 + 2. if ruchy else szer + 2.
+            for n, odl in odleglosci(numery, pierwszy, krok).items():
+                srodek = srodek_napisu(self.linie[n]) + (ruchy or {}).get(n, 0.)
                 wynik[n] = {'gora': (srodek, y1 + odl), 'dol': (srodek, y0 - odl),
                             'prawo': (x1 + odl, srodek), 'lewo': (x0 - odl, srodek)}[strona]
         return wynik
@@ -237,7 +260,11 @@ class UkladPasow:
         """Pas razem z napisem: tu nie może stać nic obcego."""
         a, b = self.linie[n].zajete
         d = self.wymiary[n]
-        napis, linia = float(d.ViewObject.Fontsize) / 2 + 1, _pod_napisem(d) + 1
+        if n in self.szerokosci:
+            pol = self.szerokosci[n] / 2 + 1
+            return xy[0] - pol, xy[0] + pol, a, b
+        napis = float(d.ViewObject.Fontsize) / 2 + 1
+        linia = napis if napis_poziomo(d) else _pod_napisem(d) + 1
         return (a, b, xy[1] - linia, xy[1] + napis) if poziomy(d) else (xy[0] - napis, xy[0] + linia, a, b)
 
 
@@ -272,7 +299,9 @@ def _popraw_strony(koszt, strony):
 def najlepsze_polozenia(uklad, strony, para, obce, granice):
     """Mało kolizji i krótkie linie pomocnicze; przy remisie wygodne odstępy."""
     wyniki = []
-    for nr, odstepy in enumerate(product((LUZNO, CIASNO, ZA_LITERA), repeat=2)):
+    # Czwarty odstęp ma sens tylko z mijanką napisów ASME; dla ISO dałby te same pasy co trzeci.
+    mozliwe = (LUZNO, CIASNO, ZA_LITERA, ZA_LITERA_CIASNO)[:4 if uklad.szerokosci else 3]
+    for nr, odstepy in enumerate(product(mozliwe, repeat=2)):
         odstepy = dict(zip(para, odstepy))
 
         def koszt(s):
@@ -338,6 +367,8 @@ def _przeszkody(page, v, na_arkuszu):
 
 
 def ustaw_pasy(page, nowe, na_arkuszu=True):
+    from rt_plan_wymiarow import obszar_napisu
+    from rt_warsztat import opis_istniejacego
     from rt_wymiary import postaw
     zmieniono = 0
     for v, wszystkie in _nowe_wymiary(page, nowe):
@@ -352,6 +383,9 @@ def ustaw_pasy(page, nowe, na_arkuszu=True):
             czesc = {n: s for n, s in strony.items() if s in para}
             for n, xy in najlepsze_polozenia(uklad, czesc, para, obce, granice).items():
                 d = uklad.wymiary[n]
+                if napis_poziomo(d):
+                    # Napis odesłany poza groty potrafi wejść w róg, który zajmie druga para stron.
+                    obce.append((obszar_napisu(opis_istniejacego(d), xy), 1))
                 zmieniono += dist((float(d.X), float(d.Y)), xy) > .01
                 postaw(d, xy)
     page.Document.recompute()

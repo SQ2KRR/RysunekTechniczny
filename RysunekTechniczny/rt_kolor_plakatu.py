@@ -23,15 +23,17 @@ def kolor_sciany(sciana, tryb, kolory=KOLORY):
     return k
 
 
-def raster(figura, bufor, tryb, swiatlocien=True, stylizacja=None):
+def raster(figura, bufor, tryb, swiatlocien=True, stylizacja=None, skala_papieru=1.):
     """Maska z istniejącego bufora głębokości, także dla otworów i zasłonięć."""
     from rt_scena_epoki import np, SWIATLO
     paleta=KOLORY
     cien,polysk,jasnosc,krycie_modelu=.52,.19,1.,1.
     nowe=stylizacja and stylizacja['tryb'] in ('Ręczny','Automatyczny')
     if nowe:
-        from rt_styl_plakatu import oswietlenie
+        from rt_styl_plakatu import Z_MODELU, oswietlenie
         SWIATLO,paleta=oswietlenie(stylizacja)
+        # Barwy z modelu należą do konkretnych brył, więc „jeden kolor” dotyczy tylko innych palet.
+        tryb='czesci' if tryb=='jednolity' and stylizacja['paleta']==Z_MODELU else tryb
         cien,polysk,jasnosc,krycie_modelu=(stylizacja[q]/100 for q in ('cien','polysk','jasnosc','krycie'))
         if not swiatlocien:
             cien=polysk=0
@@ -56,7 +58,11 @@ def raster(figura, bufor, tryb, swiatlocien=True, stylizacja=None):
         kolory=np.array([kolor_sciany(sc,tryb,paleta) for sc in sciany],dtype=float).reshape(-1,3)
         normalne=np.array([max(0.,min(1.,sum(a*b for a,b in zip(sc.normalna, SWIATLO)))) if sc and sc.normalna is not None else -1. for sc in sciany])
         n=normalne[indeksy]; j=np.where(n>=0,n,jas[maska]) if swiatlocien else np.full(n.shape,.65)
-        rgba[maska,:3]=np.clip(jasnosc*(kolory[indeksy]*(1-cien+cien*j[:,None])+255*polysk*j[:,None]**3),0,255).astype(np.uint8)
+        from rt_cieniowanie_plakatu import Ustawienia, barwa
+        yy,xx=np.nonzero(maska)
+        sposob=(stylizacja or {}).get('cieniowanie','Gładkie')
+        rgb=barwa(np,sposob,kolory[indeksy],j,Ustawienia(cien,polysk,skala_papieru,bufor.k),(xx/bufor.k,yy/bufor.k))
+        rgba[maska,:3]=np.clip(jasnosc*rgb,0,255).astype(np.uint8)
         rgba[maska,3]=255
         if tryb=='akwarela':
             # Deterministyczne plamy pigmentu i drobne ziarno, ograniczone do maski bryły.
@@ -89,8 +95,8 @@ def raster(figura, bufor, tryb, swiatlocien=True, stylizacja=None):
     return png_rgba(bufor.nx, bufor.ny, wiersze)
 
 
-def obraz_svg(figura, bufor, tryb, swiatlocien=True, stylizacja=None):
-    dane = b64encode(raster(figura, bufor, tryb, swiatlocien, stylizacja)).decode('ascii')
+def obraz_svg(figura, bufor, tryb, swiatlocien=True, stylizacja=None, skala_papieru=1.):
+    dane = b64encode(raster(figura, bufor, tryb, swiatlocien, stylizacja, skala_papieru)).decode('ascii')
     return (f'<image x="{bufor.ox:.5f}" y="{bufor.oy:.5f}" width="{bufor.nx/bufor.k:.5f}" '
             f'height="{bufor.ny/bufor.k:.5f}" preserveAspectRatio="none" '
             f'xlink:href="data:image/png;base64,{dane}"/>')

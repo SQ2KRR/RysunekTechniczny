@@ -1,4 +1,4 @@
-# Rysunek Techniczny 2.1
+# Rysunek Techniczny 2.2
 
 **Wydanie · SQ2KRR · FreeCAD · PL / EN / RU**
 
@@ -15,7 +15,7 @@ Wymagany jest FreeCAD z TechDraw (sprawdzono 26.3.0), z dołączonym Pythonem i 
    ```
 
 2. Zamknij FreeCAD. Przenieś poprzednią wersję dodatku **poza** katalog `Mod` (samo przemianowanie wewnątrz `Mod` zostawia drugą kopię programu).
-3. Rozpakuj **RysunekTechniczny-1.3.zip** do `Mod`. Musi istnieć plik `Mod/RysunekTechniczny/InitGui.py`.
+3. Rozpakuj **RysunekTechniczny-2.2.zip** do `Mod`. Musi istnieć plik `Mod/RysunekTechniczny/InitGui.py`.
 4. Uruchom FreeCAD i wybierz środowisko **Rysunek Techniczny**. Panel otworzysz też z menu **Rysunek techniczny → Panel Rysunek Techniczny**.
 
 ## Pierwszy rysunek
@@ -43,7 +43,15 @@ Analiza działa na ścianach bryły (B-Rep), a nie na krawędziach rzutu, więc 
 - **Osie**: krzyż osi otworu i walca w rzucie od czoła, oś wzdłuż otworu w przekroju.
 - **Linie niewidoczne**: przełącznik włącza je we wszystkich rzutach. Wyłączone — automat sam dodaje je w rzutach bocznych, gdy głębokości otworu albo kieszeni nie pokazuje przekrój.
 
+- **Rysunek dla: Europa albo USA** — jednym kliknięciem rzutowanie, jednostki, arkusz i zapis. USA: trzeci kąt, cale, ANSI A i B, ASME Y14.5 (`.394`, `4X Ø.335`, `1/4-20 UNC-2B ↧ .551`). Zmienia też otwarty arkusz; Ctrl+Z cofa. Opcja „Własne” zostaje, gdy mieszasz ustawienia, na przykład ASME w milimetrach.
+
+## Duże modele i molet
+
+Od 150 ścian molet jest umowny: gładki zarys, cienki wzór i podpis z podziałką. Kształt, otwory i wymiary gabarytowe zostają, a rysunek powstaje wielokrotnie szybciej. Granice zmienisz w **☰ → Granice liczenia**; tam też włączysz rysowanie każdego ząbka.
+
 ## Plansze i plakat
+
+- **Gotowe style plakatu** wybierasz z miniatur w karcie „Najważniejsze ustawienia”. Przycisk **Kolory, cieniowanie, tło, oprawa i tekst…** pozwala zmienić każdy szczegół, a papier „Własne barwy” — kolor tła i napisów. Paleta „Barwy z modelu” bierze kolory części z FreeCAD.
 
 - **Pismo**: „Pióro historyczne” (domyślne) — litery rysowane piórem, jak na oryginalnych arkuszach; „Druk klasyczny” — kroje Old Standard i Fondamento. Próbka pisma jest widoczna pod przełącznikiem. „Fig.” Tesli zawsze kaligrafią.
 - Widok ogólny (izometria) pokazuje **czoło** części, a nie jej tył — także wtedy, gdy kamera 3D patrzyła od strony kieszeni.
@@ -58,11 +66,13 @@ Analiza działa na ścianach bryły (B-Rep), a nie na krawędziach rzutu, więc 
 
 ## English quick start
 
-**Rysunek Techniczny 1.1** creates editable TechDraw sheets from 3D models in FreeCAD: views, sections, isometric views, dimensions and B-Rep feature recognition (holes, threads from PartDesign::Hole, knurling from Surface Studio metadata, splines, hole patterns) with leader callouts. It also renders Leonardo, Tesla and Edison style plates and a poster. It works offline.
+**Rysunek Techniczny 2.2** creates editable TechDraw sheets from 3D models in FreeCAD: views, sections, isometric views, dimensions and B-Rep feature recognition (holes, threads from PartDesign::Hole, knurling from Surface Studio metadata, splines, hole patterns) with leader callouts. It also renders Leonardo, Tesla and Edison style plates and a poster. It works offline.
 
-1. Close FreeCAD, move any previous copy outside `Mod`, extract **RysunekTechniczny-1.3.zip** so that `Mod/RysunekTechniczny/InitGui.py` exists.
+1. Close FreeCAD, move any previous copy outside `Mod`, extract **RysunekTechniczny-2.2.zip** so that `Mod/RysunekTechniczny/InitGui.py` exists.
 2. Start FreeCAD, choose **Rysunek Techniczny**, select the finished solid or Body.
 3. Pick a style, fill **Essential settings**, press the main button. Everything else is under **More settings** and **Advanced**.
 4. Read the operation details and check the drawing before manufacturing.
+
+**Drawing for: USA** sets third-angle projection, inches, ANSI sheets and ASME Y14.5 notation with one click. Large knurled models are simplified automatically; change the limits in **☰ → Calculation limits**.
 
 Original project code is licensed under MIT. See LICENSE, LICENCJE.md, LICENCJE_INSPIRACJI.md and the bundled font notices.

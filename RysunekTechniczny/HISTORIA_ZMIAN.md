@@ -1,5 +1,17 @@
 # Historia zmian
 
+## 2.2 — 31.12.2026
+
+- **Molet na dużym modelu upraszcza się sam.** Dodatek nie liczy każdego ząbka: rysuje ogólny zarys z cienkim wzorem i podpisuje rodzaj oraz podziałkę moletu. Statyw ze 7716 ścianami liczy się jako 1029, a pokrętło ma teraz właściwe wymiary średnic. Wymiary gabarytowe i otwory zostają, a sam model się nie zmienia.
+- **Granice liczenia są jawne i zmieniasz je sam** w oknie **☰ → Granice liczenia**: od ilu ścian molet jest umowny, kiedy dodatek pyta, do jakiej wielkości daje pełne wymiary, kolor i podgląd. Komunikat o przekroczeniu mówi, która granica zadziałała i gdzie ją zmienić.
+- **Rysunek dla: Europa albo USA** jednym kliknięciem. USA to trzeci kąt, cale, arkusze ANSI i zapis według ASME Y14.5: `.394` zamiast 0.394, `4X Ø.335`, `1/4-20 UNC-2B ↧ .551`, `SECTION A-A`, liczby zawsze poziomo i amerykańska tabliczka. Zmienia też otwarty arkusz, w obie strony; Ctrl+Z cofa. Zapis można wybrać osobno od jednostek.
+- **Gwinty calowe UNC, UNF i UNEF** dostają oznaczenie z operacji Hole i z pomiaru modelowanych zwojów. Klasę podajesz sam, gdy nie ma jej w historii modelu.
+- **Plakat: 15 gotowych stylów** z miniaturami, między innymi niebieska odbitka, art déco, komiks, nocny neon i barwy z modelu. Jedno kliknięcie ustawia papier, kolory, cieniowanie, tło i krój napisów, a potem możesz zmienić każdy szczegół.
+- Nowe na plakacie: 16 barw papieru i własne barwy, 9 nowych palet modelu, 6 sposobów cieniowania, 8 motywów za modelem, 4 rodzaje cienia, 5 krojów napisów, 4 nowe ramy oraz formaty A1, 11 × 17, 18 × 24 i 24 × 36 cali. Dotychczasowe plakaty wyglądają jak wcześniej.
+- Po zmianie rzutowania lub odbiorcy na ciasnym arkuszu rzuty zsuwają się do siebie, zamiast wychodzić poza ramkę. Gdy arkusz mimo to jest za mały, po zmianie odbiorcy dodatek mówi to wprost i proponuje utworzyć rysunek od nowa.
+- Na plakacie bez dolnego pasa nie ma już liter bez objaśnienia.
+- Stożkowe dno po wiertle nie dostaje już wymiarów ani opisu fazy, bo wynika z narzędzia.
+
 ## 2.1 — 31.12.2026
 
 - **Duży model daje wybór zamiast błędu.** Dodatek proponuje wersję uproszczoną, bez radełkowania i drobnych wypustek, albo pełne liczenie z orientacyjnym czasem. Uproszczenie nie zmienia Twojego modelu ani wymiarów części.

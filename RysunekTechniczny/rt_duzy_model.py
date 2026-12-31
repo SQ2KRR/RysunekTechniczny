@@ -1,22 +1,16 @@
-"""Modele z tysiącami ścian: wersja uproszczona albo świadomie długie liczenie.
+"""Duże modele: molet jako ogólny zarys, a przed naprawdę długim liczeniem pytanie z czasem."""
+import json
 
-Prawie zawsze winna jest faktura: każdy ząbek radełkowania to kilka ścian, a na rysunku
-w skali zlewa się w czarną plamę. Uproszczenie usuwa ząbki i zostawia powierzchnię pod nimi.
-"""
-from collections import defaultdict
-
+from rt_granice import GDZIE, granica, przekroczona, tryb_moletu
 from rt_jezyk import tr
 
-PYTAJ_OD = 5000            # poniżej rysunek powstaje w kilka minut i pytanie tylko by przeszkadzało
-PYTAJ_O_CZESC_OD = 1000    # jedna część z fakturą: bez niej wymiarowanie trwa minutę zamiast kilku
+ZYSK = .8                  # uproszczenie musi ubyć co najmniej jedną piątą ścian, inaczej tylko zmienia rysunek
 NARZUT_WYMIAROW = 5        # tyle razy dłużej powstaje arkusz z pełnymi wymiarami; zmierzone na części z 1761 ścianami
-MIN_WYSP = 20              # tyle jednakowych wypustek na jednej ścianie to faktura, a nie cechy części
-MAKS_SCIAN_WYSPY = 60
-MAKS_POLE_WYSPY = .01      # część pola całej bryły
 CZAS_WZORCA_S, SCIANY_WZORCA, WYKLADNIK = 19., 2800, 1.5   # cały arkusz: 2772 ściany 75 s, 7716 ścian 648 s, 15432 ściany 418 s (prostszy rysunek)
-WLASNOSC = 'RTModelPelny'
+WLASNOSC, FAKTURY = 'RTModelPelny', 'RTFaktury'
 
 _zgoda = False
+_pamiec = {}               # ostatnie uproszczenia, żeby podgląd nie liczył ich przy każdym ruchu suwaka
 
 
 def zezwol(tak=True):
@@ -25,9 +19,9 @@ def zezwol(tak=True):
     _zgoda = tak
 
 
-def sprawdz_liczbe(liczba, granica):
-    if liczba > granica and not _zgoda:
-        raise ValueError(f'Model ma {liczba} ścian, a bez pytania liczę do {granica}. Użyj głównego przycisku panelu: zaproponuje wersję uproszczoną.')
+def sprawdz_liczbe(liczba, klucz='podglad'):
+    if liczba > granica(klucz) and not _zgoda:
+        raise ValueError(przekroczona(klucz, liczba))
 
 
 def minuty(liczba_scian, granica_wymiarow=None, rzuty=4):
@@ -36,110 +30,91 @@ def minuty(liczba_scian, granica_wymiarow=None, rzuty=4):
     return max(1, round(narzut * rzuty * CZAS_WZORCA_S * (liczba_scian / SCIANY_WZORCA) ** WYKLADNIK / 60))
 
 
-# ---------------------------------------------------------------- usuwanie faktury
-
-def _sasiedztwo(sciany):
-    krawedzie = defaultdict(list)
-    for i, f in enumerate(sciany):
-        for e in f.Edges:
-            krawedzie[e.hashCode()].append(i)
-    return krawedzie
+def umownie(pelna, uproszczona, tryb, od):
+    """Czy molet ma być umowny bez pytania."""
+    if uproszczona >= pelna or tryb in ('nigdy', 'pytaj'):
+        return False
+    return tryb == 'zawsze' or pelna > od and uproszczona <= ZYSK * pelna
 
 
-def _wyspa(start, podloze, sciany, krawedzie, maks_pole):
-    """Numery ścian wypustki otoczonej jedną ścianą albo None, gdy to otwór, uskok lub duża cecha."""
-    import Part
-    znane, kolejka = set(start), list(start)
-    while kolejka:
-        i = kolejka.pop()
-        f = sciany[i]
-        if f.Area > maks_pole or len(znane) > MAKS_SCIAN_WYSPY:
-            return None
-        if isinstance(f.Surface, Part.Cylinder) and any(e.isClosed() for e in f.Edges):
-            return None    # okrągły otwór lub czop jest cechą części
-        for e in f.Edges:
-            for j in krawedzie[e.hashCode()]:
-                if j != podloze and j not in znane:
-                    znane.add(j)
-                    kolejka.append(j)
-    return znane
-
-
-def _bez_dziur(f, zostaja):
-    import Part
-    nowa = Part.makeFace(f.OuterWire, 'Part::FaceMakerSimple').Faces[0]
-    if zostaja:
-        nowa.cutHoles(zostaja)
-        nowa.validate()
-    return nowa
-
-
-def bez_faktury(bryla):
-    """(kształt, liczba usuniętych ścian). Bryła bez faktury wraca nietknięta."""
-    sciany = bryla.Faces
-    krawedzie, usuniete, nowe = _sasiedztwo(sciany), set(), {}
-    maks_pole = MAKS_POLE_WYSPY * bryla.Area
-    for i, f in enumerate(sciany):
-        if len(f.Wires) <= MIN_WYSP:
-            continue
-        obrys = f.OuterWire   # każdy odczyt liczy obrys od nowa, a przy setkach dziur to cała minuta
-        dziury = [w for w in f.Wires if not w.isSame(obrys)]
-        zostaja, wyspy = [], []
-        for w in dziury:
-            start = {j for e in w.Edges for j in krawedzie[e.hashCode()] if j != i}
-            wyspa = _wyspa(start, i, sciany, krawedzie, maks_pole)
-            (zostaja if wyspa is None else wyspy).append(w if wyspa is None else wyspa)
-        if len(wyspy) >= MIN_WYSP:
-            nowe[i] = _bez_dziur(f, zostaja)
-            usuniete.update(*wyspy)
-    if not usuniete:
-        return bryla, 0
-    zostalo = [nowe.get(i, f) for i, f in enumerate(sciany) if i not in usuniete]
-    return _zloz(zostalo), len(usuniete)
-
-
-def _zloz(sciany):
-    """Bryła, jeśli ściany się domykają; do samych rzutów wystarczy też ich zbiór."""
-    import Part
-    try:
-        powloka = Part.Shell(sciany)
-        powloka.sewShape()
-        bryla = Part.Solid(powloka)
-        bryla.fix(1e-6, 1e-6, 1e-4)
-        if bryla.isValid() and bryla.Volume > 0:
-            return bryla
-    except Exception:  # OCCT zgłasza własne błędy; zbiór ścian nadal da poprawny rzut
-        pass
-    return Part.makeCompound(sciany)
-
+# ---------------------------------------------------------------- uproszczenie w pamięci
 
 def uprosc(ksztalt):
-    """(kształt, liczba usuniętych ścian) dla części albo zespołu."""
-    import Part
-    if not ksztalt.Solids:
-        return ksztalt, 0
-    wyniki = [bez_faktury(b) for b in ksztalt.Solids]
-    usuniete = sum(n for _, n in wyniki)
-    if not usuniete:
-        return ksztalt, 0
-    czesci = [s for s, _ in wyniki]
-    return czesci[0] if len(czesci) == 1 else Part.makeCompound(czesci), usuniete
+    """(kształt, liczba usuniętych ścian, faktury), z pamięcią kilku ostatnich brył."""
+    from rt_faktury_cad import uprosc as licz
+    bb = ksztalt.BoundBox
+    klucz = (len(ksztalt.Faces), len(ksztalt.Edges), round(ksztalt.Volume, 6), round(ksztalt.Area, 6),
+             *(round(getattr(bb, k), 6) for k in ('XMin', 'XMax', 'YMin', 'YMax', 'ZMin', 'ZMax')))
+    if klucz not in _pamiec:
+        while len(_pamiec) > 7:
+            _pamiec.pop(next(iter(_pamiec)))
+        _pamiec[klucz] = licz(ksztalt)
+    return _pamiec[klucz]
+
+
+def _kopia(ob):
+    """Kopia uproszczona, z której powstał obiekt, albo None. Między nimi bywa część z gwintem umownym."""
+    from rt_gwint_zewnetrzny import czesc_zrodlowa
+    ob = czesc_zrodlowa(ob)
+    return ob if WLASNOSC in getattr(ob, 'PropertiesList', ()) else None
+
+
+def _zapisane(ob):
+    """Faktury kopii uproszczonej, zapisane razem z nią w dokumencie."""
+    from rt_faktury import ze_slownika
+    ob = _kopia(ob)
+    return [ze_slownika(d) for d in json.loads(getattr(ob, FAKTURY, '') or '[]')]
+
+
+def faktury_zrodel(obs):
+    """Faktury kopii uproszczonych; numery brył liczone przez wszystkie źródła po kolei."""
+    from dataclasses import replace
+    wynik, przesuniecie = [], 0
+    for o in obs:
+        wynik += [replace(f, bryla=f.bryla + przesuniecie) for f in _zapisane(o)]
+        przesuniecie += len(o.Shape.Solids)
+    return wynik
+
+
+def ksztalty_podgladu(obs):
+    """(kształty, faktury, czy uproszczono) bez zmiany dokumentu; dla rysunku robi to kopia_uproszczona."""
+    from dataclasses import replace
+    from rt_bryla import ksztalt_globalny
+    ks = [ksztalt_globalny(o) for o in obs]
+    if sum(len(k.Faces) for k in ks) <= granica('umownie_od') and tryb_moletu() != 'zawsze' or tryb_moletu() == 'nigdy':
+        return ks, faktury_zrodel(obs), False
+    wynik, faktury, przesuniecie, ubylo = [], [], 0, 0
+    for o, k in zip(obs, ks):
+        if _kopia(o) is not None:
+            s, n, fs = k, 0, _zapisane(o)
+        else:
+            s, n, fs = uprosc(k)
+        wynik.append(s)
+        ubylo += n
+        faktury += [replace(f, bryla=f.bryla + przesuniecie) for f in fs]
+        przesuniecie += len(k.Solids)
+    return wynik, faktury, ubylo > 0
 
 
 # ---------------------------------------------------------------- kopia w dokumencie
 
 class ModelUproszczony:
-    """Ukryta kopia bez faktury. Przelicza się po zmianie modelu, więc rysunek nadąża."""
+    """Ukryta kopia bez moletu. Przelicza się po zmianie modelu, więc rysunek nadąża."""
 
     def __init__(self, obj, zrodlo):
         obj.addProperty('App::PropertyLink', WLASNOSC, 'Rysunek techniczny', tr('Model, z którego powstaje wersja uproszczona'))
+        obj.addProperty('App::PropertyString', FAKTURY, 'Rysunek techniczny', tr('Położenie i podziałka moletu rysowanego umownie'))
         setattr(obj, WLASNOSC, zrodlo)
-        obj.setEditorMode(WLASNOSC, 1)
+        for nazwa in (WLASNOSC, FAKTURY):
+            obj.setEditorMode(nazwa, 1)
         obj.Proxy = self
 
     def execute(self, obj):
         from rt_bryla import ksztalt_globalny
-        obj.Shape = uprosc(ksztalt_globalny(getattr(obj, WLASNOSC)))[0]
+        from rt_faktury import do_slownika
+        obj.Shape, _, faktury = uprosc(ksztalt_globalny(getattr(obj, WLASNOSC)))
+        if FAKTURY in obj.PropertiesList:     # rysunki z wersji 2.1 nie mają tej własności
+            setattr(obj, FAKTURY, json.dumps([do_slownika(f) for f in faktury]))
 
     def dumps(self):
         return None
@@ -152,7 +127,7 @@ def kopia_uproszczona(zrodlo):
     doc = zrodlo.Document
     if WLASNOSC in zrodlo.PropertiesList:
         return zrodlo
-    gotowa = next((o for o in doc.Objects if getattr(o, WLASNOSC, None) is zrodlo), None)
+    gotowa = next((o for o in doc.Objects if getattr(o, WLASNOSC, None) is zrodlo and FAKTURY in o.PropertiesList), None)
     if gotowa is not None:
         return gotowa
     doc.openTransaction(tr('Wersja uproszczona do rysunku'))
@@ -173,6 +148,11 @@ def kopia_uproszczona(zrodlo):
     return kopia
 
 
+def zrodlo_pelne(ob):
+    """Model użytkownika, także wtedy, gdy rysunek powstaje z kopii uproszczonej."""
+    return getattr(ob, WLASNOSC, None) or ob
+
+
 # ---------------------------------------------------------------- pytanie
 
 def _opis_czasu(liczba, granica_wymiarow):
@@ -180,38 +160,37 @@ def _opis_czasu(liczba, granica_wymiarow):
     return tr(f'{liczba} ścian, około {m} min') if m > 1 else tr(f'{liczba} ścian, około minuty')
 
 
-def warto_pytac(pelna, uproszczona, granica_wymiarow=None):
-    """Pytanie ma sens przy długim liczeniu albo gdy uproszczenie dużo daje jednej części."""
-    return pelna > PYTAJ_OD or bool(granica_wymiarow) and pelna > PYTAJ_O_CZESC_OD and uproszczona <= min(granica_wymiarow, pelna / 2)
-
-
 def zapytaj(okno, pelna, uproszczona, granica_wymiarow=None):
-    """'uproszczony', 'pelny' albo None, gdy użytkownik zrezygnował."""
+    """'uproszczony', 'pelny', 'granice' albo None, gdy użytkownik zrezygnował."""
     from PySide import QtWidgets as Q
     pytanie = Q.QMessageBox(okno)
     pytanie.setIcon(Q.QMessageBox.Question)
     pytanie.setWindowTitle(tr('Duży model'))
     pytanie.setText(tr(f'Model ma {pelna} ścian, a im ich więcej, tym dłużej liczą się rzuty.'))
     if uproszczona < pelna:
-        opis = 'Wersja uproszczona pomija radełkowanie i drobne wypustki. Kształt i wymiary części zostają bez zmian.'
-        prosty = pytanie.addButton(tr('Uproszczony') + f' ({_opis_czasu(uproszczona, granica_wymiarow)})', Q.QMessageBox.AcceptRole)
+        opis = 'Molet umowny to ogólny zarys z cienkim wzorem, bez liczenia każdego ząbka. Wymiary gabarytowe się nie zmieniają.'
+        prosty = pytanie.addButton(tr('Molet umownie') + f' ({_opis_czasu(uproszczona, granica_wymiarow)})', Q.QMessageBox.AcceptRole)
         pytanie.setDefaultButton(prosty)
     else:
-        opis = 'Nie znalazłem faktury, którą dałoby się pominąć. Szybciej będzie zaznaczyć jedną część.'
+        opis = 'Nie ma tu moletu, który można pokazać umownie. Szybciej będzie zaznaczyć jedną część.'
         prosty = None
     opis = tr(opis)
     if granica_wymiarow and pelna > granica_wymiarow:
         opis += '\n\n' + tr(f'Powyżej {granica_wymiarow} ścian arkusz dostaje tylko wymiary gabarytowe.')
-    pytanie.setInformativeText(opis + '\n\n' + tr('FreeCAD nie odpowiada w trakcie liczenia rzutu i nie da się go wtedy przerwać. Czas jest orientacyjny.'))
+    pytanie.setInformativeText(opis + '\n\n' + tr('FreeCAD nie odpowiada w trakcie liczenia rzutu i nie da się go wtedy przerwać. Czas jest orientacyjny.')
+                               + '\n\n' + tr(f'Pytam powyżej {granica("pytaj_od")} ścian.'))
     pelny = pytanie.addButton(tr('Pełny') + f' ({_opis_czasu(pelna, granica_wymiarow)})', Q.QMessageBox.DestructiveRole)
+    zmiana = pytanie.addButton(tr('Granice liczenia…'), Q.QMessageBox.ActionRole)
     pytanie.addButton(tr('Anuluj'), Q.QMessageBox.RejectRole)
     pytanie.exec_()
     wybor = pytanie.clickedButton()
+    if wybor is zmiana:
+        return 'granice'
     return 'uproszczony' if prosty is not None and wybor is prosty else 'pelny' if wybor is pelny else None
 
 
 def przygotuj(okno, obiekty, granica_wymiarow=None):
-    """Obiekty do rysunku po wyborze użytkownika. InterruptedError, gdy zrezygnował.
+    """Obiekty do rysunku. InterruptedError, gdy użytkownik zrezygnował.
 
     granica_wymiarow: powyżej tylu ścian arkusz ma same gabaryty; plansze jej nie podają."""
     from rt_bryla import ksztalt_globalny
@@ -219,13 +198,36 @@ def przygotuj(okno, obiekty, granica_wymiarow=None):
     pelna = sum(len(k.Faces) for k in ksztalty)
     if sum(len(k.Solids) for k in ksztalty) != 1:
         granica_wymiarow = None   # zespół i tak dostaje same gabaryty, niezależnie od liczby ścian
-    if pelna <= (PYTAJ_O_CZESC_OD if granica_wymiarow else PYTAJ_OD):
-        return obiekty
-    uproszczona = pelna - sum(uprosc(k)[1] for k in ksztalty)
-    if not warto_pytac(pelna, uproszczona, granica_wymiarow):
-        return obiekty
-    wybor = zapytaj(okno, pelna, uproszczona, granica_wymiarow)
+    while True:
+        tryb = tryb_moletu()
+        prog = 0 if tryb == 'zawsze' else min(granica('umownie_od'), granica('pytaj_od'))
+        if pelna <= prog:
+            return obiekty
+        uproszczona = pelna if tryb == 'nigdy' else pelna - sum(uprosc(k)[1] for k in ksztalty)
+        sam = umownie(pelna, uproszczona, tryb, granica('umownie_od'))
+        zostaje = uproszczona if sam else pelna
+        warto = tryb == 'pytaj' and pelna > granica('umownie_od') and uproszczona <= ZYSK * pelna
+        if zostaje <= granica('pytaj_od') and not warto:
+            wybor = 'uproszczony' if sam else 'pelny'
+            break
+        wybor = zapytaj(okno, pelna, uproszczona, granica_wymiarow)
+        if wybor == 'granice':
+            from rt_granice_okno import zmien_granice
+            zmien_granice(okno)
+            continue
+        break
     if wybor is None:
         raise InterruptedError
     zezwol()
     return obiekty if wybor == 'pelny' else [kopia_uproszczona(o) for o in obiekty]
+
+
+def uwaga_moletu(obiekty):
+    """Zdanie do raportu: co na rysunku jest umowne i jak wrócić do pełnej geometrii."""
+    kopie = [k for k in map(_kopia, obiekty) if k is not None]
+    faktury = [f for o in kopie for f in _zapisane(o)]
+    if not faktury:
+        return ''
+    przed = sum(len(zrodlo_pelne(o).Shape.Faces) for o in kopie)
+    po = sum(len(o.Shape.Faces) for o in kopie)
+    return tr(f'Molet pokazany umownie na {len(faktury)} powierzchniach. Liczenie objęło {po} ścian zamiast {przed}. Zmienisz to w {GDZIE}.')

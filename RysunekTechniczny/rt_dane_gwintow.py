@@ -21,6 +21,7 @@ class GwintMetryczny:
     skok: float
     klasa: str
     lewy: bool
+    oznaczenie: str = ''   # gwint calowy ma nazwę z tablic, na przykład 1/4-20 UNC; metryczny składamy z liczb
 
 
 def metryczny(o):
@@ -50,6 +51,32 @@ def metryczny(o):
     except (AttributeError,TypeError,ValueError,RuntimeError): return None
 
 
+def calowy(o):
+    """Gwint UNC, UNF albo UNEF z operacji Hole; rozmiar musi się zgadzać z tablicą ASME B1.1."""
+    from rt_gwinty_calowe import dane, zapis
+    try:
+        szereg, rozmiar = str(o.ThreadType), str(o.ThreadSize).strip()
+        wymiary = dane(rozmiar, szereg)
+        if o.TypeId != 'PartDesign::Hole' or not o.Threaded or getattr(o, 'Suppressed', False) or wymiary is None:
+            return None
+        if any(s in list(o.State) for s in ('Touched', 'Invalid', 'Error')) or getattr(o, 'UseCustomThreadClearance', False):
+            return None
+        srednica, skok = wymiary
+        nominal = getattr(o, 'ThreadDiameter', None)
+        if nominal is not None and abs(srednica - float(getattr(nominal, 'Value', nominal))) > .02:
+            return None
+        klasa = str(o.ThreadClass)
+        if not re.fullmatch('[123]B', klasa):
+            return None
+        return GwintMetryczny(o.Name, o.Label, srednica, skok, klasa, str(o.ThreadDirection) == 'Left', zapis(rozmiar, szereg))
+    except (AttributeError, TypeError, ValueError, RuntimeError):
+        return None
+
+
+def gwint_operacji(o):
+    return metryczny(o) or calowy(o)
+
+
 def historia(zrodla):
     """Ograniczone przeszukiwanie historii. Wszystkie pozycje są propozycjami."""
     kolejka=list(zrodla); odwiedzone=set(); wynik=[]
@@ -58,7 +85,7 @@ def historia(zrodla):
         if kl in odwiedzone: continue
         odwiedzone.add(kl)
         kolejka.extend(getattr(o,'Group',[])); kolejka.extend(getattr(o,'OutList',[]))
-        g=metryczny(o)
+        g=gwint_operacji(o)
         if g is not None: wynik.append(g)
     return wynik
 
@@ -76,5 +103,6 @@ def glebokosc_zadana(o):
 
 def napis_operacji(g, glebokosc=None):
     def liczba(v): return f'{v:g}'.replace('.',',')
-    tekst='M'+liczba(g.srednica)+' × '+liczba(g.skok)+' – '+g.klasa+(' LH' if g.lewy else '')
+    nazwa=g.oznaczenie or 'M'+liczba(g.srednica)+' × '+liczba(g.skok)
+    tekst=nazwa+' – '+g.klasa+(' LH' if g.lewy else '')
     return [tekst]+(['Gł. zadana: '+liczba(glebokosc)+' mm'] if glebokosc is not None else [])

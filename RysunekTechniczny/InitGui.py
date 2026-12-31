@@ -6,7 +6,7 @@ class RysunekTechnicznyWorkbench(Gui.Workbench):
     # na etapie rejestracji potrzebne są jedynie FreeCADGui i biblioteka standardowa.
     MenuText = 'Rysunek Techniczny'
     ToolTip = 'Automatyczne rysunki wykonawcze na natywnym TechDraw'
-    WersjaStudio = '2.1'
+    WersjaStudio = '2.2'
 
     def __init__(self):
         # FreeCAD kompiluje InitGui.py z pełną ścieżką. Globalne __file__
@@ -15,11 +15,23 @@ class RysunekTechnicznyWorkbench(Gui.Workbench):
         plik = type(self).__init__.__code__.co_filename
         self.katalog_studio = os.path.dirname(os.path.abspath(plik))
         type(self).Icon = os.path.join(self.katalog_studio, 'ikona.svg')
+        self.wczytaj_pismo_asme()
         try:
             from rt_jezyk_wspolny import nazwa_z_dopiskiem
             type(self).MenuText = nazwa_z_dopiskiem(self.MenuText)
         except ImportError:
             pass   # Niepełna instalacja: sama nazwa wystarczy, żeby środowisko było na liście.
+
+    def wczytaj_pismo_asme(self):
+        """Zapisany rysunek ASME pokazuje .394 od razu po otwarciu pliku, zanim ktoś włączy to środowisko."""
+        import glob
+        import os
+        try:
+            from PySide import QtGui
+            for plik in glob.glob(os.path.join(self.katalog_studio, 'czcionki', 'RysunekASME*.ttf')):
+                QtGui.QFontDatabase.addApplicationFont(plik)
+        except (ImportError, RuntimeError):
+            pass   # bez kroju wymiar pokaże 0.394: wartość jest ta sama
 
     def Initialize(self):
         import FreeCADGui as Gui

@@ -14,6 +14,7 @@ from math import cos, pi, sin
 from xml.sax.saxutils import escape
 
 from rt_kompozycja_plansz import Pole
+from rt_motywy_plakatu import NAJMNIEJSZY_KONTRAST, kontrast, mieszaj, motyw, svg_tla
 from rt_plansza_epoki import FORMATY, Plansza, Wynik, _droga, _f, _obw, _puste, skroc_wyliczenie
 
 PALETY = {
@@ -29,7 +30,9 @@ GESTOSCI = (('stal nierdz', 7.9), ('stal', 7.85), ('żeliw', 7.2), ('alumin', 2.
 # Szereg PN-EN ISO 5455 uzupełniony o 1:3, 1:4 i 1:6 — na plakacie liczy się czytelność rzutów.
 PODZIALKI = (10, 5, 4, 2.5, 2, 1.5, 1, 1 / 1.5, 1 / 2, 1 / 2.5, 1 / 3, 1 / 4, 1 / 5, 1 / 6, 1 / 8, 1 / 10, 1 / 15,
              1 / 20, 1 / 25, 1 / 30, 1 / 40, 1 / 50, 1 / 75, 1 / 100)
-WARSTWY = ('papier', 'ozdoby', 'konstrukcja', 'kolor_modelu', 'przekroj', 'forma', 'ukryte', 'kreski', 'cien', 'wymiary',
+CZERN = '#202020'
+NAJWIEKSZY_OBRAZ_PX = 4400
+WARSTWY = ('papier', 'ozdoby', 'konstrukcja', 'cien_modelu', 'kolor_modelu', 'przekroj', 'forma', 'ukryte', 'kreski', 'cien', 'wymiary',
            'odnosniki', 'napisy', 'przetarcia')
 
 
@@ -66,10 +69,17 @@ class Plakat(Plansza):
     def __init__(self, figury, dane, opcje, liternictwo, postep=None):
         # Pismo na plakacie zawsze czytelne wprost; pióro i kreskowanie jak u Leonarda.
         super().__init__(figury, 'leonardo', dane, replace(opcje, lustro=False), liternictwo, postep)
-        from rt_styl_plakatu import parametry
+        from rt_styl_plakatu import KROJE, Z_MODELU, parametry
         self.stylizacja=parametry(opcje.stylizacja,opcje.paleta,self.dane.get('Material',''))
         self.paleta = PALETY.get(opcje.paleta, PALETY['sepia'])
-        self.tusz = self.paleta['tusz'] if opcje.kolor_modelu == 'pioro' else '#202020'
+        self.motyw = motyw(opcje.paleta, self.stylizacja)
+        self.tusz = self.paleta['tusz'] if opcje.kolor_modelu == 'pioro' else CZERN
+        self.kontur, self.karta = CZERN, '#ffffff'
+        if self.motyw is not None:
+            self.barwy_motywu()
+        self.kroj = KROJE[self.stylizacja['kroj']]
+        if self.stylizacja['paleta'] == Z_MODELU:
+            self.stylizacja['_barwy_modelu'] = tuple(self.dane.get('_barwy') or ())
         self.warstwy = {n: [] for n in WARSTWY}
         from rt_plansza_epoki import teksty_epoki
         self.teksty = teksty_epoki('plakat', self.dane, opcje.teksty, opcje.jezyk)
@@ -81,6 +91,18 @@ class Plakat(Plansza):
             raise ValueError('Nieznany sposób kolorowania plakatu.')
         if opcje.kompozycja_plakatu not in ('auto', 'klasyczna', 'centralna'):
             raise ValueError('Nieznana kompozycja plakatu.')
+
+    def barwy_motywu(self):
+        """Pismo, kreska i rama w barwach motywu. Ramę wybraną ręcznie zostawiamy."""
+        from rt_styl_plakatu import DOMYSLNE
+        m, u = self.motyw, self.stylizacja
+        self.tusz, self.kontur, self.karta = m.tusz, m.kreska, m.tlo
+        if u['tusz'] == DOMYSLNE['tusz']:
+            u['tusz'] = m.tusz
+        if u['plama'] == DOMYSLNE['plama']:
+            u['plama'] = m.plama
+        if kontrast(m.tlo, m.tusz) < NAJMNIEJSZY_KONTRAST:
+            self.uwagi.append('Napisy słabo odcinają się od tła plakatu. Wybierz ciemniejszy lub jaśniejszy kolor napisów.')
 
     # ------------------------------------------------ całość
     def rysuj(self):
@@ -130,6 +152,9 @@ class Plakat(Plansza):
     def papier_plakatu(self):
         from rt_plansza_epoki import obraz_base64
         W, H = self.W, self.H; f = 0 if self.kolor_modelu=='minimal' else self.opcje.faktura / 100
+        if self.motyw is not None:
+            self.warstwy['papier'].extend(svg_tla(self.motyw, W, H))
+            return
         self.warstwy['papier'].append(f'<rect width="{_f(W)}" height="{_f(H)}" fill="#ffffff"/>')
         if f <= 0:
             return
@@ -164,6 +189,7 @@ class Plakat(Plansza):
                 f'<circle cx="{_f(x)}" cy="{_f(y)}" r="{_f(r)}" fill="#7a5320" fill-opacity="{_f(self.los.u(.03, .08) * f)}"/>')
 
     def linia(self, a, b, szer=.16, warstwa='ozdoby', drzenie=.05, jasnosc=.9):
+        drzenie = drzenie if self.kroj == 'plakat' else 0.   # drżąca ręka pasuje tylko do pisma odręcznego
         self.kreska_piora([a, b], szer * self.k, warstwa=warstwa, drzenie=drzenie, jasnosc=jasnosc)
 
     def rama(self):
@@ -212,6 +238,9 @@ class Plakat(Plansza):
     def _brak_glifu(blad):
         return str(blad).startswith(('Nieobsługiwany znak:', 'Nieobsługiwane znaki:'))
 
+    def pismo_z_kroju(self, rola):
+        return self.lit.ttf is not None and (self.kroj != 'plakat' or rola == 'tytul' or getattr(self.lit, 'tryb', 'pioro') == 'druk')
+
     def _dopasuj_napis(self, renderuj, rozmiar, minimum, limit, tekst):
         try:
             return renderuj(rozmiar, minimum, limit)
@@ -238,14 +267,14 @@ class Plakat(Plansza):
         if rozmiar <= 0 or (limit is not None and limit <= 0):
             self.uwagi.append('Brak miejsca na napis na plakacie: ' + tekst)
             return None
-        if self.kolor_modelu == 'minimal':
+        if self.kolor_modelu == 'minimal' and self.kroj == 'plakat':
             self._tekst_svg(tekst, x, y, rozmiar, rola, wyrownanie, limit, obrot)
             return None
         w = None
         # Tytuł zawsze kaligrafią; pozostałe opisy według wybranego pisma (pióro/druk).
-        if self.lit.ttf is not None and (rola == 'tytul' or getattr(self.lit, 'tryb', 'pioro') == 'druk'):
+        if self.pismo_z_kroju(rola):
             def ttf(r, m, l):
-                return self.lit.ttf.renderuj('plakat', rola, tekst, x, y, kolor=self.tusz,
+                return self.lit.ttf.renderuj(self.kroj, rola, tekst, x, y, kolor=self.tusz,
                                               wyrownanie=wyrownanie, limit_mm=l, rozmiar_mm=r, minimum_mm=m)
             try:
                 w = self._dopasuj_napis(ttf, rozmiar, rozmiar * .55, limit, tekst)
@@ -285,10 +314,10 @@ class Plakat(Plansza):
 
     def szerokosc(self, tekst, rozmiar, rola):
         tekst = self._tekst_jednowierszowy(tekst)
-        if self.kolor_modelu=='minimal': return len(tekst)*.64*rozmiar
-        if self.lit.ttf is not None and (rola == 'tytul' or getattr(self.lit, 'tryb', 'pioro') == 'druk'):
+        if self.kolor_modelu=='minimal' and self.kroj=='plakat': return len(tekst)*.64*rozmiar
+        if self.pismo_z_kroju(rola):
             try:
-                return self.lit.ttf.renderuj('plakat', rola, tekst, 0, 0, rozmiar_mm=rozmiar, minimum_mm=rozmiar).szerokosc_mm
+                return self.lit.ttf.renderuj(self.kroj, rola, tekst, 0, 0, rozmiar_mm=rozmiar, minimum_mm=rozmiar).szerokosc_mm
             except (RuntimeError, OSError):
                 pass
             except ValueError as e:
@@ -352,7 +381,7 @@ class Plakat(Plansza):
         strefy['glowny'], strefy['rzuty'] = self.podziel_srodek(strefy['srodek'], glowna, rzuty)
         pola = [None] * len(self.figury)
         gx, gy, gw, gh = strefy['glowny']
-        pola[glowna] = self.pole_w_strefie(glowna, (gx, gy, gw, gh - 8 * self.k), 1.)
+        pola[glowna] = self.pole_w_strefie(glowna, (gx, gy, gw, gh - 8 * self.k), self.wypelnienie_glownej())
         skala = self.wspolna_skala(rzuty, strefy['rzuty'])
         for i, pole in zip(rzuty, self.rozloz_rzuty(rzuty, strefy['rzuty'], skala)):
             pola[i] = pole
@@ -364,6 +393,7 @@ class Plakat(Plansza):
                 pola, skala = alternatywa
             else:
                 self.uwagi.append('Układ centralny nie mieści rzutów; zastosowano układ klasyczny.')
+        self.motyw_za_modelem(pola[glowna], strefy['srodek'][1])
         if self.kolor_modelu == 'pioro':
             self.przygotuj_bufory(pola)
             mapy = [self.figura(f, p, i) for i, (f, p) in enumerate(zip(self.figury, pola), 1)]
@@ -372,7 +402,7 @@ class Plakat(Plansza):
         else:
             self.zglos('Kolorowanie widocznych powierzchni modelu')
             mapy = []
-            self.przygotuj_bufory(pola,3.2 if self.opcje.podglad else 10.,[i==glowna or self.opcje.odnosniki and f.rola=='przekroj' for i,f in enumerate(self.figury)])
+            self.przygotuj_bufory(pola,self.gestosc_obrazu(),[i==glowna or self.opcje.odnosniki and f.rola=='przekroj' for i,f in enumerate(self.figury)])
             for i, (f, pole) in enumerate(zip(self.figury, pola)):
                 self.zglos('Widoczność i kolorowanie figur',i,len(self.figury))
                 mapa, bufor, uwaga = self.bufory.pop(i+1)
@@ -380,14 +410,33 @@ class Plakat(Plansza):
                 if i == glowna:
                     if self.stylizacja['tryb']=='Wyłączony': pass
                     elif bufor is not None:
+                        from rt_cieniowanie_plakatu import cien_svg
                         from rt_kolor_plakatu import obraz_svg
-                        self.warstwy['kolor_modelu'].append(obraz_svg(f, bufor, self.kolor_modelu, self.opcje.swiatlocien,self.stylizacja))
+                        self.warstwy['cien_modelu'] += cien_svg(self.stylizacja['podcien'], bufor, self.k)
+                        self.warstwy['kolor_modelu'].append(obraz_svg(f, bufor, self.kolor_modelu, self.opcje.swiatlocien,self.stylizacja,self.k))
                     else:
                         self.uwagi.append('Brak siatki powierzchni głównego widoku; zachowano jego kontur.')
                 szer=self.stylizacja['kontur']/100 if i==glowna and bufor is not None else 1
                 self.rysuj_kontury(f,mapa,self.kolor_modelu=='akwarela' and i==glowna and self.stylizacja['tryb']!='Wyłączony',szer)
                 mapy.append((mapa, bufor))
         self.opisz_figury(pola, mapy, rzuty, skala)
+
+    def gestosc_obrazu(self):
+        """Piksele na mm. Na dużych formatach obraz ogląda się z dalszej odległości, a pamięć jest ta sama."""
+        return 3.2 if self.opcje.podglad else min(10., NAJWIEKSZY_OBRAZ_PX / max(self.W, self.H))
+
+    def wypelnienie_glownej(self):
+        """Koło ma wystawać zza modelu, więc model zostawia mu brzeg."""
+        return .84 if self.stylizacja['tlo_modelu'] in ('Koło', 'Łuki', 'Pierścienie', 'Halo', 'Kropki') else 1.
+
+    def motyw_za_modelem(self, pole, gora):
+        """gora: tu kończy się nagłówek i motyw nie wchodzi wyżej."""
+        from rt_styl_plakatu import PALETY as BARWY_MODELU
+        from rt_tlo_modelu import svg
+        u, brzeg = self.stylizacja, 0. if self.stylizacja['rama'] == 'Brak' else 9 * self.k
+        self.warstwy['papier'] += svg(u['tlo_modelu'], (pole.cx, pole.cy), min(max(pole.w, pole.h) * .64, pole.cy - gora),
+                                      (brzeg, brzeg, self.W - 2 * brzeg, self.H - 2 * brzeg), u['plama'], u['moc_tla'] / 100,
+                                      BARWY_MODELU.get(u['paleta'], (u['kolor'], u['akcent'])))
 
     def rysuj_kontury(self, f, mapa, akwarela=False, mnoznik=1):
         # W nowoczesnym plakacie rzuty otaczające model są czarno-białe i wektorowe.
@@ -398,10 +447,11 @@ class Plakat(Plansza):
             if akwarela:
                 self.kreska_piora(mapa.linia(kr),szer*self.k,warstwa='kreski',drzenie=.055,jasnosc=.78)
                 continue
-            self.warstwy['kreski'].append(f'<path d="{_droga(mapa.linia(kr))}" fill="none" stroke="#202020" stroke-width="{_f(szer*self.k)}" stroke-linejoin="round"/>')
+            self.warstwy['kreski'].append(f'<path d="{_droga(mapa.linia(kr))}" fill="none" stroke="{self.kontur}" stroke-width="{_f(szer*self.k)}" stroke-linejoin="round"/>')
+        self.rysuj_molet(f, mapa, self.kontur, .10*mnoznik*self.k)
         if self.opcje.ukryte and f.rola == 'rzut':
             for kr in f.ukryte:
-                self.warstwy['ukryte'].append(f'<path d="{_droga(mapa.linia(kr))}" fill="none" stroke="#404040" stroke-width="{_f(.12*self.k)}" stroke-dasharray="{_f(1.5*self.k)} {_f(.8*self.k)}"/>')
+                self.warstwy['ukryte'].append(f'<path d="{_droga(mapa.linia(kr))}" fill="none" stroke="{mieszaj(self.kontur, self.karta, .18)}" stroke-width="{_f(.12*self.k)}" stroke-dasharray="{_f(1.5*self.k)} {_f(.8*self.k)}"/>')
         if f.przekroj:
             from rt_kreskowanie_przekroju import kreskuj
             for nr, b in enumerate(sorted(set(f.przekroj_bryly or (0,)))):
@@ -411,7 +461,7 @@ class Plakat(Plansza):
                 except ValueError as e:
                     self.uwagi.append(f'{f.nazwa}: kreskowanie przekroju pominięto ({e}).'); continue
                 for a,c in kreski:
-                    self.warstwy['przekroj'].append(f'<path d="{_droga(((a[0],-a[1]),(c[0],-c[1])))}" fill="none" stroke="#202020" stroke-width="{_f(.12*self.k)}"/>')
+                    self.warstwy['przekroj'].append(f'<path d="{_droga(((a[0],-a[1]),(c[0],-c[1])))}" fill="none" stroke="{self.kontur}" stroke-width="{_f(.12*self.k)}"/>')
 
     # Szerokości kolumn bocznych (część strefy) sprawdzane przy układzie centralnym.
     UDZIALY_BOCZNE = (.18, .21, .24, .27, .30, .33, .36)
@@ -489,7 +539,7 @@ class Plakat(Plansza):
             return None
         (s, _), boczna, gl, kl, kp = najlepszy
         pola = [None] * len(self.figury)
-        pola[glowna] = self.pole_w_strefie(glowna, gl, 1.)
+        pola[glowna] = self.pole_w_strefie(glowna, gl, self.wypelnienie_glownej())
         _, zy = self._zapasy()
         dx = 3 * k if self.wymiary_rzutow else 0
         dy = zy / 2  # środek rysunku nad rezerwą na wymiar i podpis
@@ -574,12 +624,19 @@ class Plakat(Plansza):
             self.zglos('Odnośniki i wymiary', i, len(self.figury))
             if self.kolor_modelu=='rozstrzelony' and i not in rzuty:
                 self.numery_czesci(f,bufor)
-            elif self.kolor_modelu not in ('minimal','rozstrzelony') and (i not in rzuty or f.rola=='przekroj'):
-                self.odnosniki(f, mapa, bufor, [r for j, r in enumerate(prostokaty) if j != i] + pasy)
+            elif self.opcje.odnosniki and self.z_legenda() and (i not in rzuty or f.rola=='przekroj'):
+                podpis = self.pole_podpisu(pola[i], i in rzuty)
+                srodek_podpisu = (podpis[1] + podpis[3]) / 2
+                self.linie_odn.append(((podpis[0], srodek_podpisu), (podpis[2], srodek_podpisu)))
+                self.odnosniki(f, mapa, bufor, [r for j, r in enumerate(prostokaty) if j != i] + pasy + [podpis])
             if i in rzuty and self.wymiary_rzutow:
                 self.wymiary(f, mapa)
             self.podpis_figury(f, pola[i], i in rzuty)
         self.skala_rzutow = skala
+
+    def z_legenda(self):
+        """Litery bez objaśnienia w dolnym pasie byłyby zagadką."""
+        return self.kolor_modelu not in ('minimal','rozstrzelony') and self.stylizacja['pola'] == 'Dane i notatki'
 
     def numery_czesci(self,f,bufor):
         if bufor is None:
@@ -596,8 +653,8 @@ class Plakat(Plansza):
                 if not pp: continue
                 j,l=pp[len(pp)//2]
             x,y=bufor.z_piksela(l,j); r=2.7*self.k
-            self.warstwy['odnosniki'].append(f'<circle cx="{_f(x)}" cy="{_f(y)}" r="{_f(r)}" fill="white" stroke="#202020" stroke-width="{_f(.18*self.k)}"/>')
-            self.warstwy['napisy'].append(f'<text x="{_f(x)}" y="{_f(y+1.1*self.k)}" font-family="sans-serif" text-anchor="middle" font-size="{_f(3.2*self.k)}" fill="#202020">{i+1}</text>')
+            self.warstwy['odnosniki'].append(f'<circle cx="{_f(x)}" cy="{_f(y)}" r="{_f(r)}" fill="{self.karta}" stroke="{self.kontur}" stroke-width="{_f(.18*self.k)}"/>')
+            self.warstwy['napisy'].append(f'<text x="{_f(x)}" y="{_f(y+1.1*self.k)}" font-family="sans-serif" text-anchor="middle" font-size="{_f(3.2*self.k)}" fill="{self.kontur}">{i+1}</text>')
 
     @staticmethod
     def _czysta_nazwa(f):
@@ -615,6 +672,17 @@ class Plakat(Plansza):
             if iloczyn < -1 + 1e-6:
                 return przeciwne[nazwa]
         return None
+
+    def _litera(self, litera, x, y, rozmiar):
+        if self.kroj == 'plakat':
+            return super()._litera(litera, x, y, rozmiar)
+        return self.lit.ttf.renderuj(self.kroj, 'figura', litera, x, y, kolor=self.tusz, wyrownanie='center', rozmiar_mm=rozmiar, minimum_mm=rozmiar)
+
+    def pole_podpisu(self, pole, rzut):
+        """Miejsce na „widok ogólny” pod figurą, zastrzeżone, zanim staną tam litery odnośników."""
+        k = self.k
+        y = pole.cy + pole.h / 2 + (14 if rzut and self.wymiary_rzutow else 7) * k
+        return pole.cx - 19 * k, y - 4.5 * k, pole.cx + 19 * k, y + 1.8 * k
 
     def podpis_figury(self, f, pole, rzut):
         k = self.k

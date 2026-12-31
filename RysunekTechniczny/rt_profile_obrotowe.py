@@ -8,6 +8,7 @@ from rt_geometria import skalarny
 
 TOL = 1e-6
 LIMIT_OBRZEZY = 512
+KATY_WIERTEL = (112., 142.)      # typowe wiertła mają 118°, 130°, 135° albo 140°
 
 
 @dataclass(frozen=True)
@@ -160,11 +161,16 @@ def rozpoznaj(sciany):
     return wynik,uwagi
 
 
+def slad_wiertla(p):
+    """Stożkowe dno po wiertle: wykonawcę obchodzi głębokość pełnej średnicy, a nie sam stożek."""
+    return p.rodzaj=='stozek_wewnetrzny_z_wierzcholkiem' and KATY_WIERTEL[0]<=p.kat<=KATY_WIERTEL[1]
+
+
 def inwentarz(zrodlo,profile):
     """Wpisy do raportu arkusza, bez udawania że istnieją już wymiary."""
     return {('profil',(zrodlo,p.sciany),p.rodzaj):
             raport_profili([p],[]).splitlines()[1]+' — wymagane sprawdzenie/naniesienie wymiarów'
-            for p in profile}
+            for p in profile if not slad_wiertla(p)}
 
 
 def raport_profili(profile,uwagi):

@@ -6,6 +6,7 @@ KRAJE_TRZECIEGO_KATA={'US','CA'}
 WYROWNANIE_MM=.5
 ODDECH_MM=2.
 KROK_MM=2.
+ZSUNIETE_MM=5.   # między wymiarami sąsiednich rzutów, gdy na arkuszu brakuje miejsca
 
 def domyslna_metoda(ustawienia_regionu):
     """'en_US' → 'A', 'pl_PL' → 'E'. Dotyczy tylko osoby, która jeszcze nic nie wybrała."""
@@ -69,16 +70,22 @@ def odbicie(bloki, poczatki, glowny):
     for os,nazwy in enumerate(linie): _rozsun(ruch,bloki,glowny,nazwy,1-os)
     return {n:tuple(d) for n,d in ruch.items()}
 
-def _rozsun(ruch,bloki,glowny,nazwy,os):
-    """Odsuwa rzuty od głównego wzdłuż osi, po kolei od najbliższego."""
+def zsuniecie(bloki, poczatki, glowny):
+    """Przesunięcia, po których powiązane rzuty stoją przy głównym najbliżej, jak pozwalają wymiary."""
+    ruch={n:[0.,0.] for n in bloki}
+    for os,nazwy in enumerate(linie_rzutowania(poczatki,glowny)): _rozsun(ruch,bloki,glowny,nazwy,1-os,ZSUNIETE_MM)
+    return {n:tuple(d) for n,d in ruch.items()}
+
+def _rozsun(ruch,bloki,glowny,nazwy,os,na_styk=None):
+    """Odsuwa rzuty od głównego wzdłuż osi, po kolei od najbliższego. na_styk: odstęp, do którego także dosuwa."""
     def zakres(n): return tuple(z+ruch[n][os] for z in bloki[n][2*os:2*os+2])
     def srodek(n): return sum(zakres(n))/2
     s0=srodek(glowny)
     for strona in (1,-1):
         granica=zakres(glowny)[strona>0]
         for n in sorted((n for n in nazwy if (srodek(n)-s0)*strona>0),key=lambda n:abs(srodek(n)-s0)):
-            brak=strona*(granica-zakres(n)[strona<0])+ODDECH_MM
-            if brak>0: ruch[n][os]+=strona*brak
+            brak=strona*(granica-zakres(n)[strona<0])+(ODDECH_MM if na_styk is None else na_styk)
+            if brak>0 or na_styk is not None: ruch[n][os]+=strona*brak
             granica=zakres(n)[strona>0]
 
 def _najblizsze(rzuty,ramka,pasuje):

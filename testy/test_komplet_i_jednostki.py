@@ -6,8 +6,8 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'RysunekTechniczny'))
 
 from rt_dlugosci_walka import Stopien, rowki_poprzeczne  # noqa: E402
-from rt_duzy_model import PYTAJ_OD, minuty, warto_pytac  # noqa: E402
-from rt_jednostki import cale, domyslna_jednostka, faza_w_calach, format_calowy  # noqa: E402
+from rt_duzy_model import minuty, umownie  # noqa: E402
+from rt_jednostki import cale, domyslna_jednostka, format_calowy, napis_w_calach  # noqa: E402
 from rt_komplet_wymiarow import Miejsce, braki  # noqa: E402
 from rt_uklad import FORMATY, formaty_do_wyboru, nazwa_formatu  # noqa: E402
 
@@ -48,8 +48,8 @@ class TestJednostki(unittest.TestCase):
 
     def test_faza(self):
         self.assertEqual(cale(25.4), '1.000')
-        self.assertEqual(faza_w_calach('2× 1 × 45°'), '2× 0.039 × 45°')
-        self.assertEqual(faza_w_calach('Przekrój A–A'), 'Przekrój A–A')
+        self.assertEqual(napis_w_calach('2× 1 × 45°'), '2× 0.039 × 45°')
+        self.assertEqual(napis_w_calach('Przekrój A–A'), 'Przekrój A–A')
 
 
 class TestArkusze(unittest.TestCase):
@@ -64,13 +64,13 @@ class TestDuzyModel(unittest.TestCase):
         self.assertEqual(minuty(100), 1)
         self.assertGreater(minuty(15000), 2 * minuty(7000))
 
-    def test_pytanie_tylko_gdy_wybor_cos_daje(self):
-        self.assertTrue(warto_pytac(PYTAJ_OD + 1, PYTAJ_OD + 1))
-        self.assertTrue(warto_pytac(2772, 717, 2000))
-        self.assertTrue(warto_pytac(1761, 36, 2000))
-        self.assertFalse(warto_pytac(1761, 1700, 2000))
-        self.assertFalse(warto_pytac(2772, 2772, 2000))
-        self.assertFalse(warto_pytac(2772, 717))
+    def test_molet_umowny_tylko_gdy_skraca_liczenie(self):
+        self.assertTrue(umownie(1761, 58, 'auto', 150))
+        self.assertFalse(umownie(1761, 1700, 'auto', 150))
+        self.assertFalse(umownie(120, 8, 'auto', 150))
+        self.assertTrue(umownie(120, 8, 'zawsze', 150))
+        self.assertFalse(umownie(120, 120, 'zawsze', 150))
+        self.assertFalse(umownie(1761, 58, 'nigdy', 150))
 
 
 if __name__ == '__main__':
