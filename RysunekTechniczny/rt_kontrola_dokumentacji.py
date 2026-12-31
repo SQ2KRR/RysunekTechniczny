@@ -4,7 +4,7 @@ Nie ustala technologii, materiału ani norm; nie zmienia dokumentów.
 from dataclasses import dataclass
 import re
 from math import isfinite, isclose
-from rt_uklad import skala_z_opisu
+from rt_uklad import skala_z_opisu, nazwa_formatu
 from rt_tozsamosc import tozsamosc_arkusza
 
 
@@ -38,7 +38,7 @@ def kontroluj(arkusze):
     for a in arkusze:
         for k in ('Nazwa','Numer','Material','Tolerancje','Technologia','Rewizja'):
             if not wartosc(a.pola,k): uw.append(f'{a.nazwa}: uzupełnij lub jawnie zatwierdź pole {k}.')
-        if not a.format or wartosc(a.pola,'Format')!=a.format: uw.append(f'{a.nazwa}: niepotwierdzony format tabliczki.')
+        if not a.format or wartosc(a.pola,'Format')!=nazwa_formatu(a.format): uw.append(f'{a.nazwa}: niepotwierdzony format tabliczki.')
         try:
             if not isfinite(a.skala) or a.skala<=0 or not isclose(skala_z_opisu(wartosc(a.pola,'Skala')),a.skala,rel_tol=1e-5,abs_tol=1e-8): raise ValueError()
         except (ValueError,TypeError): uw.append(f'{a.nazwa}: niezgodna lub nieustalona podziałka główna.')

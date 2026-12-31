@@ -136,7 +136,7 @@ def format_pomiaru(tekst,rodzaj,pcd=False):
     if pcd and rodzaj!='Distance': return False
     # Krotność „4×” tylko przed symbolem: otwory grupy (rt_plan_calego.grupy_otworow) i jednakowe
     # zaokrąglenia (rt_porzadek_cad.scal_promienie).
-    symbol=r'[Ø⌀ø]\s*' if pcd else {'Diameter':r'(?:\d+\s*[×x]\s*[Ø⌀ø]\s*|(?:[Ø⌀ø]\s*)?)','Radius':r'(?:\d+\s*[×x]\s*R\s*|(?:R\s*)?)'}.get(rodzaj,'')
+    symbol=r'[Ø⌀ø]\s*' if pcd else {'Diameter':r'(?:\d+\s*[×x]\s*[Ø⌀ø]\s*|(?:[Ø⌀ø]\s*)?)','Radius':r'(?:\d+\s*[×x]\s*R\s*|(?:R\s*)?)'}.get(rodzaj,r'(?:\d+\s*[×x]\s*)?')
     sufiks=r'\s+PCD' if pcd else ''
     return re.fullmatch(r'\s*'+symbol+r'%[-+ #0]*\d*(?:\.\d+)?[fFgGeEw]\s*(?:mm)?'+sufiks+r'\s*',tekst) is not None
 

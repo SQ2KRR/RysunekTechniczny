@@ -11,7 +11,7 @@ try:
     from PySide import QtWidgets as Q
 except ImportError:
     Q=QtGui
-from rt_uklad import skale_stylu, opis_skali, skala_z_opisu, uklad_zwarty
+from rt_uklad import skale_stylu, opis_skali, skala_z_opisu, uklad_zwarty, nazwa_formatu
 from rt_szablony import NAZWY, nazwa_szablonu, rozpoznaj_szablon
 from rt_zgodnosc import ustaw_enum
 from rt_bryla import ten_sam, ksztalt_globalny, obwiednia_rzutu, osie_widoku
@@ -111,7 +111,7 @@ def zastosuj(page, dane, plan, przenies_reczne=True, limit_s=12, reczne_rzuty=Fa
             if 'RTWyglad' not in page.PropertiesList: page.addProperty('App::PropertyString','RTWyglad','Rysunek techniczny')
             page.RTWyglad=w.zapis()
         if t.Template!=nowy: t.Template=nowy; doc.recompute()
-        pola.update(Skala=opis_skali(plan['skala']),Format=plan['format'])
+        pola.update(Skala=opis_skali(plan['skala']),Format=nazwa_formatu(plan['format']))
         t.EditableTexts={k:pola.get(k,wartosc) for k,wartosc in dict(t.EditableTexts).items()}
         doc.recompute()
         # HLR działa asynchronicznie. Nie zatwierdzamy zmiany na podstawie starej geometrii.
@@ -155,7 +155,7 @@ class RozmiescArkusz:
             if page.TypeId!='TechDraw::DrawPage': raise ValueError('Zaznacz arkusz w drzewie modelu.')
             dane=dane_arkusza(page); g,s,rozmiary,lewy,gora,przekroj,nazwa=dane
             ok=Q.QDialog(Gui.getMainWindow()); ok.setWindowTitle(tr('Skala i rozmieszczenie arkusza')); ok.setMinimumWidth(500)
-            f=Q.QFormLayout(ok); format=Q.QComboBox(); format.addItems(['A4','A3','Auto']); format.setCurrentText(nazwa[0]); f.addRow(tr('Format'),format)
+            f=Q.QFormLayout(ok); format=Q.QComboBox(); format.addItems(['A4','A3','Auto','ANSIA','ANSIB','AutoANSI']); format.setCurrentText(nazwa[0]); f.addRow(tr('Format'),format)
             styl=Q.QComboBox()
             for k,n in NAZWY.items():
                 if k==nazwa[1] or (k not in ('lwow','1955','1980','gost','lwow1931') and nazwa[1] not in ('gost','lwow1931')): styl.addItem(tr(n),k)

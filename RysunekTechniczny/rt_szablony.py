@@ -8,6 +8,7 @@ POLA={'Nazwa':'Nazwa części','Numer':'Numer rysunku','Material':'Materiał / g
 
 POLA_EN={'Nazwa':'Part name','Numer':'Drawing number','Material':'Material / grade','Skala':'Scale','Format':'Size','Autor':'Drawn by','Data':'Date','Rewizja':'Revision','Arkusz':'Sheet','Tolerancje':'General tolerances','Technologia':'Process'}
 POLA_RU={'Nazwa':'Название детали','Numer':'Номер чертежа','Material':'Материал / марка','Skala':'Масштаб','Format':'Формат','Autor':'Разработал','Data':'Дата','Rewizja':'Изменение','Arkusz':'Лист','Tolerancje':'Общие допуски','Technologia':'Технология'}
+WYMIARY_W_CALACH={'pl':'WYMIARY W CALACH','en':'DIMENSIONS IN INCHES','ru':'РАЗМЕРЫ В ДЮЙМАХ'}
 NAGLOWKI={'pl':POLA,'en':POLA_EN,'ru':POLA_RU}
 
 RZUT='rzutowanie'
@@ -67,7 +68,7 @@ def ikona_metody(metoda):
     return obraz
 
 
-def svg(nazwa,styl,pion=False,postarzenie=100,tabliczka="standard",ramka="auto",metoda='E',*,kontrola_pn=False,jezyk_tabliczki='pl'):
+def svg(nazwa,styl,pion=False,postarzenie=100,tabliczka="standard",ramka="auto",metoda='E',*,kontrola_pn=False,jezyk_tabliczki='pl',jednostka='mm'):
     if jezyk_tabliczki not in NAGLOWKI or (jezyk_tabliczki!='pl' and (kontrola_pn or styl not in ('iso','warsztat'))):
         raise ValueError('Niedozwolony język tabliczki dla tego profilu.')
     if kontrola_pn and (styl!='iso' or ramka!='techniczna' or metoda!='E' or tabliczka!='standard' or (nazwa=='A3' and pion)):
@@ -79,6 +80,7 @@ def svg(nazwa,styl,pion=False,postarzenie=100,tabliczka="standard",ramka="auto",
     # Zachowanie wyglądu istniejących pięciu szablonów; nowa estetyka tylko dla nowych stylów.
     papier=kolor_papieru(styl,postarzenie) if styl in ('leonardo','tesla') else 'none'
     etykiety=dict(NAGLOWKI[jezyk_tabliczki])
+    if jednostka=='cal': etykiety['Tolerancje']+=' · '+WYMIARY_W_CALACH[jezyk_tabliczki]
     if styl=='lwow': etykiety.update(Material='Materjał',Skala='Podziałka',Autor='Kreślił')
     if styl=='1955': etykiety.update(Autor='Kreślił')
     if styl=='1980': etykiety.update(Autor='Rysował')

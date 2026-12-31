@@ -109,6 +109,9 @@ def ustawienia_fabryczne():
 def nowy_panel(metoda):
     """Osobny panel: test nie rusza stylu, danych tabliczki ani wyboru w panelu użytkownika."""
     from rt_panel import Panel
+    from rt_polecenia import USTAWIENIA
+    # Oczekiwane wymiary są w milimetrach; w kraju calowym panel wybrałby cale.
+    App.ParamGet(USTAWIENIA).SetString('Jednostka', 'mm')
     panel = Panel()
     panel.hide()
     panel.wybierz_styl('iso')
@@ -221,10 +224,27 @@ def odswiez_panel():
         rt_panel._panel.odswiez_numer(wymus=True)
 
 
+def wybierz_zestaw():
+    """Zestaw części albo None, gdy użytkownik zrezygnował."""
+    from PySide import QtWidgets as Q
+    from rt_wzorce_cad import WZORCE
+    from rt_wzorce_trudne_cad import WZORCE_TRUDNE
+    pytanie = Q.QMessageBox(Gui.getMainWindow())
+    pytanie.setWindowTitle(tr('Autotest wymiarowania'))
+    pytanie.setText(tr('Które części sprawdzić?'))
+    pytanie.setInformativeText(tr('Podstawowe: płyty, wałki, piasta, kołnierz. Trudniejsze: podcięcia, otwory stopniowane, fasolki, oprawa łożyska, stożek.'))
+    zestawy = {}
+    for nazwa, zestaw in (('Podstawowe', WZORCE), ('Trudniejsze', WZORCE_TRUDNE), ('Wszystkie', (*WZORCE, *WZORCE_TRUDNE))):
+        zestawy[pytanie.addButton(tr(nazwa) + f' ({len(zestaw)})', Q.QMessageBox.AcceptRole)] = zestaw
+    pytanie.addButton(tr('Anuluj'), Q.QMessageBox.RejectRole)
+    pytanie.exec_()
+    return next((z for b, z in zestawy.items() if b is pytanie.clickedButton()), None)
+
+
 class Autotest:
     def GetResources(self):
         return {'CmdType': 'ForEdit', 'MenuText': tr('Autotest na częściach wzorcowych'),
-                'ToolTip': tr('Rysuje dziesięć prostych części o znanych wymiarach i sprawdza, czy rysunki są kompletne i zgodne z normami. '
+                'ToolTip': tr('Rysuje części o znanych wymiarach i sprawdza, czy rysunki są kompletne i zgodne z normami. '
                               'Trwa kilka minut. Nie zmienia Twoich dokumentów, ustawień ani numeracji.')}
 
     def IsActive(self):
@@ -234,6 +254,9 @@ class Autotest:
         from PySide import QtCore, QtWidgets as Q
         from rt_polecenia import USTAWIENIA
         from rt_wymiary import komunikat
+        wzorce = wybierz_zestaw()
+        if wzorce is None:
+            return
         okno = Q.QProgressDialog(tr('Autotest wymiarowania'), tr('Przerwij'), 0, 1, Gui.getMainWindow())
         okno.setWindowModality(QtCore.Qt.ApplicationModal)
         okno.setMinimumDuration(0)
@@ -246,7 +269,7 @@ class Autotest:
             return not okno.wasCanceled()
         try:
             metoda = App.ParamGet(USTAWIENIA).GetString('MetodaRzutowania', 'E')
-            tekst, katalog, _ = uruchom(metoda, postep)
+            tekst, katalog, _ = uruchom(metoda, postep, wzorce)
         except Exception as e:
             komunikat('Autotest na częściach wzorcowych', e)
             return

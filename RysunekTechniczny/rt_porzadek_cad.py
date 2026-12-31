@@ -12,10 +12,13 @@ from rt_porzadek_wymiarow import CIASNO, KROK_MM, PIERWSZY_MM, Linia, Odcinek, o
 PRZECIWNA = {'gora': 'dol', 'dol': 'gora', 'lewo': 'prawo', 'prawo': 'lewo'}
 KATY_SREDNICY = (45, 30, 60, 135, 150, 120, 315, 330, 225, 210, 0, 180)   # bez pionu: napis stałby do góry nogami
 PUNKTY_KRAWEDZI = 5
+OKRAGLE = ('Diameter', 'Radius')
 LIMIT_KRAWEDZI = 400
 LUZNO = (PIERWSZY_MM, KROK_MM)
 ZA_LITERA = (16., KROK_MM)   # razem z SLAD_MM omija literę przekroju
 SLAD_MM = 4.          # tyle pasa zajmuje strzałka śladu przekroju
+PRZEZ_PODPIS_MM = 25.  # tyle linii w części jest mniejszym złem niż przecięty podpis przekroju
+POD_PODPISEM_MM = 17.   # podpis „Przekrój A–A” zajmuje 1–13 mm pod przekrojem, a nad linią stoi jeszcze liczba
 LITERA_MM = 14.5
 ODSTEP_TABLICZKI_MM = 2.
 TABLICZKA = 'Tabliczka rysunkowa'   # nazwa z rt_warsztat.geometria_strony
@@ -213,6 +216,7 @@ class UkladPasow:
         self.wejscie = {d.Name: _wejscie_w_czesc(d, self.obrys, odcinki_rzutu) for d in wymiary}
         # Litery i strzałki śladu przekroju stoją przy obrysie i potrzebują własnego pasa.
         self.slady = strony_sladow(v)
+        self.przekroj = v.isDerivedFrom('TechDraw::DrawViewSection')
 
     def polozenia(self, strony, odstepy):
         x0, x1, y0, y1 = self.obrys
@@ -220,7 +224,10 @@ class UkladPasow:
         for strona in PRZECIWNA:
             pierwszy, krok = odstepy.get(strona, LUZNO)
             linie = [self.linie[n] for n, s in strony.items() if s == strona]
-            for n, odl in odleglosci(pasy(linie), pierwszy + (SLAD_MM if strona in self.slady else 0.), krok).items():
+            pierwszy += SLAD_MM if strona in self.slady else 0.
+            if strona == 'dol' and self.przekroj:
+                pierwszy = max(pierwszy, POD_PODPISEM_MM)
+            for n, odl in odleglosci(pasy(linie), pierwszy, krok).items():
                 srodek = (self.linie[n].od + self.linie[n].do) / 2
                 wynik[n] = {'gora': (srodek, y1 + odl), 'dol': (srodek, y0 - odl),
                             'prawo': (x1 + odl, srodek), 'lewo': (x0 - odl, srodek)}[strona]
@@ -243,8 +250,10 @@ def _kolizje(uklad, polozenia, przeszkody, granice):
 
 
 def _przez_czesc(uklad, strony):
-    """Ile mm linii pomocniczych biegnie przez część. Wymiar ma stać po stronie tego, co opisuje."""
-    return sum(uklad.wejscie[n][s] for n, s in strony.items())
+    """Ile mm linii pomocniczych biegnie przez część. Wymiar ma stać po stronie tego, co opisuje.
+    Pod przekrojem linie przecinałyby jeszcze jego podpis."""
+    podpis = PRZEZ_PODPIS_MM * uklad.przekroj * sum(s == 'dol' for s in strony.values())
+    return podpis + sum(uklad.wejscie[n][s] for n, s in strony.items())
 
 
 def _popraw_strony(koszt, strony):
@@ -357,12 +366,19 @@ def _droga_w_obrysie(srodek, r, kat, obrys):
     return max(0., min(t) - r)
 
 
-def _polozenia_srednicy(srodek, r, obrys, szer):
-    for kat in KATY_SREDNICY:
+def _polozenia_srednicy(srodek, r, obrys, szer, katy=KATY_SREDNICY):
+    for kat in katy:
         droga = _droga_w_obrysie(srodek, r, kat, obrys)
         for zapas in (8, 14, 22):
             odl = r + droga + zapas + szer / 2
             yield droga + zapas / 4, (srodek[0] + odl * cos(radians(kat)), srodek[1] + odl * sin(radians(kat)))
+
+
+def _katy_luku(v, nazwa, srodek):
+    """Promień wychodzi przez własny łuk, a nie przez przedłużenie okręgu."""
+    p = v.getEdgeBySelection(nazwa).discretize(3)[1]
+    kat = degrees(atan2(float(p.y) - srodek[1], float(p.x) - srodek[0]))
+    return kat, kat + 20, kat - 20
 
 
 def _przecina_linie(a, b, r):
@@ -370,30 +386,32 @@ def _przecina_linie(a, b, r):
 
 
 def ustaw_srednice(page, nowe):
-    """Średnicę opisujemy z tego z jednakowych otworów, który leży najbliżej brzegu."""
+    """Średnicę i promień opisujemy z tego z jednakowych łuków, przy którym jest wolne miejsce."""
     from rt_plan_wymiarow import przecina, prostokat, zawiera
     from rt_warsztat import geometria_strony, opis_istniejacego
     from rt_wymiary import obwiednia_z_geometrii, postaw
     from rt_wymiary_czesci_cad import okregi_z_nazwami
     for v, wymiary in _nowe_wymiary(page, nowe):
-        srednice = [d for d in wymiary if str(d.Type) == 'Diameter' and not d.Arbitrary]
+        srednice = [d for d in wymiary if str(d.Type) in OKRAGLE and not d.Arbitrary]
         if not srednice:
             continue
         s, obrys = float(v.getScale()), obwiednia_z_geometrii(v)
         przeszkody, granice = geometria_strony(v)
-        obce = [r for _, r in przeszkody] + [r for d in wymiary if str(d.Type) != 'Diameter' for r in _pas(d)]
+        obce = [r for _, r in przeszkody] + [r for d in wymiary if str(d.Type) not in OKRAGLE for r in _pas(d)]
         obce += podpisy_przekrojow(page, v) + obszary_sladow(v)
         okregi = okregi_z_nazwami(v)
         for d in srednice:
-            promien = float(d.getRawValue()) / 2
+            to_promien = str(d.Type) == 'Radius'
+            promien = float(d.getRawValue()) / (1 if to_promien else 2)
             opis = opis_istniejacego(d)
             szer = (len(opis.napis) + 1) * .7 * opis.pismo
             kandydaci = []
             for nazwa, c, r in okregi:
                 if abs(r - promien) > 1e-3:
                     continue
+                katy = _katy_luku(v, nazwa, c) if to_promien else KATY_SREDNICY
                 c = (c[0] * s, c[1] * s)
-                for ocena, xy in _polozenia_srednicy(c, r * s, obrys, szer):
+                for ocena, xy in _polozenia_srednicy(c, r * s, obrys, szer, katy):
                     pole = prostokat(xy, szer, max(2.4 * opis.pismo, szer * .75))
                     if not zawiera(granice, pole):
                         continue

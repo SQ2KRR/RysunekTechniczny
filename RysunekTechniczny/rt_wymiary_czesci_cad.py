@@ -13,7 +13,6 @@ ROWNO = .02           # mm modelu
 RODZAJE = ('DistanceX', 'DistanceY')
 ODDECH_PRZEKROJU = 16.
 BLIZSZA = 'blizsza'
-MAKS_KIESZENI = 4     # więcej położeń na jednym rzucie zaciera rysunek; braki wymienia raport
 
 
 @dataclass(frozen=True)
@@ -25,6 +24,8 @@ class Pomiar:
     strona: str = ''
     patrz: tuple = ()       # pożądany kierunek patrzenia
     w_przekroju: bool = False
+    krotnosc: int = 1
+    z_obu_stron: bool = False   # oś otworu widać z każdej strony i w przekroju, więc patrz wskazuje tylko pierwszeństwo
 
 
 # ---------------------------------------------------------------- punkty zaczepienia
@@ -86,6 +87,24 @@ def dopasuj(v, u, pomiar):
     return i, (na, nb), pa, pb
 
 
+def _ocena_rzutu(v, u, pomiar, od_czola, przekroj):
+    """Najpierw rzut z widocznym obrysem mierzonego miejsca, potem przekrój, na końcu rzut od tyłu."""
+    cel = u.rzut(pomiar.b)
+    widac = any(dist(s, cel) < .05 for _, s, _ in okregi_z_nazwami(v)) or _dokladny(wierzcholki(v), cel) is not None
+    if od_czola and not przekroj and (widac or _na_krawedzi(u, cel)):
+        return 0
+    return 1 if przekroj else 2
+
+
+def _na_krawedzi(u, p):
+    """Punkt leży na widocznym odcinku rzutu."""
+    for a, b in u.odcinki():
+        dl = dist(a, b)
+        if dl > ROWNO and abs(dist(a, p) + dist(p, b) - dl) < 1e-3:
+            return True
+    return False
+
+
 def _widoki_dla(widoki, pomiar):
     """Rzuty, w których pomiar ma prawdziwą długość, od najlepszego."""
     from rt_izometria import pomocnicza
@@ -96,6 +115,9 @@ def _widoki_dla(widoki, pomiar):
             continue
         u = Uklad(v)
         zgodnosc = _dot(u.d, pomiar.patrz) if pomiar.patrz else 0.
+        if pomiar.z_obu_stron:
+            wynik.append((_ocena_rzutu(v, u, pomiar, abs(zgodnosc) > 1 - 1e-4, przekroj), nr, v, u))
+            continue
         if pomiar.patrz and abs(zgodnosc) < 1 - 1e-4:
             continue
         if pomiar.patrz and not przekroj and zgodnosc < 0:
@@ -153,6 +175,8 @@ def dodaj(widoki, pomiary, klucze):
             klucz = _klucz_pomiaru(u, RODZAJE[i], a, b)
             if not klucze.jest(*klucz):
                 wymiar, = _utworz(v, u, RODZAJE[i], refs, a, b, abs(a[i] - b[i]), p.opis)
+                if p.krotnosc > 1:
+                    wymiar.FormatSpec = f'{p.krotnosc}×{wymiar.FormatSpec}'
                 ustaw_po_stronie(v, wymiar, blizsza_strona(v, RODZAJE[i], a, b) if p.strona == BLIZSZA else p.strona)
                 klucze.dodaj(*klucz)
                 nowe.append(wymiar.Name)
@@ -165,17 +189,21 @@ def dodaj(widoki, pomiary, klucze):
 # ---------------------------------------------------------------- co zwymiarować
 
 def stopnie_walka(cechy):
-    from rt_dlugosci_walka import polacz, z_fazami
+    from rt_dlugosci_walka import Stopien, polacz, rowki_poprzeczne, z_fazami
     czopy = [c for c in cechy if c.rodzaj == 'czop']
     if not czopy:
-        return None, []
+        return None, [], []
     os = czopy[0].os
     fazy = [c for c in cechy if c.rodzaj == 'faza' and c.os is not None]
+    stozki = [c for c in cechy if c.rodzaj == 'stozek' and c.os is not None and c.dane.get('promienie')]
 
     def na_osi(c):
         return tuple(sorted(os.rzut(c.os.punkt_na(t)) for t in c.zakres))
     stopnie = z_fazami([(*na_osi(c), c.srednica / 2) for c in czopy], [(*na_osi(c), c.srednica / 2) for c in fazy])
-    return os, polacz(stopnie)
+    # Stożek jest osobnym stopniem o promieniu między czopami, których dotyka.
+    stopnie += [Stopien(*na_osi(c), sum(c.dane['promienie']) / 2) for c in stozki]
+    glowne, rowki = rowki_poprzeczne(sorted(stopnie, key=lambda s: s.od))
+    return os, polacz(glowne), rowki
 
 
 def ciagly_profil(ksztalt, os, stopnie):
@@ -186,32 +214,18 @@ def ciagly_profil(ksztalt, os, stopnie):
     return calosc and all(abs(a.do - b.od) < ROWNO for a, b in zip(stopnie, stopnie[1:]))
 
 
-def pomiary_stopni(os, stopnie):
+def pomiary_stopni(os, stopnie, rowki):
     from rt_dlugosci_walka import do_podania
-    return [Pomiar(os.punkt_na(a), os.punkt_na(b), 'Długość stopnia', strona='dol') for a, b in do_podania(stopnie)]
-
-
-def pomiary_kieszeni(ksztalt):
-    """Położenie prostokątnej kieszeni od bliższych boków części; jej rozmiar i głębokość podaje ogólny automat."""
-    from rt_kieszenie import normalna
-    from rt_kieszenie_cad import odczytaj_kieszenie
-    if len(ksztalt.Solids) != 1:
-        return []
-    bb = ksztalt.optimalBoundingBox(False, False)
-    brzegi = ((bb.XMin, bb.XMax), (bb.YMin, bb.YMax), (bb.ZMin, bb.ZMax))
-    wynik = []
-    for k in odczytaj_kieszenie(ksztalt)[0][:MAKS_KIESZENI]:
-        for i in (j for j in range(3) if j != k.os):
-            brzeg, bok = min(((brzegi[i][0], k.lo[i]), (brzegi[i][1], k.hi[i])), key=lambda p: abs(p[0] - p[1]))
-            if abs(brzeg - bok) < ROWNO:
-                continue   # kieszeń otwarta na ten bok: położenie widać
-            naroznik = [k.hi[j] if j == k.os and k.znak == 1 else k.lo[j] for j in range(3)]
-            konce = [tuple(x if j == i else naroznik[j] for j in range(3)) for x in (brzeg, bok)]
-            wynik.append(Pomiar(*konce, 'Położenie kieszeni', strona=BLIZSZA, patrz=normalna(k.os, k.znak)))
+    wynik = [Pomiar(os.punkt_na(a), os.punkt_na(b), 'Długość stopnia', strona='dol') for a, b in do_podania(stopnie)]
+    for r in rowki:
+        czop = next(s for s in stopnie if s.od <= r.od and r.do <= s.do)
+        dalszy, brzeg = min(((r.od, czop.do), (r.do, czop.od)), key=lambda p: abs(p[0] - p[1]))
+        wynik += [Pomiar(os.punkt_na(r.od), os.punkt_na(r.do), 'Szerokość rowka', strona='gora'),
+                  Pomiar(os.punkt_na(dalszy), os.punkt_na(brzeg), 'Położenie rowka', strona='dol')]
     return wynik
 
 
-def pomiary_rowka(r, ksztalt):
+def pomiary_rowka(r, ksztalt, odsadzenia=()):
     """Szerokość i głębokość w przekroju, długość i położenie w rzucie od strony rowka."""
     from rt_rozpoznanie_cech import _v
     od, do = r.zakres
@@ -224,12 +238,15 @@ def pomiary_rowka(r, ksztalt):
     if r.w_piascie:
         return [szerokosc, glebokosc]
     czola = [r.os.rzut(_v(v.Point)) for v in ksztalt.Vertexes]
-    baza = min((min(czola), max(czola)), key=lambda t: min(abs(t - od), abs(t - do)))
+    # Odsadzenie przy rowku jest lepszą bazą niż daleki koniec wałka: od niego ustawia się frez i piastę.
+    brzegi = [*odsadzenia, min(czola), max(czola)]
+    przed, za = max(t for t in brzegi if t <= od + ROWNO), min(t for t in brzegi if t >= do - ROWNO)
+    baza = min((przed, za), key=lambda t: min(abs(t - od), abs(t - do)))
     blizszy = min(r.zakres, key=lambda t: abs(t - baza))
     wynik = [szerokosc, glebokosc,
              Pomiar(r.punkt(od, 0), r.punkt(do, 0), 'Długość rowka', scisle=True, strona='gora', patrz=r.normalna)]
     if abs(blizszy - baza) > ROWNO:
-        wynik.append(Pomiar(r.punkt(baza, 0), r.punkt(blizszy, 0), 'Położenie rowka', strona='gora', patrz=r.normalna))
+        wynik.append(Pomiar(r.punkt(baza, 0), r.punkt(blizszy, 0), 'Położenie rowka', scisle=True, strona='gora', patrz=r.normalna))
     return wynik
 
 
@@ -241,36 +258,60 @@ def _ma_srednice(widoki, d):
                for v in widoki for w in wymiary_widoku(v))
 
 
-def srednica_przecietego_otworu(widoki, cechy):
-    """Otwór przecięty rowkiem nie ma pełnego okręgu, dlatego ogólny automat go pomija."""
-    from rt_izometria import pomocnicza
+def _srednica_na_kole(v, u, c):
     from rt_objasnienia_cad import widoczny_okrag
+    srodek = widoczny_okrag(u, c.os.punkt_na(max(c.zakres, key=lambda t: u.glebia(c.os.punkt_na(t)))), c.srednica / 2)
+    krawedz = _krawedz_okregu(v, srodek, c.srednica / 2) if srodek else None
+    if not krawedz:
+        return None
+    return _utworz(v, u, 'Diameter', (krawedz,), srodek, (srodek[0] + c.srednica / 2, srodek[1]), c.srednica, 'Średnica otworu')[0]
+
+
+def _srednica_w_przekroju(v, u, c):
+    for t in c.zakres:
+        for srednica, pomiar in pomiary_srednic(c.os, [c], u, t):
+            trafienie = dopasuj(v, u, pomiar)
+            if trafienie is not None:
+                return _srednica_liniowa(v, u, trafienie, srednica, 'Średnica otworu')
+    return None
+
+
+def _srednica_liniowa(v, u, trafienie, srednica, opis):
+    i, refs, a, b = trafienie
+    d, = _utworz(v, u, RODZAJE[i], refs, a, b, srednica, opis)
+    d.FormatSpec = 'Ø' + str(d.FormatSpec)
+    return d
+
+
+def srednice_otworow(widoki, cechy):
+    """Otwory, które ogólny automat pominął: przecięte rowkiem, stopniowane, w osi części."""
+    from rt_izometria import pomocnicza
     nowe = []
     for c in cechy:
-        if c.rodzaj != 'otwor' or not c.dane.get('osiowy') or c.dane.get('kat', 0) >= 2 * pi - 1e-6:
+        pelny = c.dane.get('kat', 0) >= 2 * pi - 1e-6
+        if c.rodzaj != 'otwor' or not (pelny or c.dane.get('osiowy')) or _ma_srednice(widoki, c.srednica):
             continue
-        if _ma_srednice(widoki, c.srednica):
-            continue
-        for v in widoki:
-            if pomocnicza(v) or v.isDerivedFrom('TechDraw::DrawViewSection'):
-                continue
-            u = Uklad(v)
-            if abs(abs(_dot(u.d, c.os.kierunek)) - 1) > 1e-4:
-                continue
-            srodek = widoczny_okrag(u, c.os.punkt_na(max(c.zakres, key=lambda t: u.glebia(c.os.punkt_na(t)))), c.srednica / 2)
-            krawedz = _krawedz_okregu(v, srodek, c.srednica / 2) if srodek else None
-            if krawedz:
-                d, = _utworz(v, u, 'Diameter', (krawedz,), srodek, (srodek[0] + c.srednica / 2, srodek[1]), c.srednica, 'Średnica otworu')
+        rzuty = [(v, Uklad(v), v.isDerivedFrom('TechDraw::DrawViewSection')) for v in widoki if not pomocnicza(v)]
+        for v, u, przekroj in sorted(rzuty, key=lambda x: not x[2]):
+            wzdluz = abs(_dot(u.d, c.os.kierunek))
+            d = None
+            if przekroj and pelny and wzdluz < 1e-4:
+                d = _srednica_w_przekroju(v, u, c)
+            elif not przekroj and abs(wzdluz - 1) <= 1e-4:
+                d = _srednica_na_kole(v, u, c)
+            if d is not None:
                 nowe.append(d.Name)
                 break
     return nowe
 
 
-def pomiary_srednic(os, czopy, u):
-    """Średnice czopów między tworzącymi na rzucie wzdłużnym."""
-    w_bok = next(a for a in (u.x, u.y) if abs(_dot(a, os.kierunek)) < 1e-4)
-    for c in czopy:
-        s = os.punkt_na(os.rzut(c.os.punkt_na(max(c.zakres))))
+def pomiary_srednic(os, walce, u, t=None):
+    """Średnice między tworzącymi na rzucie wzdłużnym; t to miejsce wzdłuż osi walca, zwykle jego koniec."""
+    w_bok = next((a for a in (u.x, u.y) if abs(_dot(a, os.kierunek)) < 1e-4), None)
+    if w_bok is None:
+        return   # oś leży na rysunku ukośnie, a wymiar poziomy lub pionowy nie byłby średnicą
+    for c in walce:
+        s = os.punkt_na(os.rzut(c.os.punkt_na(max(c.zakres) if t is None else t)))
         yield c.srednica, Pomiar(*(tuple(p + z * c.srednica / 2 * k for p, k in zip(s, w_bok)) for z in (-1, 1)), 'Średnica czopu')
 
 
@@ -287,10 +328,7 @@ def brakujace_srednice(widoki, os, cechy):
         trafienie = dopasuj(v, u, pomiar)
         if trafienie is None:
             continue
-        i, refs, a, b = trafienie
-        d, = _utworz(v, u, RODZAJE[i], refs, a, b, srednica, 'Średnica czopu')
-        d.FormatSpec = 'Ø' + str(d.FormatSpec)
-        nowe.append(d.Name)
+        nowe.append(_srednica_liniowa(v, u, trafienie, srednica, 'Średnica czopu').Name)
     return nowe
 
 
@@ -454,31 +492,59 @@ def _dlugosci_od_faz(widoki, os, stopnie, cechy, nowe):
     return wynik
 
 
+def _od_brzegu_fazy(widoki, ksztalt, os, cechy, nowe):
+    """Wymiary do krawędzi między czopem a fazą. Warsztat mierzy od płaszczyzny, a fazę opisuje odnośnik."""
+    from rt_gwint_zewnetrzny import plaszczyzny_osiowe
+    from rt_warsztat import wymiary_widoku
+    from rt_wymiary_szkicu_cad import klucz_wymiaru
+    plaszczyzny = plaszczyzny_osiowe(ksztalt, os)
+    brzegi = [os.rzut(c.os.punkt_na(t)) for c in cechy if c.rodzaj == 'faza' and c.os is not None and c.zakres for t in c.zakres]
+    brzegi = [b for b in brzegi if all(abs(b - p) > .02 for p in plaszczyzny)]
+    wynik = []
+    for v in widoki if brzegi else ():
+        u = Uklad(v)
+        for d in wymiary_widoku(v):
+            klucz = klucz_wymiaru(v, u, d) if d.Name in nowe and 'Ø' not in str(d.FormatSpec) else None
+            if klucz is None or abs(abs(_dot(klucz[0], os.kierunek)) - 1) > 1e-4:
+                continue
+            konce = [os.rzut(tuple(k * a for a in klucz[0])) for k in klucz[1:]]
+            if any(abs(k - b) < .02 for k in konce for b in brzegi):
+                wynik.append(d.Name)
+    return wynik
+
+
 def uzupelnij(page, widoki, zrodlo, r, nowe):
     """Zwraca (nazwy wymiarów koniecznych, uwagi raportu)."""
     from rt_bryla import ksztalt_globalny
     from rt_gwint_zewnetrzny import gwint_obiektu
+    from rt_komplet_wymiarow_cad import uzupelnij_komplet
     from rt_rowki import rowki
     from rt_wymiary_szkicu_cad import klucze_arkusza
     ksztalt = ksztalt_globalny(zrodlo)
     pomiary = []
-    os, stopnie = stopnie_walka(r.cechy)
-    if stopnie and ciagly_profil(ksztalt, os, stopnie):
-        pomiary += pomiary_stopni(os, stopnie)
+    os, stopnie, rowki_pierscieni = stopnie_walka(r.cechy)
+    ciagly = bool(stopnie) and ciagly_profil(ksztalt, os, stopnie)
+    if ciagly:
+        pomiary += pomiary_stopni(os, stopnie, rowki_pierscieni)
         zastapione = _dlugosci_od_faz(widoki, os, stopnie, r.cechy, nowe)
     else:
         zastapione = []
-    if not stopnie:
-        pomiary += pomiary_kieszeni(ksztalt)
+    if os is not None:
+        zastapione += [n for n in _od_brzegu_fazy(widoki, ksztalt, os, r.cechy, nowe) if n not in zastapione]
     usun(page, zastapione)
-    for rowek in rowki(ksztalt, r):
-        pomiary += pomiary_rowka(rowek, ksztalt)
+    wpusty = rowki(ksztalt, r)
+    for rowek in wpusty:
+        pomiary += pomiary_rowka(rowek, ksztalt, [rowek.os.rzut(os.punkt_na(t)) for s in stopnie for t in (s.od, s.do)] if ciagly else ())
     gwint = gwint_obiektu(zrodlo)
     if gwint is not None:
         pomiary += pomiar_gwintu(gwint, ksztalt)
     page.Document.recompute()
     dodane, uwagi = dodaj(widoki, pomiary, klucze_arkusza(page))
-    dodane += srednica_przecietego_otworu(widoki, r.cechy)
+    page.Document.recompute()
+    komplet, braki = uzupelnij_komplet(widoki, ksztalt, r, wpusty, klucze_arkusza(page))
+    dodane += komplet
+    uwagi += braki
+    dodane += srednice_otworow(widoki, r.cechy)
     if stopnie:
         dodane += brakujace_srednice(widoki, os, r.cechy)
         najwieksza = max(s.promien for s in stopnie) * 2

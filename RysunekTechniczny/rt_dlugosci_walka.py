@@ -49,6 +49,15 @@ def polacz(stopnie):
     return wynik
 
 
+def rowki_poprzeczne(stopnie):
+    """(stopnie bez rowków, rowki). Rowek pod pierścień leży wewnątrz czopu, ale go nie kończy:
+    czop mierzymy w całości, a rowek osobno."""
+    def w_czopie(r):
+        return any(s.od < r.od - TOL and r.do < s.do - TOL and s.promien > r.promien + TOL for s in stopnie)
+    rowki = [r for r in stopnie if w_czopie(r)]
+    return [s for s in stopnie if s not in rowki], rowki
+
+
 def do_podania(stopnie):
     """[(od, do)]: całość i wszystkie stopnie oprócz jednego, żeby łańcuch był otwarty.
 

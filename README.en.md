@@ -1,7 +1,7 @@
 <!-- Ten plik tworzy SQ2KRR/standard/zbuduj.py. Zmieniaj dane w SQ2KRR/standard/projekty/RysunekTechniczny.json. -->
 <p align="center"><img src="grafiki/naglowek.webp" width="100%" alt="Rysunek Techniczny"></p>
 
-# Rysunek Techniczny (Technical Drawing) 2.0
+# Rysunek Techniczny (Technical Drawing) 2.1
 
 [Polski](README.md) · **English** · [Русский](README.ru.md)
 
@@ -11,9 +11,9 @@ Select a solid and a style, and the add-on proposes views, sections and dimensio
 
 | Version | Status | Requires | Licence |
 |:---:|:---:|:---:|:---:|
-| 2.0 | for testing | FreeCAD 1.0+, TechDraw | [MIT](LICENSE) |
+| 2.1 | for testing | FreeCAD 1.0+, TechDraw | [MIT](LICENSE) |
 
-### [⬇ Download version 2.0](https://github.com/SQ2KRR/RysunekTechniczny/raw/main/docs/downloads/RysunekTechniczny-2.0.zip)
+### [⬇ Download version 2.1](https://github.com/SQ2KRR/RysunekTechniczny/raw/main/docs/downloads/RysunekTechniczny-2.1.zip)
 
 <table>
 <tr>
@@ -28,6 +28,7 @@ Select a solid and a style, and the add-on proposes views, sections and dimensio
 ## Features
 
 - Automatic views, sections, isometric view and dimensions; first-angle or third-angle projection
+- Millimetres on A4 and A3, or inches on ANSI A and ANSI B
 - Callouts for holes, threads, keyways and knurling
 - Eight styles: ISO, workshop, Lwów 1931, GOST, Leonardo, Edison, Tesla and poster
 - Title blocks and persistent drawing numbers
@@ -53,7 +54,7 @@ Select a solid and a style, and the add-on proposes views, sections and dimensio
 ## Before you use it
 
 - Check the views, dimensions and tolerances before making a part.
-- Version 2.0 was checked in FreeCAD 26.3 on Linux, on ten reference parts in both projections. You add the thread tolerance class yourself. A reported Windows issue with a flange and fully modelled thread remains open.
+- Version 2.1 was checked in FreeCAD 26.3 on Linux, on nineteen reference parts in both projections. You add the thread tolerance class yourself. A reported Windows issue with a flange and fully modelled thread remains open.
 - The historical plates are modern interpretations, not patent documents.
 
 ## Documentation

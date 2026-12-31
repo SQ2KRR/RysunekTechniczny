@@ -89,9 +89,8 @@ def piasta_z_rowkiem(doc, nazwa):
     return obiekt(doc, nazwa, b.cut(Part.makeBox(15.8, 8, 40, V(0, -4, 0))))
 
 
-def walek_gwintowany(doc, nazwa):
-    """Gwint M16 × 2 na długości 20 mm jako prawdziwa bruzda; tak modelują go dodatki do gwintów."""
-    skok, r, dlugosc, koniec = 2, 8, 20, 62
+def bruzda_gwintu(skok, r, dlugosc, koniec):
+    """(bruzda, nóż fazy) prawego gwintu metrycznego wzdłuż osi Z, kończącego się w z = koniec."""
     rdzen, brzeg = r - .6134 * skok, r + .04
     dol = skok / 12
     gora = dol + (brzeg - rdzen) * .57735
@@ -101,7 +100,13 @@ def walek_gwintowany(doc, nazwa):
     bruzda = bruzda.common(Part.makeCylinder(r + 2, dlugosc, V(0, 0, koniec - dlugosc)))
     noz = Part.makeCylinder(r + 1, 1.04, V(0, 0, koniec - 1)).cut(Part.makeCone(r, r - 1.04, 1.04, V(0, 0, koniec - 1)))
     noz.rotate(V(), V(0, 0, 1), 47)   # szew stożka z dala od końca zwoju, inaczej OCCT psuje bryłę
-    b = Part.makeCylinder(12, 30).fuse(Part.makeCylinder(r, 32, V(0, 0, 30))).removeSplitter()
+    return bruzda, noz
+
+
+def walek_gwintowany(doc, nazwa):
+    """Gwint M16 × 2 na długości 20 mm jako prawdziwa bruzda; tak modelują go dodatki do gwintów."""
+    bruzda, noz = bruzda_gwintu(2, 8, 20, 62)
+    b = Part.makeCylinder(12, 30).fuse(Part.makeCylinder(8, 32, V(0, 0, 30))).removeSplitter()
     b = b.makeChamfer(1, [e for e in b.Edges if isinstance(e.Curve, Part.Circle) and e.Curve.Center.z < 1e-6])
     b = b.cut(bruzda).cut(noz)
     b.rotate(V(), V(0, 1, 0), 90)

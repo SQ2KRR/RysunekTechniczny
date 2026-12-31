@@ -52,6 +52,12 @@ def _wspolna_krawedz(a, b):
     return any(e.isSame(k) for e in a.Edges for k in b.Edges)
 
 
+def _obejmuje(walec, glowna, od, do):
+    """Walec ma własny punkt zerowy na osi; bez przeliczenia gubiły się rowki dalej od początku wałka."""
+    t = sorted(glowna.rzut(walec['os'].punkt_na(walec[k])) for k in ('t0', 't1'))
+    return t[0] <= od + TOL and t[1] >= do - TOL
+
+
 def _sciany_boczne(dno, plaskie, bok, os):
     """Przesunięcia ścian po obu stronach płaszczyzny symetrii."""
     wynik = []
@@ -98,7 +104,7 @@ def rowki(ksztalt, rozpoznanie):
             continue
         od, do = _zakres(f, glowna)
         strona = 'wewnetrzna' if w_piascie else 'zewnetrzna'
-        pasujace = [w for w in walce if w['strona'] == strona and w['t0'] <= od + TOL and w['t1'] >= do - TOL
+        pasujace = [w for w in walce if w['strona'] == strona and _obejmuje(w, glowna, od, do)
                     and (abs(odl) > w['r'] if w_piascie else abs(odl) < w['r'])]
         if not pasujace:
             continue

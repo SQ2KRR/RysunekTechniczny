@@ -11,7 +11,7 @@ try:
     from PySide import QtWidgets as Q
 except ImportError:
     Q = QtGui
-from rt_uklad import uklad, opis_skali, skala_z_opisu, SKALE, skale_stylu, uklad_zwarty
+from rt_uklad import uklad, opis_skali, skala_z_opisu, SKALE, skale_stylu, uklad_zwarty, nazwa_formatu
 from rt_zgodnosc import ustaw_enum, raport_bledu, opis_srodowiska, WERSJA
 from rt_szablony import NAZWY, nazwa_szablonu
 from rt_dane_tabliczki import nazwa_modelu, nazwa_rysunku
@@ -123,7 +123,7 @@ def wypelnij_tabliczke(t, plan, obs, dane):
     if plan.get('styl','iso') in ('iso','warsztat','gost','lwow1931'):
         from rt_dane_tabliczki import domyslne
         wartosci={**domyslne(nazwa_modelu(obs),date.today().isoformat()),**wartosci}
-    wartosci.update(Skala=opis_skali(plan['skala']), Format=plan['format'])
+    wartosci.update(Skala=opis_skali(plan['skala']), Format=nazwa_formatu(plan['format']))
     wartosci.setdefault('Arkusz','1/1')
     for k, v in wartosci.items():
         if k in pola:
@@ -253,7 +253,7 @@ class Okno(Q.QDialog):
         for k in KIERUNKI:
             self.orient.addItem(tr(k), k)
         self.orient.setCurrentIndex(p.GetInt('Orientacja', 0)); f.addRow(tr('Widok główny'),self.orient)
-        self.format=Q.QComboBox(); self.format.addItems(['Auto','A4','A3'])
+        self.format=Q.QComboBox(); self.format.addItems(['Auto','A4','A3','AutoANSI','ANSIA','ANSIB'])
         self.format.setCurrentText(p.GetString('Format', 'Auto')); f.addRow(tr('Format arkusza'),self.format)
         self.skala=Q.QComboBox(); self.skala.addItems(['Auto', tr('Auto – wypełnij arkusz')] + [opis_skali(s) for s in SKALE]); self.skala.setEditable(True)
         self.skala.setCurrentText(p.GetString('Skala', 'Auto')); f.addRow(tr('Skala'),self.skala)

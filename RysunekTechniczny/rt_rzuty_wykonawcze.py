@@ -5,7 +5,7 @@ from rt_jezyk import tr
 from rt_zgodnosc import arkusz_widoku
 from math import isfinite, dist
 from rt_geometria import wektorowy
-from rt_uklad import FORMATY, skale_stylu, STYLE, rozmiar_tabliczki
+from rt_uklad import FORMATY, SZEREGI, formaty_do_wyboru, skale_stylu, STYLE, rozmiar_tabliczki
 
 OSIE = ((0,0,1),(0,0,-1),(1,0,0),(-1,0,0),(0,1,0),(0,-1,0))
 ETYKIETY = {'Front':'Przód','Left':'Lewy','Right':'Prawy','Top':'Góra','Bottom':'Dół','Rear':'Tył'}
@@ -56,13 +56,13 @@ def planuj(rozmiary, typy, format_arkusza='Auto', pion=False, skala=None, rezerw
     typy=set(typy)
     if 'Front' not in typy or typy-set(ETYKIETY):
         raise ValueError('Nieprawidłowy zestaw rzutów.')
-    if format_arkusza not in (*FORMATY,'Auto'):
+    if format_arkusza not in (*FORMATY,*SZEREGI):
         raise ValueError('Nieznany format arkusza.')
     if skala is not None and (not isfinite(skala) or skala<=0):
         raise ValueError('Nieprawidłowa podziałka.')
     if styl not in ('iso','gost','lwow1931'): raise ValueError('Nieobsługiwany profil wybranych rzutów.')
     l,p,t,b=STYLE[styl]; kand=[]
-    for fmt in FORMATY if format_arkusza=='Auto' else (format_arkusza,):
+    for fmt in formaty_do_wyboru(format_arkusza):
         a,c=FORMATY[fmt]; a,c=(c,a) if pion else (a,c)
         wolna=(l+rezerwa,b+rozmiar_tabliczki(styl)[1]+rezerwa,a-p-rezerwa,c-t-rezerwa)
         for s in skale_stylu(styl) if skala is None else (skala,):

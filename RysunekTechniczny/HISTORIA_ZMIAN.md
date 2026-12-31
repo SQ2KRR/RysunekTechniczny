@@ -1,5 +1,17 @@
 # Historia zmian
 
+## 2.1 — 31.12.2026
+
+- **Duży model daje wybór zamiast błędu.** Dodatek proponuje wersję uproszczoną, bez radełkowania i drobnych wypustek, albo pełne liczenie z orientacyjnym czasem. Uproszczenie nie zmienia Twojego modelu ani wymiarów części.
+- **Kolor na plakacie z dużego modelu.** Światłocień nie znika już przy kilku tysiącach ścian.
+- **Cale i arkusze ANSI A i ANSI B** w stylach ISO i warsztatowym. Przełącznik „Jednostki” zmienia nowe rysunki i arkusze otwartego dokumentu, w obie strony; Ctrl+Z cofa. Cale mają trzy miejsca po przecinku. Rozmiar istniejącego arkusza zostaje, a gwinty metryczne zachowują oznaczenie M.
+- FreeCAD ma jeden układ jednostek na cały dokument, więc po przejściu na cale model też pokazuje cale. Kształt się nie zmienia.
+- Przy pierwszym uruchomieniu w systemie z ustawieniami USA wybrane są cale.
+- **Dziewięć trudniejszych części w autoteście**: rowek pod pierścień, tuleja stopniowana, śruba sześciokątna, fasolki, zaokrąglona kieszeń z otworem w dnie, oprawa łożyska, stożek, ścięte naroże, gwint z podcięciem. Wersja 2.0 nie rysowała dobrze żadnej z nich. Przed testem wybierasz zestaw.
+- Rysunek dostaje brakujące położenia: każdą płaszczyznę, oś i kieszeń można zmierzyć od brzegu części. Jednakowe fasolki opisuje jeden wymiar, na przykład 2×40.
+- Rowki pod pierścienie, stożki, podcięcia gwintu i otwory stopniowane mają wymiary. Położenie rowka wpustowego liczy się od najbliższego odsadzenia.
+- Liczby pod przekrojem nie wchodzą na jego podpis. Linie pomocnicze czasem jeszcze go przecinają.
+
 ## 2.0 — 31.12.2026
 
 Naprawione błędy, które wykrył autotest wersji 1.9. Teraz przechodzi 10 z 10 części w obu rzutowaniach.

@@ -16,7 +16,7 @@ PRZEKROJE = {'brak': None, 'pionowy': 'Pionowy', 'poziomy': 'Poziomy'}
 
 ZAKRESY = {'skala_procent':(10,500,'%'), 'rezerwa_mm':(14,40,'mm'),
            'odstep_mm':(22,70,'mm'), 'ciecie_procent':(1,99,'%')}
-OPCJE = {'orientacja':tuple(ORIENTACJE), 'format':('Auto','A4','A3'), 'styl':tuple(PROFILE),
+OPCJE = {'orientacja':tuple(ORIENTACJE), 'format':('Auto','A4','A3','AutoANSI','ANSIA','ANSIB'), 'styl':tuple(PROFILE),
          'tabliczka':tuple(TABLICZKI), 'tryb_skali':('zalecana','wypelnienie','reczna'), 'przekroj':tuple(PRZEKROJE)}
 PRZELACZNIKI = ('pion','lewy','gora','ukryte','gabaryty','auto_papier')
 

@@ -1,6 +1,6 @@
 # Plan poprawek wymiarowania
 
-Plan powstał z autotestu wersji 1.9: dodatek rysuje części o znanych wymiarach, a test porównuje rysunek z listą wymiarów potrzebnych wykonawcy i z zasadami norm. Wersja 2.0 naprawia wykryte błędy.
+Plan powstał z autotestu wersji 1.9: dodatek rysuje części o znanych wymiarach, a test porównuje rysunek z listą wymiarów potrzebnych wykonawcy i z zasadami norm. Wersja 2.0 naprawiła wykryte błędy. Wersja 2.1 dokłada dziewięć trudniejszych części i poprawia to, co na nich wyszło.
 
 Autotest uruchamiasz z menu **☰ → Dane wykonawcze i kontrola → Autotest na częściach wzorcowych**.
 
@@ -21,6 +21,20 @@ FreeCAD 26.3 pod Linuksem, rzutowanie europejskie i amerykańskie.
 | Wspornik kątowy | brak położenia otworu Ø12 | dobrze |
 | Pogłębienie i otwór nieprzelotowy | dobrze | dobrze |
 
+### Trudniejsze części
+
+| Część | Wersja 2.0 | Wersja 2.1 |
+|---|---|---|
+| Wałek z rowkiem pod pierścień i wpustem | błędy | dobrze |
+| Tuleja stopniowana z otworem poprzecznym | błędy | dobrze |
+| Śruba z łbem sześciokątnym | błędy | dobrze |
+| Płyta z dwoma podłużnymi otworami | błędy | dobrze |
+| Płyta z zaokrągloną kieszenią i otworem w dnie | błędy | dobrze |
+| Oprawa łożyska z podstawą | błędy | dobrze |
+| Wałek ze stożkiem | błędy | dobrze |
+| Płytka ze ściętym narożem | błędy | dobrze |
+| Sworzeń z gwintem M20 × 1,5 i podcięciem | błędy | dobrze |
+
 „Dobrze” znaczy: bez błędów. Raport może nadal wymieniać miejsca do obejrzenia i wymiary, które wynikają z pozostałych.
 
 ## Co zostało
@@ -29,6 +43,7 @@ FreeCAD 26.3 pod Linuksem, rzutowanie europejskie i amerykańskie.
 2. **Gwint wewnętrzny z prawdziwymi zwojami** i gwint uproszczony z Gwintownika nie dostają oznaczenia automatycznie. Gwint z operacji Hole dostaje.
 3. **Zmiana rzutowania bardzo pełnego arkusza** potrafi zostawić zasłonięty napis. Rysunek utworzony od razu w wybranym rzutowaniu tego nie ma.
 4. **Style inne niż ISO i warsztatowy** nie mają jeszcze przekroju przez rowek ani umownego gwintu.
-5. **Do decyzji:** cale, arkusze ANSI (A 8,5 × 11, B 11 × 17) i zasady ASME Y14.5. Dodatek zmienia samo rzutowanie; wymiary są w milimetrach, a arkusze A4 i A3.
+5. **Zapis według ASME Y14.5.** Cale i arkusze ANSI już są, ale liczby zachowują zero z przodu (0.394, a nie .394), a gwinty calowe UNC i UNF nie są rozpoznawane.
+6. **Radełkowanie na pokrętłach** nie daje się jeszcze uprościć. Uproszczenie usuwa wypustki leżące na jednej ścianie.
 
 Po każdej zmianie uruchamiamy autotest w obu rzutowaniach. Poprawka jest gotowa, gdy znika jej błąd i nie pojawia się nowy.

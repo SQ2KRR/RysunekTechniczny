@@ -85,13 +85,13 @@ def przesun(page, ruch, glowny):
             v.X, v.Y = float(v.X) + ruch[v.Name][0], float(v.Y) + ruch[v.Name][1]
 
 
-def wymien_symbol(page, metoda):
-    """Szablon z symbolem nowej metody; wpisy użytkownika w tabliczce zostają."""
+def wymien_tabliczke(page, **zmiany):
+    """Szablon z nowym symbolem rzutowania albo jednostką; wpisy użytkownika w tabliczce zostają."""
     from rt_szablony import rozpoznaj_szablon
     from rt_wyglad import domyslny, plik_szablonu
     from rt_wyglad_cad import katalog_szablonow, profil_arkusza
     fmt, styl, orientacja, tabliczka = rozpoznaj_szablon(page.Template.Template)
-    wyglad = replace(profil_arkusza(page) or domyslny(styl), metoda=metoda)
+    wyglad = replace(profil_arkusza(page) or domyslny(styl), **zmiany)
     pola = dict(page.Template.EditableTexts)
     page.Template.Template = plik_szablonu(katalog_szablonow(), fmt, orientacja == 'P', tabliczka, wyglad)
     page.Document.recompute()
@@ -155,7 +155,7 @@ def zmien(page, metoda):
         if 'ProjectionType' in page.PropertiesList:
             ustaw_enum(page, 'ProjectionType', METODY[metoda])
         przesun(page, ruch, glowny)
-        wymien_symbol(page, metoda)
+        wymien_tabliczke(page, metoda=metoda)
         doc.recompute()
         # Rzuty liczą się w tle; do tego czasu wymiar potrafi zwrócić zero.
         gotowy(page, warunek=lambda: te_same(przed, pomiary(page)))

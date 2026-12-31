@@ -1,6 +1,6 @@
 """Opcjonalny wybór orientacji papieru przed utworzeniem dokumentu."""
 from rt_dobor_widokow import planuj
-from rt_uklad import FORMATY
+from rt_uklad import FORMATY, SZEREGI
 
 
 def wybierz_papier(cechy,zs,rozmiary,ustawienia,pojedyncza=False):
@@ -9,7 +9,7 @@ def wybierz_papier(cechy,zs,rozmiary,ustawienia,pojedyncza=False):
     preferujemy mniejszy arkusz, jeżeli zapewnia co najmniej 1:1.
     Zachowujemy ręcznie zadaną podziałkę; przy remisie preferowaną orientację.
     """
-    if ustawienia['format_arkusza']!='Auto':
+    if ustawienia['format_arkusza'] not in SZEREGI:
         return planuj(cechy,zs,rozmiary,ustawienia,pojedyncza)
     # Geometria ramki nie zależy od papieru. Pamięć tylko tego przebiegu;
     # dokładne klucze, bez zaokrąglania kierunków ani zapamiętywania błędów.
@@ -20,7 +20,7 @@ def wybierz_papier(cechy,zs,rozmiary,ustawienia,pojedyncza=False):
             r,c=rozmiary(n,x); pamiec[k]=(tuple(r),tuple(c))
         return pamiec[k]
     kand=[]; bledy=[]
-    for fmt in FORMATY:
+    for fmt in SZEREGI[ustawienia['format_arkusza']]:
         for pion in (ustawienia['pion'],not ustawienia['pion']):
             try:
                 p=planuj(cechy,zs,obwiednia,dict(ustawienia,format_arkusza=fmt,pion=pion),pojedyncza)
@@ -31,5 +31,5 @@ def wybierz_papier(cechy,zs,rozmiary,ustawienia,pojedyncza=False):
             zalecana=ustawienia['skala'] is None and not ustawienia['wypelnij']
             ocena=(*pok,min(s,1.) if zalecana and ustawienia.get('preferuj_mniejszy',True) else s,-w*h,s,u.get('wypelnienie',0.),u.get('limit',s),pion==ustawienia['pion'])
             kand.append((ocena,p))
-    if not kand: raise ValueError('Żaden format A4/A3 w obu orientacjach nie mieści proponowanych widoków: '+'; '.join(dict.fromkeys(bledy)))
+    if not kand: raise ValueError('Żaden format w obu orientacjach nie mieści proponowanych widoków: '+'; '.join(dict.fromkeys(bledy)))
     return max(kand,key=lambda q:q[0])[1]

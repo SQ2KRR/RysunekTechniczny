@@ -63,9 +63,9 @@ def odczyt_planu(d,ustawienia=None,*,automat=False):
         if type(param.get('ukryte_boczne',False)) is not bool: raise ValueError('Nieprawidłowe parametry wyboru widoków.')
         if set(param)-{'ukryte_boczne'}!=set(wzor) or any(param[k]!=v or type(param[k]) is not type(v) for k,v in wzor.items() if k not in zmienne):
             raise ValueError('Plan zmienił stałe ustawienia kreatora.')
-        if any(type(param[k]) is not bool for k in ('lewy','gora','pion')) or param['format_arkusza'] not in ('Auto','A4','A3') or param['przekroj'] not in (None,'Pionowy','Poziomy') or type(param['procent']) not in (int,float) or not 1<=param['procent']<=99:
+        if any(type(param[k]) is not bool for k in ('lewy','gora','pion')) or param['format_arkusza'] not in ('Auto','A4','A3','AutoANSI','ANSIA','ANSIB') or param['przekroj'] not in (None,'Pionowy','Poziomy') or type(param['procent']) not in (int,float) or not 1<=param['procent']<=99:
             raise ValueError('Nieprawidłowe parametry wyboru widoków.')
-        if not (ustawienia.auto_papier and wzor['format_arkusza']=='Auto') and (param['pion']!=wzor['pion'] or param['format_arkusza']!=wzor['format_arkusza']):
+        if not (ustawienia.auto_papier and wzor['format_arkusza'] in ('Auto','AutoANSI')) and (param['pion']!=wzor['pion'] or param['format_arkusza']!=wzor['format_arkusza']):
             raise ValueError('Plan zmienił ręczny wybór papieru.')
     # Układ musi odpowiadać rzeczywistym parametrom, nie dowolnym współrzędnym zwróconym przez proces.
     from rt_panel_model import planuj

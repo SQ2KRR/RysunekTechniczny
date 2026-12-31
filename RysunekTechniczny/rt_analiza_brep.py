@@ -29,7 +29,7 @@ def analizuj(ksztalty, ustawienia, pelny_raport=True):
         except (ValueError, RuntimeError, AttributeError, Part.OCCError) as blad:
             uwagi.append('Pominięto analizę nacięć. '+str(blad))
         p0['kierunki_naciec'] = tuple(w[0] for w in rowki)
-    if ustawienia.auto_papier and p0['format_arkusza']=='Auto':
+    if ustawienia.auto_papier and p0['format_arkusza'] in ('Auto','AutoANSI'):
         from rt_dobor_papieru import wybierz_papier
         pl=wybierz_papier(cechy,zespoly,rozmiary,p0,pojedyncza)
     else: pl=planuj(cechy,zespoly,rozmiary,p0,pojedyncza)

@@ -116,7 +116,7 @@ def osie_rzutow(n, x):
 
 
 def figury_podgladu(obs, n, x, *, gora=True, lewy=True, przeciwlegly=False, izometria=True,
-                    przekroj='Brak', ciecie=50, ukryte=False, uwagi=None, postep=None, ksztalty=None):
+                    przekroj='Brak', ciecie=50, ukryte=False, uwagi=None, postep=None, ksztalty=None, kolor_glownej=False):
     """Figury z zaznaczonej bryły dla ustawień panelu (bez tworzenia arkusza)."""
     from rt_bryla import ksztalt_globalny
     from rt_izometria import osie_izometrii
@@ -127,7 +127,9 @@ def figury_podgladu(obs, n, x, *, gora=True, lewy=True, przeciwlegly=False, izom
     o = osie_rzutow(n, x); wynik = []
     def dodaj(kierunek, poziom, nazwa, rola, **opcje):
         if postep: postep('Rzut: '+nazwa, 0, 0)
-        try: wynik.append(figura(ks, kierunek, poziom, nazwa, rola, postep=postep, **opcje))
+        # Kolorowy plakat maluje tylko widok ogólny; rzuty obok są kreskowe.
+        cieniowanie=not (kolor_glownej and izometria and rola=='rzut')
+        try: wynik.append(figura(ks, kierunek, poziom, nazwa, rola, postep=postep, cieniowanie=cieniowanie, **opcje))
         except (ValueError, RuntimeError) as e:
             if uwagi is None and rola!='przekroj': raise
             opis=f'{nazwa}: {type(e).__name__}: {e}'
@@ -164,13 +166,14 @@ def podglad_epoki(obs, n, x, styl, ustawienia, dane, opcje, postep=None, *, tole
     ks=[ksztalt_globalny(o) for o in obs]
     specjalny=opcje.kolor_modelu if styl=='plakat' and opcje.kolor_modelu in ('przekroj','rozstrzelony') else ''
     ustawienia=dict(ustawienia)
+    kolorowy=styl=='plakat' and opcje.kolor_modelu!='pioro' and not specjalny
     podpis=None
     if not opcje.podglad:
         podpisy=[]
         for o,k in zip(obs,ks):
             b=k.exportBrepToString(); b=b.encode('utf-8') if isinstance(b,str) else b
             podpisy.append((o.Document.Name,o.Name,str(o.Label),sha256(b).hexdigest()))
-        podpis=(tuple(podpisy),tuple(n),tuple(x),tuple(sorted(ustawienia.items())),specjalny)
+        podpis=(tuple(podpisy),tuple(n),tuple(x),tuple(sorted(ustawienia.items())),specjalny,kolorowy)
     if podpis is not None and _PAMIEC_FIGUR is not None and _PAMIEC_FIGUR[0]==podpis:
         if postep: postep('Wykorzystanie gotowych rzutów modelu',0,0)
         _,figury,opisy,czesci=_PAMIEC_FIGUR; uwagi=[]
@@ -186,7 +189,7 @@ def podglad_epoki(obs, n, x, styl, ustawienia, dane, opcje, postep=None, *, tole
                 glowna=przekroj_przestrzenny(ks,n,x,ustawienia.get('przekroj'),ustawienia.get('ciecie',50),postep)
                 ustawienia['przekroj']='Brak'  # nie liczymy drugi raz tego samego cięcia
             else: glowna=rozstrzelony(ks,n,x,postep)
-        figury,_=figury_podgladu(obs,n,x,**ustawienia,uwagi=uwagi,postep=postep,ksztalty=ks)
+        figury,_=figury_podgladu(obs,n,x,**ustawienia,uwagi=uwagi,postep=postep,ksztalty=ks,kolor_glownej=kolorowy)
         if specjalny: figury=[glowna,*figury]
         if postep: postep('Opis geometrii modelu',0,0)
         opisy=_opis(ks,None,styl)

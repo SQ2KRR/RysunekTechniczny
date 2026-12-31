@@ -57,6 +57,7 @@ class ObserwatorZaznaczenia:
 ODSTEP_POSTEPU = .2  # s
 # Powyżej tej liczby ścian wymiarowanie cech trwa wiele minut, a wymiary i tak nie zmieściłyby się na arkuszu.
 LIMIT_SCIAN_WYMIAROWANIA = 2000
+FORMATY_PANELU = [('Auto','Auto'),('A4','A4'),('A3','A3'),('ANSIA','ANSI A'),('ANSIB','ANSI B')]
 
 
 class Panel(Q.QDockWidget):
@@ -241,9 +242,9 @@ class Panel(Q.QDockWidget):
         # --- arkusz wykonawczy
         self.grupa_arkusza=Q.QWidget(); fa=Q.QFormLayout(self.grupa_arkusza); fa.setContentsMargins(0,0,0,0)
         fa.setFieldGrowthPolicy(Q.QFormLayout.AllNonFixedFieldsGrow); fa.setHorizontalSpacing(10); fa.setVerticalSpacing(6)
-        fmt=S.Segmenty([('Auto','Auto'),('A4','A4'),('A3','A3')],self.format.currentText())
+        fmt=S.Segmenty(FORMATY_PANELU,self.format.currentText())
         fmt.zmieniono.connect(self.format.setCurrentText); self.format.currentTextChanged.connect(fmt.ustaw)
-        fmt.setToolTip(tr('Auto dobiera A4 albo A3 do wielkości części i liczby rzutów.'))
+        fmt.setToolTip(tr('Auto dobiera arkusz do wielkości części i liczby rzutów: A4 albo A3, a przy calach ANSI A (8,5 × 11 cala) albo ANSI B (11 × 17 cali).'))
         fa.addRow(tr('Format'),fmt)
         ori=S.Segmenty([('L','Poziomo'),('P','Pionowo')],'P' if self.pion.isChecked() else 'L')
         ori.zmieniono.connect(lambda v:self.pion.setChecked(v=='P')); self.pion.toggled.connect(lambda v:ori.ustaw('P' if v else 'L'))
@@ -265,6 +266,11 @@ class Panel(Q.QDockWidget):
         self.metoda_podst.zmieniono.connect(self.wybrano_metode)
         self.metoda.currentIndexChanged.connect(lambda _:self.metoda_podst.ustaw(self.metoda.currentData()))
         fa.addRow(tr('Rzutowanie'),self.metoda_podst)
+        from rt_jednostki import domyslna_jednostka
+        self.jednostka=S.Segmenty([('mm','Milimetry'),('cal','Cale')],self.pref.GetString('Jednostka',domyslna_jednostka(QtCore.QLocale.system().name())))
+        self.jednostka.setToolTip(tr('Cale: wymiary w calach z trzema miejscami po przecinku i arkusze ANSI. Zmiana obejmuje nowe rysunki oraz arkusze otwartego dokumentu. Układ jednostek w FreeCAD jest wspólny dla całego dokumentu, więc model też pokaże cale. Kształt się nie zmienia.'))
+        self.jednostka.zmieniono.connect(self.wybrano_jednostke)
+        fa.addRow(tr('Jednostki'),self.jednostka)
         prz=S.Segmenty([('Brak','Bez przekroju'),('Pionowy','Pionowy'),('Poziomy','Poziomy')],self.przekroj.currentText())
         prz.zmieniono.connect(self.przekroj.setCurrentText); self.przekroj.currentTextChanged.connect(prz.ustaw)
         prz.setToolTip(tr('Przekrój osiowy A–A. W trybie automatycznym program sam dodaje przekroje, gdy model ma ukryte wnętrze.'))
@@ -377,9 +383,9 @@ class Panel(Q.QDockWidget):
         k=S.Krok('','Arkusz wykonawczy',self.pref.GetBool('RozwinArkuszV10',False)); self.uklad.addWidget(k); self.krok4=k
         k.przelaczono.connect(lambda v:self.pref.SetBool('RozwinArkuszV10',v))
         f=k.formularz()
-        self.format=Q.QComboBox(); self.format.addItems(['Auto','A4','A3']); self.format.setCurrentText(self.pref.GetString('Format','Auto')); self.format.hide()
-        seg=S.Segmenty([('Auto','Auto'),('A4','A4'),('A3','A3')],self.format.currentText()); seg.zmieniono.connect(self.format.setCurrentText); self.format.currentTextChanged.connect(seg.ustaw)
-        seg.setToolTip(tr('Auto porównuje A4 i A3 w wybranej orientacji. Nie obraca arkusza.'))
+        self.format=Q.QComboBox(); self.format.addItems([k for k,_ in FORMATY_PANELU]); self.format.setCurrentText(self.pref.GetString('Format','Auto')); self.format.hide()
+        seg=S.Segmenty(FORMATY_PANELU,self.format.currentText()); seg.zmieniono.connect(self.format.setCurrentText); self.format.currentTextChanged.connect(seg.ustaw)
+        seg.setToolTip(tr('Auto porównuje dwa formaty w wybranej orientacji: A4 i A3, a przy calach ANSI A i B. Nie obraca arkusza.'))
         self.wersja_pn=Q.QPushButton(tr('Utwórz osobny rysunek PN-EN'))
         self.wersja_pn.setToolTip(tr('Nowy arkusz do weryfikacji. Biały papier, metoda E, zalecana podziałka. Auto i A3 w poziomie. A4 również w pionie. Ustawienia robocze pozostaną bez zmian.'))
         self.wersja_pn.clicked.connect(lambda *_: self.analiza_modelu(tryb='auto',pn=True))
@@ -1026,6 +1032,7 @@ class Panel(Q.QDockWidget):
         """Arkusz wykonawczy od razu w polu pracy; plansze epok aktywują własną kartę."""
         if not strony: return
         self.ostatni_arkusz=strony[0]
+        self.nadaj_jednostke(strony[0])
         if self.styl in PLANSZE_HISTORYCZNE or self.styl in STYLE_PLANSZ: return
         import rt_okno_arkusza
         rt_okno_arkusza.po_opracowaniu(strony[0])
@@ -1168,6 +1175,32 @@ class Panel(Q.QDockWidget):
             zmien(page,metoda)
             return opis_zmiany(page,metoda)
         self.wykonaj('Zmiana rzutowania',akcja)
+
+    def format_planowany(self):
+        """„Auto” wybiera z szeregu właściwego dla jednostek; konkretny format zostaje bez zmian."""
+        fmt=self.format.currentText()
+        return 'AutoANSI' if fmt=='Auto' and self.jednostka_arkusza()=='cal' else fmt
+
+    def jednostka_arkusza(self):
+        return self.jednostka.wartosc() if self.styl in ('iso','warsztat') else 'mm'
+
+    def wybrano_jednostke(self,jednostka):
+        self.pref.SetString('Jednostka',jednostka)
+        if hasattr(self,'timer'): self.odloz(); self.zaplanuj_podglad()
+        from rt_zmiana_metody_cad import arkusz_w_oknie
+        page=arkusz_w_oknie()
+        if page is None: return
+        def akcja():
+            from rt_jednostki import JEDNOSTKI
+            self.nadaj_jednostke(page)
+            return tr('Jednostki arkusza')+': '+tr(JEDNOSTKI[jednostka])+'. '+tr('Ctrl+Z cofa.')
+        self.wykonaj('Jednostki rysunku',akcja)
+
+    def nadaj_jednostke(self,page):
+        """Dokument ma jeden układ jednostek, więc wszystkie jego arkusze idą razem."""
+        from rt_jednostki_cad import arkusze, z_arkusza, zmien
+        jednostka=self.jednostka_arkusza()
+        if any(z_arkusza(p)!=jednostka for p in arkusze(page.Document)): zmien(page,jednostka)
 
     def przyjmij_metode(self,metoda,komunikat):
         """Arkusz zmieniono poleceniem z paska; panel ma pokazywać ten sam wybór."""
@@ -1361,7 +1394,7 @@ class Panel(Q.QDockWidget):
     def ustawienia_kreatora(self):
         from rt_kreator import Ustawienia, ORIENTACJE, PRZEKROJE
         return Ustawienia(orientacja=list(ORIENTACJE)[self.orient.currentIndex()],
-                          format=self.format.currentText(),pion=self.pion.isChecked(),styl=profil_wykonawczy(self.styl),
+                          format=self.format_planowany(),pion=self.pion.isChecked(),styl=profil_wykonawczy(self.styl),
                           tabliczka=self.tabliczka.currentData(),tryb_skali=('zalecana','wypelnienie','reczna')[self.tryb_skali.currentIndex()],
                           skala_procent=self.procent.value(),rezerwa_mm=self.rezerwa.value(),odstep_mm=self.odstep.value(),
                           lewy=self.lewy.isChecked(),gora=self.gora.isChecked(),przekroj=list(PRZEKROJE)[self.przekroj.currentIndex()],
@@ -1398,7 +1431,7 @@ class Panel(Q.QDockWidget):
         return self._typografia_historyczna
 
     def zapamietaj(self,p):
-        for k,v in [('Tabliczka',p['tabliczka']),('Styl',self.styl),('Format',p['format_arkusza']),('SkalaV7',opis_skali(p['skala']) if p['skala'] else ('Auto – wypełnij arkusz' if p['wypelnij'] else 'Auto'))]: self.pref.SetString(k,v)
+        for k,v in [('Tabliczka',p['tabliczka']),('Styl',self.styl),('Format',self.format.currentText()),('SkalaV7',opis_skali(p['skala']) if p['skala'] else ('Auto – wypełnij arkusz' if p['wypelnij'] else 'Auto'))]: self.pref.SetString(k,v)
         for k,v in [('Pion',p['pion']),('Lewy',p['lewy']),('Gora',p['gora']),('Ukryte',p['ukryte']),('AutoWymiary',p['auto_wymiary'])]: self.pref.SetBool(k,v)
         for k,v in [('Orientacja',self.orient.currentIndex()),('Przekroj',self.przekroj.currentIndex()),('RezerwaWymiarow',p['rezerwa']),('Odstep',p['odstep_min'])]: self.pref.SetInt(k,v)
 
@@ -1462,7 +1495,8 @@ class Panel(Q.QDockWidget):
                 from rt_widok_historyczny import Rysowanie
                 try: nakladka=Rysowanie(self.styl,None if self.styl in ('edison','1989') else self.typografia_historyczna())
                 except Exception as e: App.Console.PrintWarning(tr('Ekran opracowania: '+str(e)+'\n'))
-            wynik=fn()
+            from rt_jednostki_cad import PracaWMilimetrach
+            with PracaWMilimetrach(App.ActiveDocument): wynik=fn()
             opis=wynik if isinstance(wynik,str) else 'Zakończono. Sprawdź rysunek.'
             if 'anulowano' in opis.lower() or 'przerwano' in opis.lower(): self._stan_operacji='przerwano'
             elif 'błąd podglądu' in opis.lower() or 'nieukończone' in opis.lower() or 'nie utworzono' in opis.lower(): self._stan_operacji='uwagi'
@@ -1475,6 +1509,8 @@ class Panel(Q.QDockWidget):
             self._stan_operacji='blad'; przyczyna=self.zapisz_diagnoze(operacja,e)
             self.status.ustaw(przyczyna+'\nSzczegóły zawierają etap, stos wywołań i dane środowiska.'+(' Poprzednia plansza pozostaje.' if poprzednia_karta is not None else ''), 'blad')
         finally:
+            from rt_duzy_model import zezwol
+            zezwol(False)
             if nastepny(self.pref)!=numer_przed:
                 self.odswiez_numer(wymus=True)
             d=self._anulowanie_planszy; self._anulowanie_planszy=None
@@ -1680,7 +1716,10 @@ class Panel(Q.QDockWidget):
         if doc is None or not obs or any(o is None or o.Document.Name!=doc.Name for o in obs):
             raise ValueError('Źródło planszy zostało usunięte albo zmieniono dokument.')
         styl=styl or self.styl
-        if opcje is None: self.teksty_dla_modelu(obs)
+        from rt_duzy_model import przygotuj, zezwol
+        if opcje is None:
+            self.postep('Sprawdzanie wielkości modelu'); obs=przygotuj(self,obs); self.teksty_dla_modelu(obs)
+        else: zezwol()   # poprawka tekstów gotowej planszy: wybór już zapadł
         self.postep('Rzuty bezpośrednio z geometrii modelu')
         try: n,x=self.R.orientacja(self.orient.currentData())
         except ValueError:
@@ -1773,6 +1812,9 @@ class Panel(Q.QDockWidget):
             if zrodla is not None: obs=zrodla
             elif self.styl in STYLE_PLANSZ: obs=self.modele_planszy()
             else: obs=self.zrodla_wykonawcze()
+            if tryb in ('auto','polauto') and not wewnetrznie:
+                from rt_duzy_model import przygotuj
+                self.postep('Sprawdzanie wielkości modelu'); obs=przygotuj(self,obs,LIMIT_SCIAN_WYMIAROWANIA)
             # Rysunek wykonawczy jednej części: gwint umowny, bez zbędnych rzutów, z przekrojem przez rowek.
             normowy = tryb in ('auto','polauto') and not wewnetrznie and len(obs)==1 and self.styl in ('iso','warsztat')
             uwagi_gwintu_modelu = []
@@ -2129,7 +2171,7 @@ class Panel(Q.QDockWidget):
             if not ok or wybor is None: return 'Anulowano.'
             skala=self.procent.value()/100 if self.tryb_skali.currentIndex()==2 else None
             self.odswiez_numer()
-            page=utworz(strona,wybor[0],numer=self.dane['Numer'].text(),format_arkusza=self.format.currentText(),pion=self.pion.isChecked(),skala=skala,rezerwa=self.rezerwa.value(),odstep=self.odstep.value(),ukryte=self.ukryte.isChecked())
+            page=utworz(strona,wybor[0],numer=self.dane['Numer'].text(),format_arkusza=self.format_planowany(),pion=self.pion.isChecked(),skala=skala,rezerwa=self.rezerwa.value(),odstep=self.odstep.value(),ukryte=self.ukryte.isChecked())
             self.odswiez_numer(wymus=True)
             Gui.Selection.clearSelection(); Gui.Selection.addSelection(page)
             if wybor[1]:

@@ -42,11 +42,15 @@ def dopracuj(strony, obs, rozpoznania, nowe):
     from rt_dopasowanie_ramki_cad import dosun_arkusze
     from rt_bryla import ksztalt_globalny
     from rt_porzadek_cad import dopasuj_do_arkusza, uporzadkuj
+    from rt_komplet_wymiarow_cad import wneki
     from rt_rowki import rowki
     from rt_objasnienia_cad import uzupelnij as objasnij
     from rt_osie_otworow_cad import osie_arkuszy
     from rt_wymiary_szkicu_cad import uzupelnij_wymiary
-    wpusty = rowki(ksztalt_globalny(obs[0]), rozpoznania[0]) if len(obs) == 1 else []
+    wpusty = []
+    if len(obs) == 1:
+        ksztalt = ksztalt_globalny(obs[0])
+        wpusty = [*rowki(ksztalt, rozpoznania[0]), *wneki(ksztalt)]   # ich łuki nie są osobnymi otworami
     uwagi, konieczne, bylo = [], set(), {o.Name for o in strony[0].Document.Objects} - set(nowe)
 
     def utworzone():

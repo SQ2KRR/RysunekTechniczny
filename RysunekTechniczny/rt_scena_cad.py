@@ -12,13 +12,14 @@ from dataclasses import replace
 import FreeCAD as App
 import Part
 
+from rt_duzy_model import sprawdz_liczbe
 from rt_scena_epoki import Cecha, Figura, Sciana
 from rt_budzet_siatki import siatka_adaptacyjna, teseluj_sciane
 
 # Granice z pomiaru na radełkowanym statywie: 2772 ściany to 1,2 s rzutowania, 11 000 ścian 8 s.
 LIMIT_SCIAN = 12000
-LIMIT_SCIAN_CIENIOWANIA = 4000
-LIMIT_TROJKATOW = 60000
+LIMIT_SCIAN_CIENIOWANIA = 40000
+LIMIT_TROJKATOW = 250000
 LIMIT_PUNKTOW = 200000
 
 
@@ -133,7 +134,7 @@ def _opis_walca(r, wewnetrzny):
 
 
 def figura(ksztalty, kierunek, x_kierunek, nazwa, rola='rzut', *, przekroj=None,
-           ukryte=False, gladkie=True, odchylka=None, zrodlo=None, znacz_ciecie=None, postep=None):
+           ukryte=False, gladkie=True, cieniowanie=True, odchylka=None, zrodlo=None, znacz_ciecie=None, postep=None):
     """ksztalty: lista Part.Shape w układzie globalnym (po jednym na obiekt źródłowy).
 
     przekroj: punkt płaszczyzny cięcia (App.Vector) prostopadłej do kierunku.
@@ -149,8 +150,7 @@ def figura(ksztalty, kierunek, x_kierunek, nazwa, rola='rzut', *, przekroj=None,
         bryly = [_przetnij(s, z_ciecia) for s in bryly]
     # Sprawdzamy przed HLR, bo tego obliczenia nie da się przerwać w połowie.
     liczba_scian = sum(len(s.Faces) for s in bryly)
-    if liczba_scian > LIMIT_SCIAN:
-        raise ValueError(f'{nazwa}: model ma {liczba_scian} ścian, a granica to {LIMIT_SCIAN}. Zaznacz pojedynczą część albo wyłącz radełkowanie na czas rysunku.')
+    sprawdz_liczbe(liczba_scian, LIMIT_SCIAN)
     zestaw = bryly[0] if len(bryly) == 1 else Part.makeCompound(bryly)
     bb = zestaw.BoundBox
     przekatna = sqrt(bb.XLength ** 2 + bb.YLength ** 2 + bb.ZLength ** 2)
@@ -198,10 +198,12 @@ def figura(ksztalty, kierunek, x_kierunek, nazwa, rola='rzut', *, przekroj=None,
             postep(f'{nazwa}: siatka powierzchni ({tolerancja:.3g} mm)', i, razem)
 
     pelna, tolerancja = (None, None)
-    if liczba_scian <= LIMIT_SCIAN_CIENIOWANIA:
+    if cieniowanie and liczba_scian <= LIMIT_SCIAN_CIENIOWANIA:
         pelna, tolerancja = siatka_adaptacyjna([f for _, f in wpisy], odchylka,
                                                LIMIT_TROJKATOW, teseluj, postep_siatki)
-    if pelna is None:
+    if not cieniowanie:
+        pass   # rzut kreskowy obok kolorowego modelu; siatka byłaby policzona na darmo
+    elif pelna is None:
         uwagi.append(f'{nazwa}: pominięto światłocień (budżet lub błąd siatki); zachowano rzeczywiste krawędzie HLR.')
     elif tolerancja > odchylka:
         uwagi.append(f'{nazwa}: uproszczono wyłącznie siatkę cieniowania do odchyłki {tolerancja:.3g} mm; kontury bez zmian.')

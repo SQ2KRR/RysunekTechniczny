@@ -2,7 +2,17 @@
 from math import isfinite
 # Skale zalecane w PN-EN ISO 5455, od największej.
 SKALE = (20, 10, 5, 2, 1, .5, .2, .1, .05, .02, .01, .005, .002, .001)
-FORMATY = {'A4': (297,210), 'A3': (420,297)}
+FORMATY = {'A4': (297,210), 'A3': (420,297), 'ANSIA': (279.4,215.9), 'ANSIB': (431.8,279.4)}
+# Format dobierany automatycznie: szereg europejski albo amerykański, nigdy wymieszane.
+SZEREGI = {'Auto': ('A4','A3'), 'AutoANSI': ('ANSIA','ANSIB')}
+
+def formaty_do_wyboru(format_arkusza):
+    return SZEREGI.get(format_arkusza,(format_arkusza,))
+
+def nazwa_formatu(format_arkusza):
+    """Zapis w tabliczce."""
+    return format_arkusza.replace('ANSI','ANSI ')
+
 from rt_gost_pl import MARGINESY, SZEROKOSC, WYSOKOSC
 from rt_lwow_1931 import MARGINESY as MARGINESY_LWOW, SKALE_1931, SZEROKOSC as LWOW_W, WYSOKOSC as LWOW_H
 STYLE = {'lwow1931': MARGINESY_LWOW, 'gost': MARGINESY, 'warsztat':(5,5,5,5), 'iso':(20,10,10,10), 'lwow':(5,5,5,5), '1955':(5,5,5,5), '1980':(5,5,5,5), 'leonardo':(5,5,5,5), 'tesla':(5,5,5,5)}
@@ -48,7 +58,7 @@ def uklad(szer, wys, gleb, lewy, gora, przekroj, format_arkusza, styl='warsztat'
     if not all(isfinite(v) and v >= 0 for v in (szer,wys,gleb)) or max(szer,wys,gleb)<=0:
         raise ValueError('Nieprawidłowe rozmiary modelu.')
     l,p,t,b=STYLE[styl]
-    formaty=['A4','A3'] if format_arkusza=='Auto' else [format_arkusza]
+    formaty=formaty_do_wyboru(format_arkusza)
     skale = skale_stylu(styl) if skala is None else (skala,)
     # Preferujemy A4, jeżeli mieści rysunek w skali naturalnej lub większej.
     kandydaci=[]
@@ -101,7 +111,7 @@ def uklad_zwarty(szer, wys, gleb, lewy, gora, przekroj, format_arkusza,
     if skala is not None and (not isfinite(skala) or skala<=0):
         raise ValueError('Skala musi być dodatnia.')
     l,p,t,b=STYLE[styl]
-    formaty=['A4','A3'] if format_arkusza=='Auto' else [format_arkusza]
+    formaty=formaty_do_wyboru(format_arkusza)
     if przekroj and not lewy and not gora:
         return _para_przekroju(szer,wys,gleb,przekroj,formaty,styl,pion,skala,wypelnij,rezerwa,odstep_min,preferuj_mniejszy)
     prawa=max(gleb if lewy else 0, (gleb if przekroj=='Pionowy' else szer) if przekroj else 0)

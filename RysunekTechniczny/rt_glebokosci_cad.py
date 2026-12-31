@@ -5,6 +5,7 @@ Zaokrąglone naroże, sfazowany wlot albo otwór przecinający dno zostawiały
 kieszeń bez głębokości. Tutaj wystarczą: płaskie dno z wolną drogą do wlotu,
 wznosząca się przy nim ściana i płaska powierzchnia, od której wnękę wykonano.
 """
+from collections import defaultdict
 from dataclasses import dataclass
 
 from rt_objasnienia_cad import Uklad, _dot
@@ -50,9 +51,17 @@ def _kierunek_sciany(sasiad, n, dno):
     return tuple(round(a, 5) + 0. for a in _normalna(sasiad))
 
 
-def _kierunki_scian(ksztalt, dno_sciana, n, poziom):
-    sasiedzi = (f for f in ksztalt.Faces if not f.isSame(dno_sciana)
-                and any(e.isSame(k) for e in dno_sciana.Edges for k in f.Edges))
+def _sasiedztwo(ksztalt):
+    """{krawędź: ściany}. Liczone raz, bo przeglądanie wszystkich krawędzi dla każdego dna trwało minuty."""
+    wynik = defaultdict(list)
+    for f in ksztalt.Faces:
+        for e in f.Edges:
+            wynik[e.hashCode()].append(f)
+    return wynik
+
+
+def _kierunki_scian(sasiedztwo, dno_sciana, n, poziom):
+    sasiedzi = (f for e in dno_sciana.Edges for f in sasiedztwo[e.hashCode()] if not f.isSame(dno_sciana))
     return {_kierunek_sciany(f, n, poziom) for f in sasiedzi} - {None}
 
 
@@ -83,16 +92,22 @@ def _odkryte(ksztalt, sciana, n, wysokosc):
 def glebokosci(ksztalt):
     """Potwierdzone głębokości, po jednej na poziom i kierunek."""
     import Part
+    if len(ksztalt.Solids) != 1:
+        return []   # w zespole najwyższa ściana należy zwykle do innej części niż dno
+    sasiedztwo = _sasiedztwo(ksztalt)
     plaskie = [(f, _normalna(f)) for f in ksztalt.Faces if isinstance(f.Surface, Part.Plane)]
+    naroza = {}
+    for f, m in plaskie:
+        naroza.setdefault(tuple(_v(v.Point) for v in f.Vertexes), []).append((f, m))
+    wierzcholki = [_v(v.Point) for v in ksztalt.Vertexes]
     grupy, stopnie = {}, set()
     for n, punkty in dna_wnek(ksztalt):
         poziom = _dot(punkty[0], n)
-        wlot = max(_dot(_v(v.Point), n) for v in ksztalt.Vertexes)
-        if not any(_dot(m, n) > 1 - TOL and abs(_dot(_v(f.Vertexes[0].Point), n) - wlot) <= TOL for f, m in plaskie):
+        wlot = max(_dot(p, n) for p in wierzcholki)
+        if not any(_dot(m, n) > 1 - TOL and abs(_dot(p[0], n) - wlot) <= TOL for p, s in naroza.items() for _, m in s):
             continue  # rowek na walcu nie ma płaskiej bazy głębokości
-        sciana = next(f for f, m in plaskie if _dot(m, n) > 1 - TOL
-                      and tuple(_v(v.Point) for v in f.Vertexes) == punkty)
-        sciany = _kierunki_scian(ksztalt, sciana, n, poziom)
+        sciana = next(f for f, m in naroza[punkty] if _dot(m, n) > 1 - TOL)
+        sciany = _kierunki_scian(sasiedztwo, sciana, n, poziom)
         if not sciany or not _odkryte(ksztalt, sciana, n, wlot - poziom):
             continue
         klucz = tuple(round(a, 5) + 0. for a in (*n, poziom))

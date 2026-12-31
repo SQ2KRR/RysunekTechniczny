@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:freecad="http://www.freecadweb.org/wiki/index.php?title=Svg_Namespace" width="215.9mm" height="279.4mm" viewBox="0 0 215.9 279.4">
+<rect x="5" y="5" width="205.9" height="269.4" fill="none" stroke="black" stroke-width="0.7"/>
+<rect id="tabliczka-lwow1931" x="30.9" y="234.4" width="180" height="40" fill="none" stroke="black" stroke-width="0.6"/>
+<path d="M30.9 246.4L210.9 246.4" fill="none" stroke="black" stroke-width="0.4"/>
+<path d="M30.9 256.4L210.9 256.4" fill="none" stroke="black" stroke-width="0.2"/>
+<path d="M30.9 265.4L210.9 265.4" fill="none" stroke="black" stroke-width="0.2"/>
+<path d="M142.9 234.4L142.9 246.4" fill="none" stroke="black" stroke-width="0.2"/>
+<path d="M122.9 246.4L122.9 256.4" fill="none" stroke="black" stroke-width="0.2"/>
+<path d="M158.9 246.4L158.9 256.4" fill="none" stroke="black" stroke-width="0.2"/>
+<path d="M184.9 246.4L184.9 256.4" fill="none" stroke="black" stroke-width="0.2"/>
+<path d="M120.9 256.4L120.9 265.4" fill="none" stroke="black" stroke-width="0.2"/>
+<path d="M120.9 265.4L120.9 274.4" fill="none" stroke="black" stroke-width="0.2"/>
+<path d="M175.9 265.4L175.9 274.4" fill="none" stroke="black" stroke-width="0.2"/>
+<text x="32.4" y="237.5" font-family="STUDIO Kreslarskie 1931" font-style="normal" font-size="2.5">Nazwa przedmiotu</text>
+<text x="32.4" y="244.8" font-family="STUDIO Kreslarskie 1931" font-style="normal" font-size="5" freecad:editable="Nazwa"><tspan>—</tspan></text>
+<text x="144.4" y="237.5" font-family="STUDIO Kreslarskie 1931" font-style="normal" font-size="2.5">Nr rysunku</text>
+<text x="144.4" y="244.8" font-family="STUDIO Kreslarskie 1931" font-style="normal" font-size="5" freecad:editable="Numer"><tspan>—</tspan></text>
+<text x="32.4" y="249.5" font-family="STUDIO Kreslarskie 1931" font-style="normal" font-size="2.5">Materjał</text>
+<text x="32.4" y="254.8" font-family="STUDIO Kreslarskie 1931" font-style="normal" font-size="3.5" freecad:editable="Material"><tspan>—</tspan></text>
+<text x="124.4" y="249.5" font-family="STUDIO Kreslarskie 1931" font-style="normal" font-size="2.5">Podziałka</text>
+<text x="124.4" y="254.8" font-family="STUDIO Kreslarskie 1931" font-style="normal" font-size="3.5" freecad:editable="Skala"><tspan>—</tspan></text>
+<text x="160.4" y="249.5" font-family="STUDIO Kreslarskie 1931" font-style="normal" font-size="2.5">Format</text>
+<text x="160.4" y="254.8" font-family="STUDIO Kreslarskie 1931" font-style="normal" font-size="3.5" freecad:editable="Format"><tspan>—</tspan></text>
+<text x="186.4" y="249.5" font-family="STUDIO Kreslarskie 1931" font-style="normal" font-size="2.5">Arkusz</text>
+<text x="186.4" y="254.8" font-family="STUDIO Kreslarskie 1931" font-style="normal" font-size="3.5" freecad:editable="Arkusz"><tspan>—</tspan></text>
+<text x="32.4" y="259.5" font-family="STUDIO Kreslarskie 1931" font-style="normal" font-size="2.5">Tolerancje ogólne</text>
+<text x="32.4" y="263.8" font-family="STUDIO Kreslarskie 1931" font-style="normal" font-size="3.5" freecad:editable="Tolerancje"><tspan>—</tspan></text>
+<text x="122.4" y="259.5" font-family="STUDIO Kreslarskie 1931" font-style="normal" font-size="2.5">Obróbka</text>
+<text x="122.4" y="263.8" font-family="STUDIO Kreslarskie 1931" font-style="normal" font-size="3.5" freecad:editable="Technologia"><tspan>—</tspan></text>
+<text x="32.4" y="268.5" font-family="STUDIO Kreslarskie 1931" font-style="normal" font-size="2.5">Kreślił</text>
+<text x="32.4" y="272.8" font-family="STUDIO Kreslarskie 1931" font-style="normal" font-size="3.5" freecad:editable="Autor"><tspan>—</tspan></text>
+<text x="122.4" y="268.5" font-family="STUDIO Kreslarskie 1931" font-style="normal" font-size="2.5">Data</text>
+<text x="122.4" y="272.8" font-family="STUDIO Kreslarskie 1931" font-style="normal" font-size="3.5" freecad:editable="Data"><tspan>—</tspan></text>
+<text x="177.4" y="268.5" font-family="STUDIO Kreslarskie 1931" font-style="normal" font-size="2.5">Zmiana</text>
+<text x="177.4" y="272.8" font-family="STUDIO Kreslarskie 1931" font-style="normal" font-size="3.5" freecad:editable="Rewizja"><tspan>—</tspan></text>
+</svg>

@@ -113,6 +113,20 @@ def _oznaczenie_z_modelu(zrodlo, srednica, skok):
     return ''
 
 
+def plaszczyzny_osiowe(ksztalt, os):
+    """Położenia czół, odsadzeń i ścianek podcięć wzdłuż osi."""
+    import Part
+    from rt_rozpoznanie_cech import _dot, _v
+    return [os.rzut(_v(f.Surface.Position)) for f in ksztalt.Faces
+            if isinstance(f.Surface, Part.Plane) and abs(abs(_dot(_v(f.Surface.Axis), os.kierunek)) - 1) < 1e-6]
+
+
+def _do_plaszczyzny(ksztalt, os, t):
+    """Zwój kończy się o setne przed podcięciem; na rysunku liczy się płaszczyzna podcięcia."""
+    bliski = min(plaszczyzny_osiowe(ksztalt, os), key=lambda p: abs(p - t), default=t)
+    return bliski if abs(bliski - t) < .1 else t
+
+
 def wykryj(zrodlo, ksztalt):
     """Gwint zewnętrzny na osi głównej części albo None."""
     import Part
@@ -140,6 +154,7 @@ def wykryj(zrodlo, ksztalt):
     if not r.probnik.wewnatrz(tuz_pod):
         return None    # zwoje w otworze
     od, do = _zakres_zwojow(ksztalt, os, [*(h[2] for h in helisy), *(h[3] for h in helisy)])
+    od, do = (_do_plaszczyzny(ksztalt, os, t) for t in (od, do))
     lewy = skok < 0
     nazwa = _oznaczenie_z_modelu(zrodlo, 2 * promien, abs(skok)) or oznaczenie_metryczne(2 * promien, abs(skok), lewy)
     return GwintZewnetrzny(os, (od, do), round(2 * promien, 4), round(2 * rdzen, 4), round(abs(skok), 3), lewy, nazwa)
@@ -213,7 +228,10 @@ def uprosc(ksztalt, g):
     b = ksztalt.BoundBox
     daleko = b.DiagonalLength + 1
     konce = [g.os.rzut((v.Point.x, v.Point.y, v.Point.z)) for v in ksztalt.Vertexes]
-    od, do = max(g.zakres[0] - MARGINES, min(konce)), min(g.zakres[1] + MARGINES, max(konce))
+    # Przy płaszczyźnie podcięcia zapas zostawiłby cienki fałszywy schodek.
+    plaskie = plaszczyzny_osiowe(ksztalt, g.os)
+    zapas = [0. if any(abs(t - p) < 1e-6 for p in plaskie) else MARGINES for t in g.zakres]
+    od, do = max(g.zakres[0] - zapas[0], min(konce)), min(g.zakres[1] + zapas[1], max(konce))
     od, do = _caly_czop(ksztalt, g, od, do)
     pas = _walec(g.os, daleko, od, do)
     wycinek = ksztalt.common(pas)
