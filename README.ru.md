@@ -1,7 +1,7 @@
 <!-- Ten plik tworzy SQ2KRR/standard/zbuduj.py. Zmieniaj dane w SQ2KRR/standard/projekty/RysunekTechniczny.json. -->
 <p align="center"><img src="grafiki/naglowek.webp" width="100%" alt="Rysunek Techniczny"></p>
 
-# Rysunek Techniczny 1.7
+# Rysunek Techniczny (Технический чертёж) 1.8
 
 [Polski](README.md) · [English](README.en.md) · **Русский**
 
@@ -11,9 +11,9 @@
 
 | Версия | Состояние | Требования | Лицензия |
 |:---:|:---:|:---:|:---:|
-| 1.7 | для испытаний | FreeCAD 1.0+, TechDraw | [MIT](LICENSE) |
+| 1.8 | для испытаний | FreeCAD 1.0+, TechDraw | [MIT](LICENSE) |
 
-### [⬇ Скачать версию 1.7](https://github.com/SQ2KRR/RysunekTechniczny/raw/main/docs/downloads/RysunekTechniczny-1.7.zip)
+### [⬇ Скачать версию 1.8](https://github.com/SQ2KRR/RysunekTechniczny/raw/main/docs/downloads/RysunekTechniczny-1.8.zip)
 
 <table>
 <tr>
@@ -39,7 +39,7 @@
 
 1. Закройте FreeCAD и переместите прежнюю версию за пределы каталога `Mod`.
 2. Распакуйте папку `RysunekTechniczny` в `Mod`. Каталог данных покажет `App.getUserAppDataDir()` в консоли Python FreeCAD.
-3. Запустите FreeCAD и выберите верстак **Rysunek Techniczny**.
+3. Запустите FreeCAD и выберите верстак **Rysunek Techniczny (Технический чертёж)**.
 
 ## Первые шаги
 

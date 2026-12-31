@@ -6,7 +6,7 @@ class RysunekTechnicznyWorkbench(Gui.Workbench):
     # na etapie rejestracji potrzebne są jedynie FreeCADGui i biblioteka standardowa.
     MenuText = 'Rysunek Techniczny'
     ToolTip = 'Automatyczne rysunki wykonawcze na natywnym TechDraw'
-    WersjaStudio = '1.7'
+    WersjaStudio = '1.8'
 
     def __init__(self):
         # FreeCAD kompiluje InitGui.py z pełną ścieżką. Globalne __file__
@@ -15,6 +15,11 @@ class RysunekTechnicznyWorkbench(Gui.Workbench):
         plik = type(self).__init__.__code__.co_filename
         self.katalog_studio = os.path.dirname(os.path.abspath(plik))
         type(self).Icon = os.path.join(self.katalog_studio, 'ikona.svg')
+        try:
+            from rt_jezyk_wspolny import nazwa_z_dopiskiem
+            type(self).MenuText = nazwa_z_dopiskiem(self.MenuText)
+        except ImportError:
+            pass   # Niepełna instalacja: sama nazwa wystarczy, żeby środowisko było na liście.
 
     def Initialize(self):
         import FreeCADGui as Gui
@@ -32,19 +37,28 @@ class RysunekTechnicznyWorkbench(Gui.Workbench):
             import rt_panel
             Gui.addCommand('RT_Panel',rt_panel.PoleceniePanelu())
             skroty.insert(0,'RT_Panel')
-            self.appendMenu(tr('Rysunek techniczny'),['RT_Panel'])
+            self.appendMenu(self.MenuText,['RT_Panel'])
         except Exception as e:
             import FreeCAD as App
             App.Console.PrintWarning(tr('Panel niedostępny; zachowano klasyczne polecenia: '+str(e)+'\n'))
             skroty=polecenia
         Gui.addCommand('RT_Informacje', PolecenieInformacji())
-        self.appendMenu(tr('Rysunek techniczny'), ['RT_Informacje'])
+        self.appendMenu(self.MenuText, ['RT_Informacje'])
         self.appendToolbar(tr('Rysunek techniczny'),skroty)
         dostepne=set(polecenia) | set(Gui.listCommands())
         for nazwa,grupa in GRUPY:
             ids=[i for i,_ in grupa if i in dostepne]
-            if ids: self.appendMenu([tr('Rysunek techniczny'),tr(nazwa)],ids)
-        dodaj_menu_jezyka(self, tr('Rysunek techniczny'))
+            if ids: self.appendMenu([self.MenuText,tr(nazwa)],ids)
+        dodaj_menu_jezyka(self, self.MenuText)
+        # Wczytanie TechDraw odświeża tłumaczenia FreeCAD, a FreeCAD 26.3 psuje wtedy w menu
+        # polskie i rosyjskie litery. Ponowne zbudowanie menu przywraca napisy.
+        from PySide import QtCore
+        QtCore.QTimer.singleShot(0, self._odswiez_menu)
+
+    @staticmethod
+    def _odswiez_menu():
+        import FreeCADGui as Gui
+        Gui.activeWorkbench().reloadActive()
 
     def Activated(self):
         try:

@@ -1,5 +1,11 @@
 # Historia zmian
 
+## 1.8 — 31.12.2026
+
+- Po angielsku i rosyjsku obok polskiej nazwy jest dopisek, co dodatek robi: **Rysunek Techniczny (Technical Drawing)**. Widać go na liście środowisk, w menu i na stronie projektu. Po polsku nazwa jest bez zmian.
+- Polskie i rosyjskie litery w menu dodatku są poprawne od pierwszego otwarcia. Wcześniej FreeCAD pokazywał na przykład „Arkusz i ukÅ‚ad”.
+- Rysunki są takie same jak w 1.7.
+
 ## 1.7 — 31.12.2026
 
 - **Rysunek powstaje także z dużych modeli.** Wcześniej statyw z moletowanymi pokrętłami (2772 ściany) kończył się komunikatem „Ponad 2000 ścian” albo „Przekroczono limit ścian dla projekcji HLR”. Teraz limit to 12 000 ścian. Ten statyw przechodzi we wszystkich ośmiu stylach.
