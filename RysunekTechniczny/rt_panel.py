@@ -30,6 +30,7 @@ from rt_przeplyw_studio import wybierz_arkusz, dane_po_zmianie, opis_przyczyny
 import rt_kaliber as K
 import rt_studio_ui as S
 import rt_wyglad_okna as okna
+from rt_panel_wspolny import OpisOpcji, PrzelacznikTrybu
 
 _panel=None
 STYLE_PLANSZ=('leonardo','tesla','edison','plakat')
@@ -108,6 +109,11 @@ class Panel(Q.QDockWidget):
         from pathlib import Path
         self.naglowek=okna.Naglowek('Rysunek Techniczny',tr('Rysunki warsztatowe • plansze epok')+' · '+WERSJA,Path(__file__).with_name('ikona.svg'))
         uklad_k.addWidget(self.naglowek)
+        # Przełącznik wspólny dla dodatków SQ2KRR: Prosty to cztery kroki, Zaawansowany odsłania wszystkie nastawy.
+        self.tryb=PrzelacznikTrybu(self.pref.GetBool('TrybZaawansowany',self.pref.GetBool('RozwinWiecejV10',False)),
+                                   tr('Cztery kroki: model, styl, najważniejsze ustawienia i podgląd. Pozostałe nastawy zachowują swoje wartości.'),
+                                   tr('Dodatkowo wszystkie pola tabliczki, kierunki rzutów, ramka, siatka, odbitki, teksty planszy oraz narzędzia dokumentacji wykonawczej.'))
+        pas=Q.QHBoxLayout(); pas.setContentsMargins(8,8,8,0); pas.addWidget(self.tryb); uklad_k.addLayout(pas)
         self.status=S.Komunikat('Wybierz model i styl, następnie generuj.'); self.status.setTextFormat(QtCore.Qt.PlainText)
         w=Q.QWidget(); u=Q.QVBoxLayout(w); u.setContentsMargins(8,8,8,0); u.addWidget(self.status)
         self.opis_postepu=S.rola(Q.QLabel(''),'opis'); self.opis_postepu.setWordWrap(True); u.addWidget(self.opis_postepu)
@@ -128,6 +134,7 @@ class Panel(Q.QDockWidget):
         obszar=Q.QScrollArea(); self.obszar_ustawien=obszar; obszar.setWidgetResizable(True); obszar.setHorizontalScrollBarPolicy(QtCore.Qt.ScrollBarAsNeeded)
         obszar.setFrameShape(Q.QFrame.NoFrame); uklad_k.addWidget(obszar,1)
         zaw=Q.QWidget(); obszar.setWidget(zaw); self.uklad=Q.QVBoxLayout(zaw); self.uklad.setContentsMargins(8,8,8,8); self.uklad.setSpacing(8)
+        opis_opcji=Q.QHBoxLayout(); opis_opcji.setContentsMargins(8,4,8,0); opis_opcji.addWidget(OpisOpcji(korzen)); uklad_k.addLayout(opis_opcji)
         self.pasek=S.PasekAkcji(); uklad_k.addWidget(self.pasek)
         self.glowny=self.pasek.glowny('Opracuj rysunek','Tworzy natywny arkusz TechDraw z zaznaczonej bryły według kroków 1–4. Style epok tworzą także planszę prezentacyjną.')
         self.glowny.clicked.connect(self.opracuj_rysunek)
@@ -154,6 +161,8 @@ class Panel(Q.QDockWidget):
             self.uklad=glowny_uklad
         for k in (self.krok_danych,self.krok3,self.krok4,self.krok5): k.numer.hide()
         self.krok_zaawansowane()
+        self.tryb.toggled.connect(self.ustaw_tryb)
+        self.ustaw_tryb(self.tryb.isChecked())
         self.wypelnij_podstawowe()
         # Długie nazwy w rozwijanych listach nie powinny poszerzać całej karty.
         for lista in (self.ramka, self.kolor_odbitki, self.kolor_plakatu):
@@ -208,6 +217,7 @@ class Panel(Q.QDockWidget):
         self.wiecej_pol.hide()
         b=Q.QToolButton(); self.przycisk_wiecej_pol=b; b.setText(tr('Więcej pól tabliczki')); b.setCheckable(True); b.setArrowType(QtCore.Qt.RightArrow); b.setToolButtonStyle(QtCore.Qt.ToolButtonTextBesideIcon)
         b.toggled.connect(lambda v:(self.wiecej_pol.setVisible(v),b.setArrowType(QtCore.Qt.DownArrow if v else QtCore.Qt.RightArrow)))
+        b.setToolTip(tr('Pokazuje i chowa rzadziej wypełniane pola tabliczki. Ukryte pola zachowują wpisane wartości.'))
         f.addRow(b); f.addRow(self.wiecej_pol)
         from rt_dane_tabliczki import domyslne, KLUCZE_PREFERENCJI
         dane=domyslne('',date.today().isoformat())
@@ -258,6 +268,7 @@ class Panel(Q.QDockWidget):
         fa.addRow(tr('Format'),fmt)
         ori=S.Segmenty([('L','Poziomo'),('P','Pionowo')],'P' if self.pion.isChecked() else 'L')
         ori.zmieniono.connect(lambda v:self.pion.setChecked(v=='P')); self.pion.toggled.connect(lambda v:ori.ustaw('P' if v else 'L'))
+        ori.setToolTip(tr('Ułożenie arkusza. Poziomo mieści szersze układy rzutów, pionowo wyższe części i dłuższe tabliczki.'))
         fa.addRow(tr('Orientacja'),ori)
         skala=S.Segmenty([('0','Zalecana'),('1','Wypełnij'),('2','Ręczna')],str(self.tryb_skali.currentIndex()))
         skala.zmieniono.connect(lambda v:self.tryb_skali.setCurrentIndex(int(v))); self.tryb_skali.currentIndexChanged.connect(lambda i:skala.ustaw(str(i)))
@@ -431,6 +442,7 @@ class Panel(Q.QDockWidget):
         self.wersja_pn.setToolTip(tr('Nowy arkusz do weryfikacji. Biały papier, metoda E, zalecana podziałka. Auto i A3 w poziomie. A4 również w pionie. Ustawienia robocze pozostaną bez zmian.'))
         self.wersja_pn.clicked.connect(lambda *_: self.analiza_modelu(tryb='auto',pn=True))
         self.kontrola_pn=Q.QPushButton(tr('Tabliczka i kontrola PN-EN…'))
+        self.kontrola_pn.setToolTip(tr('Otwiera tabliczkę osobnego rysunku PN-EN do uzupełnienia, a potem pokazuje wynik kontroli tego arkusza. Działa na stronie utworzonej przyciskiem powyżej.'))
         self.kontrola_pn.clicked.connect(self.sprawdz_pn)
         f.addRow(self.wersja_pn)
         f.addRow(self.kontrola_pn)
@@ -438,6 +450,7 @@ class Panel(Q.QDockWidget):
         self.pion=Q.QCheckBox(tr('Pionowo')); self.pion.setChecked(self.pref.GetBool('Pion',False)); self.pion.hide()
         orient=S.Segmenty([('L','Poziomo'),('P','Pionowo')],'P' if self.pion.isChecked() else 'L')
         orient.zmieniono.connect(lambda v:self.pion.setChecked(v=='P')); self.pion.toggled.connect(lambda v:orient.ustaw('P' if v else 'L'))
+        orient.setToolTip(tr('Ułożenie arkusza. Poziomo mieści szersze układy rzutów, pionowo wyższe części i dłuższe tabliczki.'))
         f.addRow(tr('Orientacja'),orient)
         self.tryb_skali=Q.QComboBox(); self.tryb_skali.addItems([tr(n) for n in ['Auto — zalecane','Auto — wypełnienie','Ręczna']])
         self.tryb_skali.setToolTip(tr('Zalecane: podziałka z szeregu PN-EN ISO 5455 (lub szeregu profilu). Wypełnienie: dowolna podziałka wypełniająca arkusz. Ręczna: suwak poniżej.'))
@@ -445,6 +458,7 @@ class Panel(Q.QDockWidget):
         self.suwak=S.Suwak(QtCore.Qt.Horizontal); self.suwak.setRange(10,500); self.suwak.setValue(100)
         self.procent=Q.QSpinBox(); self.procent.setRange(10,500); self.procent.setSuffix(' %'); self.procent.setValue(100)
         w=Q.QWidget(); h=Q.QHBoxLayout(w); h.setContentsMargins(0,0,0,0); h.addWidget(self.suwak,1); h.addWidget(self.procent); f.addRow('',w)
+        w.setToolTip(tr('Podziałka ręczna w procentach: 100% to 1:1, 50% to 1:2, 200% to 2:1. Działa po wybraniu podziałki „Ręczna”.'))
         zapisana=self.pref.GetString('SkalaV7','Auto')
         if zapisana=='Auto – wypełnij arkusz': self.tryb_skali.setCurrentIndex(1)
         elif zapisana!='Auto':
@@ -486,13 +500,15 @@ class Panel(Q.QDockWidget):
         self.papiery=Q.QWidget()
         rzad=Q.QHBoxLayout(self.papiery)
         rzad.setContentsMargins(0,0,0,0)
-        for kod,opis in [('5','Kratka 5 mm'),('1','Milimetrowy'),('brak','Gładki')]:
-            przycisk=Q.QPushButton(tr(opis))
+        for kod,opis,dymek in [('5','Kratka 5 mm','Papier w kratkę 5 mm w niebieskich barwach zeszytu.'),
+                               ('1','Milimetrowy','Papier milimetrowy w pomarańczowych barwach.'),('brak','Gładki','Papier bez siatki.')]:
+            przycisk=Q.QPushButton(tr(opis)); przycisk.setToolTip(tr(dymek))
             przycisk.clicked.connect(lambda _,typ=kod:self.papier_roboczy(typ))
             rzad.addWidget(przycisk)
         f.addRow(self.papiery)
         f.addRow(tr('Siatka'),self.siatka)
         self.przycisk_papieru=Q.QPushButton(tr('Papier i kolory siatki…'))
+        self.przycisk_papieru.setToolTip(tr('Otwiera okno papieru i siatki arkusza: rodzaj siatki i jej barwy.'))
         def dobierz_papier(*_):
             from rt_papier_qt import edytuj_arkusz
             edytuj_arkusz(self)
@@ -502,6 +518,7 @@ class Panel(Q.QDockWidget):
         f.addRow(self.siatka_druk)
         for sygnal in (self.metoda.currentIndexChanged,self.siatka.currentIndexChanged,self.siatka_druk.toggled): sygnal.connect(self.zmieniono_podklad)
         self.zmien_ramke_arkusza=Q.QPushButton(tr('Zastosuj ramkę i siatkę do arkusza'))
+        self.zmien_ramke_arkusza.setToolTip(tr('Zmienia ramkę i siatkę zaznaczonego arkusza. Rzuty i wymiary zostają bez zmian.'))
         self.zmien_ramke_arkusza.clicked.connect(self.zastosuj_ramke); f.addRow(self.zmien_ramke_arkusza)
         from rt_odbitka_epoki import PROFILY_KOLORU
         self.kolor_odbitki=Q.QComboBox()
@@ -511,6 +528,7 @@ class Panel(Q.QDockWidget):
         self.kolor_odbitki.currentIndexChanged.connect(lambda _:self.pref.SetString('KolorOdbitki',self.kolor_odbitki.currentData()))
         f.addRow(tr('Kolor odbitki'),self.kolor_odbitki)
         self.przycisk_odbitki=Q.QPushButton(tr('Podgląd i zapis odbitki…')); self.przycisk_odbitki.clicked.connect(self.kolorowa_odbitka); f.addRow(self.przycisk_odbitki)
+        self.przycisk_odbitki.setToolTip(tr('Pokazuje kolorową kopię gotowego arkusza w wybranym kolorze odbitki i pozwala zapisać ją jako obraz. Arkusz zostaje bez zmian.'))
 
 
     def krok_plansza(self):
@@ -597,6 +615,7 @@ class Panel(Q.QDockWidget):
         r=Q.QHBoxLayout(); self.auto_podglad=S.przelacznik('Na bieżąco',self.pref.GetBool('PodgladNaBiezacoBeta3',False),'Odświeża podgląd po każdej zmianie ustawień (z opóźnieniem 0,7 s).')
         self.auto_podglad.toggled.connect(lambda v:(self.pref.SetBool('PodgladNaBiezacoBeta3',v), self.zaplanuj_podglad() if v else self.timer_podgladu.stop()))
         b=Q.QPushButton(tr('Odśwież')); b.clicked.connect(lambda:self.odswiez_podglad(True)); b2=Q.QPushButton(tr('Powiększ')); b2.clicked.connect(self.powieksz_podglad)
+        b.setToolTip(tr('Rysuje podgląd arkusza od nowa z bieżących ustawień.')); b2.setToolTip(tr('Otwiera podgląd w osobnym, dużym oknie.'))
         r.addWidget(self.auto_podglad,1); r.addWidget(b); r.addWidget(b2); k.uklad.addLayout(r)
         r=Q.QHBoxLayout()
         b=Q.QPushButton(tr('Arkusz w oknie')); b.setToolTip(tr('Otwiera arkusz (zaznaczony albo ostatnio opracowany) w głównym polu pracy, cały w oknie.'))
@@ -607,6 +626,14 @@ class Panel(Q.QDockWidget):
         self.info=S.opis(''); k.uklad.addWidget(self.info)
         self.podglad_ukladu=Q.QLabel(); self.podglad_ukladu.hide()  # zgodność ze starszym kodem
 
+    def ustaw_tryb(self, zaawansowany):
+        """Prosty zostawia kroki 1–4; Zaawansowany pokazuje karty „Więcej ustawień” i „Zaawansowane”. Nastawy ukrytych kart nadal działają."""
+        self.pref.SetBool('TrybZaawansowany',bool(zaawansowany))
+        for karta in (self.krok_wiecej,self.krok_z):
+            karta.setVisible(zaawansowany)
+        if zaawansowany and not self.krok_wiecej.przycisk.isChecked() and not self.krok_z.przycisk.isChecked():
+            self.krok_wiecej.otworz(True)      # przełączenie ma coś pokazać, a nie zostawić dwie zwinięte karty
+
     def krok_zaawansowane(self):
         k=S.Krok('','Zaawansowane',self.pref.GetBool('RozwinZaawansowane',False)); self.uklad.addWidget(k); self.krok_z=k
         k.przelaczono.connect(lambda v:self.pref.SetBool('RozwinZaawansowane',v))
@@ -614,6 +641,7 @@ class Panel(Q.QDockWidget):
         u.addWidget(S.etykieta_sekcji('Opracowanie dokumentacji wykonawczej'))
         u.addWidget(self.tryb_pracy); self.tryb_pracy.show()
         b=Q.QPushButton(tr('Utwórz nowy arkusz z aktualnych ustawień')); b.clicked.connect(self.nowy_arkusz_z_ustawien); u.addWidget(b)
+        b.setToolTip(tr('Tworzy kolejny arkusz z bieżącego modelu i ustawień panelu. Istniejące arkusze zostają bez zmian.'))
         r=Q.QHBoxLayout()
         b=Q.QPushButton(tr('Analizuj model 3D…')); b.setToolTip(tr('Analiza B-Rep: walce, otwory, stopnie; propozycja rzutów i przekrojów do zatwierdzenia.')); b.clicked.connect(self.analiza_modelu); r.addWidget(b)
         b=Q.QPushButton(tr('Arkusz z wybranych rzutów…')); b.setToolTip(tr('Z istniejącego arkusza wybierz dokładny zestaw rzutów wykonawczych. Poprzedni arkusz i wymiary pozostają bez zmian.')); b.clicked.connect(self.rzuty_wykonawcze); r.addWidget(b)
@@ -640,6 +668,7 @@ class Panel(Q.QDockWidget):
         self.papier=Q.QComboBox()
         for kk,n in [('epoka','Według epoki'),('bialy','Biały'),('krem','Kremowy'),('kalka','Kalka'),('niebieski','Niebieski')]: self.papier.addItem(tr(n),kk)
         f.addRow(tr('Papier'),self.papier)
+        self.papier.setToolTip(tr('Barwa papieru arkusza wykonawczego. „Według epoki” bierze papier z wybranego stylu rysunku.'))
         self.postarzenie=S.Suwak(QtCore.Qt.Horizontal); self.postarzenie.setRange(0,100)
         self.postarzenie_liczba=Q.QSpinBox(); self.postarzenie_liczba.setRange(0,100); self.postarzenie_liczba.setSuffix(' %')
         w2=Q.QWidget(); u2=Q.QHBoxLayout(w2); u2.setContentsMargins(0,0,0,0); u2.addWidget(self.postarzenie,1); u2.addWidget(self.postarzenie_liczba); f.addRow(tr('Odcień papieru'),w2); w2.setToolTip(tr('0% — biały, 100% — pełny odcień wybranego papieru.'))
@@ -650,20 +679,25 @@ class Panel(Q.QDockWidget):
         w4=Q.QWidget(); u4=Q.QHBoxLayout(w4); u4.setContentsMargins(0,0,0,0); u4.addWidget(self.charakter,1); u4.addWidget(liczba); f.addRow(tr('Oprawa epoki'),w4)
         w4.setToolTip(tr('0% — zwykła rama, 100% — pełna oprawa historyczna arkusza. Bez zmian geometrii.'))
         self.atrament=Q.QPushButton(); self.atrament.clicked.connect(self.wybierz_atrament); f.addRow(tr('Atrament'),self.atrament)
+        self.atrament.setToolTip(tr('Barwa linii i tekstów arkusza. Kliknij, żeby wybrać inną.'))
         self.pismo=Q.QFontComboBox(); f.addRow(tr('Pismo'),self.pismo)
-        self.wysokosc=self.suwak_mm(f,'Pismo wymiarów',18,70,10,1)
-        self.kontur=self.suwak_mm(f,'Kontur',10,140,100,2)
-        self.grubosc_ukrytych=self.suwak_mm(f,'Linie ukryte',10,140,100,2)
-        self.grubosc_wymiarow=self.suwak_mm(f,'Linie wymiarowe',10,140,100,2)
+        self.pismo.setToolTip(tr('Krój pisma wymiarów i opisów na nowym arkuszu wykonawczym.'))
+        self.wysokosc=self.suwak_mm(f,'Pismo wymiarów',18,70,10,1,'Wysokość pisma wymiarów i opisów w milimetrach na papierze.')
+        self.kontur=self.suwak_mm(f,'Kontur',10,140,100,2,'Grubość linii widocznych krawędzi.')
+        self.grubosc_ukrytych=self.suwak_mm(f,'Linie ukryte',10,140,100,2,'Grubość linii krawędzi niewidocznych.')
+        self.grubosc_wymiarow=self.suwak_mm(f,'Linie wymiarowe',10,140,100,2,'Grubość linii wymiarowych, pomocniczych i osi.')
         self._edytory_stylizacji=tuple(f.itemAt(i,Q.QFormLayout.FieldRole).widget()
             for i in range(f.rowCount()) if f.itemAt(i,Q.QFormLayout.FieldRole) is not None
             and f.itemAt(i,Q.QFormLayout.FieldRole).widget() is not None)
         self.stylizuj=S.przelacznik('Stosuj wygląd do nowych rysunków',self.pref.GetBool('Stylizuj',False),'Własne grubości, pismo i papier w nowym arkuszu wykonawczym.'); f.addRow(self.stylizuj)
         siatka=Q.QGridLayout()
-        for i,(t,fn) in enumerate((('Przywróć ustawienia epoki',lambda _=False:self.ustaw_wyglad(domyslny(self.styl))),('Czysty papier, czarny tusz',self.czysty_wyglad),
-                                    ('Zapisz profil…',self.zapisz_profil),('Wczytaj profil…',self.wczytaj_profil),
-                                    ('Odczytaj z arkusza',self.odczytaj_wyglad),('Zastosuj do arkusza',self.wyglad_arkusza))):
-            b=Q.QPushButton(tr(t)); b.clicked.connect(fn); siatka.addWidget(b,i//2,i%2)
+        for i,(t,fn,o) in enumerate((('Przywróć ustawienia epoki',lambda _=False:self.ustaw_wyglad(domyslny(self.styl)),'Wraca do papieru, atramentu, pisma i grubości linii wybranego stylu rysunku.'),
+                                      ('Czysty papier, czarny tusz',self.czysty_wyglad,'Biały papier bez odcienia i oprawy, czarny atrament. Grubości linii i pismo zostają.'),
+                                      ('Zapisz profil…',self.zapisz_profil,'Zapisuje bieżący wygląd arkusza do pliku JSON.'),
+                                      ('Wczytaj profil…',self.wczytaj_profil,'Wczytuje wygląd arkusza z pliku JSON zapisanego wcześniej.'),
+                                      ('Odczytaj z arkusza',self.odczytaj_wyglad,'Ustawia pola wyglądu według zaznaczonego arkusza.'),
+                                      ('Zastosuj do arkusza',self.wyglad_arkusza,'Nadaje zaznaczonemu arkuszowi wygląd ustawiony powyżej. Rzuty i wymiary zostają bez zmian.'))):
+            b=Q.QPushButton(tr(t)); b.setToolTip(tr(o)); b.clicked.connect(fn); siatka.addWidget(b,i//2,i%2)
             if t=='Zastosuj do arkusza': self.przycisk_wyglad_arkusza=b
         u.addLayout(siatka)
         u.addWidget(S.etykieta_sekcji('Plansza i odbitki'))
@@ -677,10 +711,12 @@ class Panel(Q.QDockWidget):
         r=Q.QHBoxLayout(); self.archiwalne=Q.QComboBox()
         for kk,n in ARCHIWALNE: self.archiwalne.addItem(tr(n),kk)
         b=Q.QPushButton(tr('Użyj')); b.clicked.connect(lambda:self.wybierz_styl(self.archiwalne.currentData()))
+        b.setToolTip(tr('Przełącza styl rysunku na wybrany profil archiwalny.'))
         self.archiwalne.setToolTip(tr('Starsze profile zachowane dla zgodności z zapisanymi dokumentami; nie są dalej rozwijane.'))
         r.addWidget(self.archiwalne,1); r.addWidget(b); u.addLayout(r)
         u.addWidget(S.etykieta_sekcji('Wszystkie narzędzia'))
         self.szukaj=Q.QLineEdit(); self.szukaj.setPlaceholderText(tr('Szukaj polecenia…')); self.szukaj.setClearButtonEnabled(True); u.addWidget(self.szukaj)
+        self.szukaj.setToolTip(tr('Wpisz część nazwy polecenia. Lista poniżej pokaże pasujące; dwuklik uruchamia polecenie.'))
         self.lista_polecen=Q.QListWidget(); self.lista_polecen.setMaximumHeight(170); u.addWidget(self.lista_polecen)
         self.lista_polecen.itemActivated.connect(lambda it:self.polecenie(it.data(QtCore.Qt.UserRole)))
         self.szukaj.textChanged.connect(self.filtruj_polecenia); self.filtruj_polecenia('')
@@ -1193,11 +1229,12 @@ class Panel(Q.QDockWidget):
             self.odswiez()
         self.wykonaj('Pobranie gabarytów',akcja)
 
-    def suwak_mm(self,f,nazwa,minimum,maksimum,dzielnik,cyfry):
+    def suwak_mm(self,f,nazwa,minimum,maksimum,dzielnik,cyfry,opis=''):
         suwak=S.Suwak(QtCore.Qt.Horizontal); suwak.setRange(minimum,maksimum)
         pole=Q.QDoubleSpinBox(); pole.setDecimals(cyfry); pole.setRange(minimum/dzielnik,maksimum/dzielnik); pole.setSingleStep(1/dzielnik); pole.setSuffix(tr(' mm'))
         suwak.valueChanged.connect(lambda v:pole.setValue(v/dzielnik)); pole.valueChanged.connect(lambda v:suwak.setValue(round(v*dzielnik)))
         w=Q.QWidget(); u=Q.QHBoxLayout(w); u.setContentsMargins(0,0,0,0); u.addWidget(suwak,1); u.addWidget(pole); f.addRow(tr(nazwa),w)
+        w.setToolTip(tr(opis))
         return pole
 
     def papier_roboczy(self,typ):

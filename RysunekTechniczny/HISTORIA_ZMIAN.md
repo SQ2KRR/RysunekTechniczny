@@ -1,5 +1,15 @@
 # Historia zmian
 
+## 3.0 — 1.01.2027
+
+Numer 3.0, bo zmienia się obsługa panelu. Rysunki są takie same jak w 2.5.
+
+- **Przełącznik Prosty | Zaawansowany** pod nagłówkiem, taki sam jak w pozostałych dodatkach. Prosty chowa karty **Więcej ustawień** i **Zaawansowane**; ich nastawy dalej działają.
+- **Co robi to ustawienie?** Pasek nad przyciskami opisuje pole, na którym stoi mysz albo kursor. Działa także przy wyłączonych dymkach i daje się zwinąć.
+- **Każde pole i przycisk ma opis.** Brakowało go przy 32 kontrolkach, między innymi przy orientacji arkusza, ręcznej podziałce, papierze i suwakach planszy. Pilnuje tego test.
+- **Opracuj rysunek** stoi pierwszy i ma całą szerokość panelu, a **Zapisz jako…** i **PNG…** są pod nim.
+- Sprawdzono w FreeCAD 26.3 pod Linuksem, w oknie na wirtualnym ekranie. Nie sprawdzono w Windows, we Flatpaku ani w starszych wersjach FreeCAD. Niczego nie wydrukowano.
+
 ## 2.5 — 31.12.2026
 
 - **Cale działają także w polskim FreeCAD.** Dodatek szukał układu cali po angielskiej nazwie, a po polsku nazywa się on „Dziesiętny brytyjski”. Rysunek zostawał w milimetrach i kończył się błędem `StopIteration`. Teraz język FreeCAD nie ma znaczenia.

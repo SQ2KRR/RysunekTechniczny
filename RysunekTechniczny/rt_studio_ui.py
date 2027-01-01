@@ -81,6 +81,7 @@ class Krok(Q.QFrame):
         self.przycisk.setToolButtonStyle(C.Qt.ToolButtonTextBesideIcon)
         self.przycisk.setArrowType(C.Qt.DownArrow if otwarty else C.Qt.RightArrow)
         self.przycisk.setCheckable(True); self.przycisk.setChecked(otwarty)
+        self.przycisk.setToolTip(tr('Zwija i rozwija ten krok. Zwinięty krok zachowuje swoje ustawienia.'))
         self.streszczenie = rola(Q.QLabel(), 'streszczenie'); self.streszczenie.setAlignment(C.Qt.AlignRight | C.Qt.AlignVCenter)
         self.streszczenie.setSizePolicy(Q.QSizePolicy.Ignored, Q.QSizePolicy.Preferred)
         g.addWidget(self.numer); g.addWidget(self.przycisk); g.addWidget(self.streszczenie, 1); u.addLayout(g)
@@ -255,14 +256,15 @@ def svg_na_obraz(svg, szerokosc_px, tlo=C.Qt.white):
 
 
 class PasekAkcji(Q.QFrame):
-    """Stały pasek u dołu panelu: jedna akcja główna, do dwóch pomocniczych."""
+    """Stały pasek u dołu panelu, jak w pozostałych dodatkach SQ2KRR: akcja główna na całą szerokość, pod nią rząd pomocniczych."""
 
     def __init__(self):
         super().__init__(); rola(self, 'akcje')
-        self.u = Q.QHBoxLayout(self); self.u.setContentsMargins(8, 8, 8, 8); self.u.setSpacing(6)
+        self.pion = Q.QVBoxLayout(self); self.pion.setContentsMargins(8, 8, 8, 8); self.pion.setSpacing(6)
+        self.u = Q.QHBoxLayout(); self.u.setSpacing(6); self.pion.addLayout(self.u)
 
     def glowny(self, tekst, opis=''):
-        b = rola(Q.QPushButton(tr(tekst)), 'glowny'); b.setToolTip(tr(opis)); self.u.addWidget(b, 2); return b
+        b = rola(Q.QPushButton(tr(tekst)), 'glowny'); b.setToolTip(tr(opis)); self.pion.insertWidget(0, b); return b
 
     def pomocniczy(self, tekst, opis=''):
         b = Q.QPushButton(tr(tekst)); b.setToolTip(tr(opis)); self.u.addWidget(b, 1); return b

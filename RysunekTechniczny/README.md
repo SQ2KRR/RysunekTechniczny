@@ -1,4 +1,4 @@
-# Rysunek Techniczny 2.5
+# Rysunek Techniczny 3.0
 
 **Wydanie · SQ2KRR · FreeCAD · PL / EN / RU**
 
@@ -15,8 +15,12 @@ Wymagany jest FreeCAD z TechDraw (sprawdzono 26.3.0), z dołączonym Pythonem i 
    ```
 
 2. Zamknij FreeCAD. Przenieś poprzednią wersję dodatku **poza** katalog `Mod` (samo przemianowanie wewnątrz `Mod` zostawia drugą kopię programu).
-3. Rozpakuj **RysunekTechniczny-2.5.zip** do `Mod`. Musi istnieć plik `Mod/RysunekTechniczny/InitGui.py`.
+3. Rozpakuj **RysunekTechniczny-3.0.zip** do `Mod`. Musi istnieć plik `Mod/RysunekTechniczny/InitGui.py`.
 4. Uruchom FreeCAD i wybierz środowisko **Rysunek Techniczny**. Panel otworzysz też z menu **Rysunek techniczny → Panel Rysunek Techniczny**.
+
+## Panel: tryb prosty i zaawansowany (od 3.0)
+
+Pod nagłówkiem jest przełącznik **Prosty | Zaawansowany**, taki sam jak w pozostałych dodatkach SQ2KRR. Prosty chowa karty **Więcej ustawień** i **Zaawansowane**; ich nastawy dalej działają. Pasek **Co robi to ustawienie?** nad przyciskami opisuje pole, na którym stoi mysz albo kursor, także przy wyłączonych dymkach. Główny przycisk stoi pierwszy, a **Zapisz jako…** i **PNG…** są pod nim.
 
 ## Pierwszy rysunek
 
@@ -66,11 +70,11 @@ Od 150 ścian molet jest umowny: gładki zarys, cienki wzór i podpis z podział
 
 ## English quick start
 
-**Rysunek Techniczny 2.5** creates editable TechDraw sheets from 3D models in FreeCAD: views, sections, isometric views, dimensions and B-Rep feature recognition (holes, threads from PartDesign::Hole, knurling from Surface Studio metadata, splines, hole patterns) with leader callouts. It also renders Leonardo, Tesla and Edison style plates and a poster. It works offline.
+**Rysunek Techniczny 3.0** creates editable TechDraw sheets from 3D models in FreeCAD: views, sections, isometric views, dimensions and B-Rep feature recognition (holes, threads from PartDesign::Hole, knurling from Surface Studio metadata, splines, hole patterns) with leader callouts. It also renders Leonardo, Tesla and Edison style plates and a poster. It works offline.
 
-1. Close FreeCAD, move any previous copy outside `Mod`, extract **RysunekTechniczny-2.5.zip** so that `Mod/RysunekTechniczny/InitGui.py` exists.
+1. Close FreeCAD, move any previous copy outside `Mod`, extract **RysunekTechniczny-3.0.zip** so that `Mod/RysunekTechniczny/InitGui.py` exists.
 2. Start FreeCAD, choose **Rysunek Techniczny**, select the finished solid or Body.
-3. Pick a style, fill **Essential settings**, press the main button. Everything else is under **More settings** and **Advanced**.
+3. Pick a style, fill **Essential settings**, press the main button. Everything else is under **More settings** and **Advanced**, shown after you switch the panel from **Simple** to **Advanced**.
 4. Read the operation details and check the drawing before manufacturing.
 
 **Drawing for: USA** sets third-angle projection, inches, ANSI sheets and ASME Y14.5 notation with one click. Large knurled models are simplified automatically; change the limits in **☰ → Calculation limits**.

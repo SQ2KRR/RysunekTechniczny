@@ -1,7 +1,7 @@
 <!-- Ten plik tworzy SQ2KRR/standard/zbuduj.py. Zmieniaj dane w SQ2KRR/standard/projekty/RysunekTechniczny.json. -->
 <p align="center"><img src="grafiki/naglowek.webp" width="100%" alt="Rysunek Techniczny"></p>
 
-# Rysunek Techniczny (Технический чертёж) 2.5
+# Rysunek Techniczny (Технический чертёж) 3.0
 
 [Polski](README.md) · [English](README.en.md) · **Русский**
 
@@ -11,9 +11,9 @@
 
 | Версия | Состояние | Требования | Лицензия |
 |:---:|:---:|:---:|:---:|
-| 2.5 | для испытаний | FreeCAD 1.0+, TechDraw | [MIT](LICENSE) |
+| 3.0 | для испытаний | FreeCAD 1.0+, TechDraw | [MIT](LICENSE) |
 
-### [⬇ Скачать версию 2.5](https://github.com/SQ2KRR/RysunekTechniczny/raw/main/docs/downloads/RysunekTechniczny-2.5.zip)
+### [⬇ Скачать версию 3.0](https://github.com/SQ2KRR/RysunekTechniczny/raw/main/docs/downloads/RysunekTechniczny-3.0.zip)
 
 <table>
 <tr>
@@ -44,6 +44,7 @@
 - Восемь стилей: ISO, цеховой, Львов 1931, ГОСТ, Леонардо, Эдисон, Тесла и плакат с 15 готовыми видами
 - Основные надписи и постоянная нумерация
 - Экспорт в SVG, PDF и PNG 300 dpi
+- Простой и расширенный режим и описание каждого параметра под рукой, даже при отключённых подсказках
 
 ## Установка
 

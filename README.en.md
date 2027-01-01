@@ -1,7 +1,7 @@
 <!-- Ten plik tworzy SQ2KRR/standard/zbuduj.py. Zmieniaj dane w SQ2KRR/standard/projekty/RysunekTechniczny.json. -->
 <p align="center"><img src="grafiki/naglowek.webp" width="100%" alt="Rysunek Techniczny"></p>
 
-# Rysunek Techniczny (Technical Drawing) 2.5
+# Rysunek Techniczny (Technical Drawing) 3.0
 
 [Polski](README.md) · **English** · [Русский](README.ru.md)
 
@@ -11,9 +11,9 @@ Select a solid and a style, and the add-on proposes views, sections and dimensio
 
 | Version | Status | Requires | Licence |
 |:---:|:---:|:---:|:---:|
-| 2.5 | for testing | FreeCAD 1.0+, TechDraw | [MIT](LICENSE) |
+| 3.0 | for testing | FreeCAD 1.0+, TechDraw | [MIT](LICENSE) |
 
-### [⬇ Download version 2.5](https://github.com/SQ2KRR/RysunekTechniczny/raw/main/docs/downloads/RysunekTechniczny-2.5.zip)
+### [⬇ Download version 3.0](https://github.com/SQ2KRR/RysunekTechniczny/raw/main/docs/downloads/RysunekTechniczny-3.0.zip)
 
 <table>
 <tr>
@@ -44,6 +44,7 @@ Select a solid and a style, and the add-on proposes views, sections and dimensio
 - Eight styles: ISO, workshop, Lwów 1931, GOST, Leonardo, Edison, Tesla and a poster with 15 ready-made looks
 - Title blocks and persistent drawing numbers
 - SVG, PDF and 300 dpi PNG export
+- Simple and advanced mode, and a description of every setting at hand, even with tooltips turned off
 
 ## Installation
 
