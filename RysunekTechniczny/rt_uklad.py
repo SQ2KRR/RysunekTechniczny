@@ -92,6 +92,8 @@ def uklad(szer, wys, gleb, lewy, gora, przekroj, format_arkusza, styl='warsztat'
     return naturalne[0] if naturalne else max(kandydaci,key=lambda k:k['skala'])
 
 # Nowy układ zwarty: odstępy wynikają z dostępnego miejsca, a nie z jednej stałej.
+# Ustawienie w rzucie jest ważniejsze od powiększenia, o ile podziałka maleje najwyżej o jeden stopień (5:1 → 2:1).
+SPADEK_PODZIALKI = 2.5
 # Rozmiary rezerwy to ustawienia warsztatowe, nie wymagania normy.
 TRYBY_SKALI = ('Auto – podziałki zalecane', 'Auto – wypełnij arkusz', 'Ręczna')
 
@@ -114,9 +116,12 @@ def uklad_zwarty(szer, wys, gleb, lewy, gora, przekroj, format_arkusza,
     formaty=formaty_do_wyboru(format_arkusza)
     if przekroj and not lewy and not gora:
         return _para_przekroju(szer,wys,gleb,przekroj,formaty,styl,pion,skala,wypelnij,rezerwa,odstep_min,preferuj_mniejszy)
-    prawa=max(gleb if lewy else 0, (gleb if przekroj=='Pionowy' else szer) if przekroj else 0)
-    dol=max(gleb if gora else 0, (wys if przekroj=='Pionowy' else gleb) if przekroj else 0)
-    kol=bool(lewy or przekroj); rzad=bool(gora or przekroj)
+    # Przekrój zajmuje wolne miejsce w rzucie; dopiero gdy stoi tam widok, przechodzi na przekątną.
+    pod_glownym=przekroj=='Poziomy' and not gora
+    obok_glownego=przekroj=='Pionowy' and not lewy
+    prawa=max(gleb if lewy else 0, (gleb if przekroj=='Pionowy' else szer) if przekroj and not pod_glownym else 0)
+    dol=max(gleb if gora else 0, (wys if przekroj=='Pionowy' else gleb) if przekroj and not obok_glownego else 0)
+    kol=bool(lewy or przekroj and not pod_glownym); rzad=bool(gora or przekroj and not obok_glownego)
     kandydaci=[]
     for nazwa in formaty:
         a,c=FORMATY[nazwa]; a,c=(c,a) if pion else (a,c)
@@ -139,8 +144,8 @@ def uklad_zwarty(szer, wys, gleb, lewy, gora, przekroj, format_arkusza,
         przesuniecie=(wolna_w-cw)/2
         x=l+rezerwa+przesuniecie+dx/2
         y=c-t-rezerwa-(wolna_h-ch)/2-dy/2
-        sx=x+dx/2+ox+prawa*s/2
-        sy=y-dy/2-oy-dol*s/2
+        sx=x if pod_glownym else x+dx/2+ox+prawa*s/2
+        sy=y if obok_glownego else y-dy/2-oy-dol*s/2
         # Wypełnienie oznacza prostokąt zespołu rzutów, nie udział czarnych linii.
         kandydaci.append(dict(format=nazwa,skala=s,x=x,y=y,odstep=odstep_min,
              odstep_x=ox or odstep_min,odstep_y=oy or odstep_min,sx=sx,sy=sy,
@@ -161,9 +166,9 @@ def _para_przekroju(w,h,d,przekroj,formaty,styl,pion,skala,wypelnij,rezerwa,odst
     """Sam rzut odniesienia i przekrój: sąsiednia kolumna albo rząd zamiast
     marnowania dwóch pustych pól na przekątnej. Niezależne położenie przekroju.
 
-    Przy tej samej podziałce przekrój stoi w rzucie: cięcie pionowe obok rzutu,
-    poziome pod nim — wtedy krawędzie obu rysunków leżą w jednej linii. Odstęp
-    mieści strzałkę z literą cięcia i pas wymiarów przekroju.
+    Przekrój stoi w rzucie: cięcie pionowe obok rzutu, poziome pod nim — wtedy
+    krawędzie obu rysunków leżą w jednej linii. Odstęp mieści strzałkę z literą
+    cięcia i pas wymiarów przekroju.
     """
     sw,sh=(d,h) if przekroj=='Pionowy' else (w,d)
     odstep=max(odstep,rezerwa+12)
@@ -190,17 +195,22 @@ def _para_przekroju(w,h,d,przekroj,formaty,styl,pion,skala,wypelnij,rezerwa,odst
                 odstep_x=odstep,odstep_y=odstep,szerokosc=W,wysokosc=H,styl=styl,pion=pion,
                 wypelnienie=cw*ch/(aw*ah),limit=limit,w_rzucie=poziomo==w_rzucie))
     if not kand: raise ValueError('Rzut i przekrój nie mieszczą się przy wybranej skali i rezerwie.')
-    ocena=lambda k:(k['skala'],k['w_rzucie'],k['limit'])
+    wyrownane=[k for k in kand if k['w_rzucie']]
     if skala is not None:
         # Przy stałej podziałce bierzemy najmniejszy arkusz, na którym
         # mieszczą się wyrównane widoki. Dopiero potem dopuszczamy inny układ.
-        wyrownane = [k for k in kand if k['w_rzucie']]
         return (wyrownane or kand)[0]
-    if preferuj_mniejszy:
-        for f in formaty:
-            pas=[k for k in kand if k['format']==f and k['skala']>=1]
-            if pas: return max(pas,key=ocena)
-    return max(kand,key=ocena)
+    dowolny=_najlepszy_arkusz(kand,preferuj_mniejszy)
+    if not wyrownane: return dowolny
+    w_rzucie=_najlepszy_arkusz(wyrownane,preferuj_mniejszy)
+    return w_rzucie if w_rzucie['skala']*SPADEK_PODZIALKI>=dowolny['skala']-1e-9 else dowolny
+
+
+def _najlepszy_arkusz(kand,preferuj_mniejszy):
+    """Najmniejszy arkusz z podziałką co najmniej 1:1, a gdy takiego nie ma, największa podziałka."""
+    naturalne=[k for k in kand if k['skala']>=1] if preferuj_mniejszy else []
+    if naturalne: kand=[k for k in naturalne if k['format']==naturalne[0]['format']]
+    return max(kand,key=lambda k:(k['skala'],k['w_rzucie'],k['limit']))
 
 
 def polozenia_rzutow(plan, rozmiary, metoda='E'):

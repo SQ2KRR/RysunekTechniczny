@@ -2256,10 +2256,10 @@ class Panel(Q.QDockWidget):
 
     def dobierz_rzuty(self,page,zrodlo):
         """Zbędny rzut i brakujący przekrój zmieniają układ, dlatego idą przed wymiarami."""
-        from rt_porzadek_cad import usun_rowny_rzut, usun_rzut_walka
+        from rt_porzadek_cad import usun_rowny_rzut, usun_rzut_walka, zastap_przekrojem
         from rt_wymiary_czesci_cad import przekroje_rowkow
         uwagi=[]
-        for krok in (lambda: usun_rowny_rzut(page), lambda: usun_rzut_walka(page,zrodlo), lambda: przekroje_rowkow(page,zrodlo)):
+        for krok in (lambda: usun_rowny_rzut(page), lambda: usun_rzut_walka(page,zrodlo), lambda: zastap_przekrojem(page), lambda: przekroje_rowkow(page,zrodlo)):
             try: uwagi.extend(krok())
             except Exception as e: uwagi.append(f'Dobór rzutów: {e}')
         return uwagi

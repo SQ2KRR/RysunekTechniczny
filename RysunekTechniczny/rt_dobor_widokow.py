@@ -151,7 +151,8 @@ def planuj(cechy,zs,rozmiary,ustawienia,pojedyncza=False):
         # cały kształt; reszta bryły to jedna grubość.
         wzdluz=[(n,x) for n,x in ramki if abs(abs(skalarny(n,wyciagniecie))-1)<=1e-7]
         if wzdluz: ramki[:]=wzdluz
-    otwory=[z for z in zs if z.rodzaj in RODZAJE_OTWOROW]
+    # Wiercenie ze stożkiem na dnie nie ma płaskiego dna, ale wlot ma znany i rzut główny ma go pokazać.
+    otwory=[z for z in zs if z.rodzaj in RODZAJE_OTWOROW or z.wloty]
     kl=lambda z:(z.zrodlo,tuple(s.sciana for s in z.stopnie))
     wymagane={kl(z) for z in otwory}
     wazne={kl(z) for z in zs if z.strona=='wewnetrzna' and z.rodzaj!='przelotowy'}

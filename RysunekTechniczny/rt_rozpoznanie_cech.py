@@ -283,6 +283,8 @@ class Rozpoznanie:
                     if dokladnie and not szyk:
                         uzyte.add(nr)
                     break
+            if ce.rodzaj == 'gwint':
+                self._dlugosc_gwintu(ce)
             ce.opis = self.opis_otworu(ce)
             if ce.rodzaj == 'otwor' and not (ce.dane.get('osiowy') and ce.dane.get('przelotowy')):
                 m = next((m for w, m in WIERTLA_POD_GWINT.items() if abs(w - d) <= .02), None)
@@ -292,10 +294,37 @@ class Rozpoznanie:
                                       'Brak danych gwintu w historii modelu — sprawdź i opisz ręcznie.')
             self.cechy.append(ce)
 
+    def _dlugosc_gwintu(self, ce):
+        from rt_dane_gwintow import zakres_czesciowy
+        konce = ce.dane['gwint'].konce
+        if not konce:
+            return
+        try:
+            czesc = zakres_czesciowy(ce.zakres, [ce.os.rzut(p) for p in konce])
+        except ValueError as e:
+            self.uwagi.append(str(e))
+            return
+        if czesc is not None:
+            ce.dane.update(zakres_gwintu=czesc, faza_wlotu=self._faza_wlotu(ce))
+
+    def _faza_wlotu(self, ce):
+        """Długość stożka od strony gwintu: głębokość podaje się od powierzchni części, a nie od końca fazy."""
+        import Part
+        od_dolu = ce.os.rzut(ce.dane['gwint'].konce[0]) < sum(ce.zakres) / 2
+        wlot = ce.zakres[0 if od_dolu else 1]
+        for f in self.sciany:
+            s = f.Surface
+            if not isinstance(s, Part.Cone) or not ta_sama_os(Os(_v(s.Apex), _kanon(_v(s.Axis))), ce.os):
+                continue
+            a, b = zakres_osiowy(f, ce.os)
+            if abs((b if od_dolu else a) - wlot) <= .01:
+                return b - a
+        return 0.
+
     def opis_otworu(self, ce):
         dl = ce.dlugosc
         if ce.rodzaj == 'gwint':
-            return 'gwint ' + napis_gwintu(ce.dane['gwint'], None if ce.dane.get('przelotowy') else dl)
+            return 'gwint ' + opis_gwintu(ce)
         rodz = 'otwór przelotowy' if ce.dane.get('przelotowy') else 'otwór nieprzelotowy'
         if ce.dane.get('piasta'):
             return (f'wybranie pierścieniowe Ø{liczba(ce.srednica)}/Ø{liczba(ce.dane["piasta"])}'
@@ -548,6 +577,16 @@ def napis_gwintu(g, glebokosc=None, *, klasa=True):
     return t
 
 
+def opis_gwintu(ce):
+    """Gwint z głębokością. Gdy kończy się przed dnem otworu, podaje też wiercenie: „M6 – 6H, gł. 10 / Ø5, gł. 15”."""
+    g, przelotowy, czesc = ce.dane['gwint'], ce.dane.get('przelotowy'), ce.dane.get('zakres_gwintu')
+    if czesc is None:
+        return napis_gwintu(g, None if przelotowy else ce.dlugosc)
+    faza = ce.dane.get('faza_wlotu', 0.)
+    wiercenie = f' / Ø{liczba(ce.srednica)}' + ('' if przelotowy else tr(', gł. ') + liczba(ce.dlugosc + faza))
+    return napis_gwintu(g, czesc[1] - czesc[0] + faza) + wiercenie
+
+
 def dane_moletu(parametry):
     """Słownik z ScianyJSON → kod DIN 82, podziałka, kierunek."""
     wzor = str(parametry.get('wzor', ''))
@@ -611,7 +650,8 @@ def _w_szyku(o):
 
 def gwinty_modelu(zrodlo):
     """[(GwintMetryczny, Os, promień rdzenia, w_szyku)] z historii PartDesign::Hole źródła."""
-    from rt_dane_gwintow import historia
+    from dataclasses import replace
+    from rt_dane_gwintow import historia, konce_gwintu
     wynik = []
     doc = zrodlo.Document
     for g in historia([zrodlo]):
@@ -624,7 +664,7 @@ def gwinty_modelu(zrodlo):
             continue
         if isfinite(r) and 0 < 2 * r <= g.srednica:
             for os in osie:
-                wynik.append((g, os, r, szyk))
+                wynik.append((replace(g, konce=konce_gwintu(o, os.punkt, os.kierunek)), os, r, szyk))
     return wynik
 
 
@@ -668,7 +708,7 @@ def rozpoznaj(zrodlo):
     from rt_gwint_wewnetrzny import dla_rozpoznania
     gwinty = [*gwinty_modelu(zrodlo), *dla_rozpoznania(zrodlo)]
     molety = molety_modelu(zrodlo)
-    klucz = (podpis(k), tuple((g.etykieta, g.srednica, g.skok, g.klasa, g.lewy, o, round(r, 6), w) for g, o, r, w in gwinty),
+    klucz = (podpis(k), tuple((g.etykieta, g.srednica, g.skok, g.klasa, g.lewy, g.konce, o, round(r, 6), w) for g, o, r, w in gwinty),
              tuple((n, tuple(sorted((a, str(b)) for a, b in d.items()))) for n, d in molety))
     if klucz in _PAMIEC:
         return _PAMIEC[klucz]

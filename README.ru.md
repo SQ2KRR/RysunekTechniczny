@@ -1,7 +1,7 @@
 <!-- Ten plik tworzy SQ2KRR/standard/zbuduj.py. Zmieniaj dane w SQ2KRR/standard/projekty/RysunekTechniczny.json. -->
 <p align="center"><img src="grafiki/naglowek.webp" width="100%" alt="Rysunek Techniczny"></p>
 
-# Rysunek Techniczny (Технический чертёж) 3.0
+# Rysunek Techniczny (Технический чертёж) 3.1
 
 [Polski](README.md) · [English](README.en.md) · **Русский**
 
@@ -11,9 +11,9 @@
 
 | Версия | Состояние | Требования | Лицензия |
 |:---:|:---:|:---:|:---:|
-| 3.0 | для испытаний | FreeCAD 1.0+, TechDraw | [MIT](LICENSE) |
+| 3.1 | для испытаний | FreeCAD 1.0+, TechDraw | [MIT](LICENSE) |
 
-### [⬇ Скачать версию 3.0](https://github.com/SQ2KRR/RysunekTechniczny/raw/main/docs/downloads/RysunekTechniczny-3.0.zip)
+### [⬇ Скачать версию 3.1](https://github.com/SQ2KRR/RysunekTechniczny/raw/main/docs/downloads/RysunekTechniczny-3.1.zip)
 
 <table>
 <tr>
@@ -24,17 +24,6 @@
 </table>
 
 <p align="center"><img src="grafiki/statyw_arkusz_prezentacyjny.webp" width="100%" alt="Штатив для антенны — презентационный лист, исследование конструкции по 3D-модели"><br><sub>Штатив для антенны — презентационный лист, исследование конструкции по 3D-модели</sub></p>
-
-<table>
-<tr>
-<td width="50%" align="center"><a href="grafiki/mikrofon-sojuz-17-leonardo.webp"><img src="grafiki/mikrofon-sojuz-17-leonardo.webp" alt="Микрофон «Союз 17» — стиль Леонардо"></a><br><sub>Микрофон «Союз 17» — стиль Леонардо</sub></td>
-<td width="50%" align="center"><a href="grafiki/gornoplat-art-deco.webp"><img src="grafiki/gornoplat-art-deco.webp" alt="Высокоплан — плакат в стиле ар-деко"></a><br><sub>Высокоплан — плакат в стиле ар-деко</sub></td>
-</tr>
-<tr>
-<td width="50%" align="center"><a href="grafiki/gornoplat-cyjanotypia.webp"><img src="grafiki/gornoplat-cyjanotypia.webp" alt="Высокоплан — белые линии на синем фоне"></a><br><sub>Высокоплан — белые линии на синем фоне</sub></td>
-<td width="50%" align="center"><a href="grafiki/gornoplat-czerwone-kolo.webp"><img src="grafiki/gornoplat-czerwone-kolo.webp" alt="Высокоплан — плакат с красным кругом"></a><br><sub>Высокоплан — плакат с красным кругом</sub></td>
-</tr>
-</table>
 
 ## Возможности
 
@@ -66,7 +55,7 @@
 ## Перед использованием
 
 - Перед изготовлением детали проверьте виды, размеры и допуски.
-- Версия 2.3 проверена в FreeCAD 26.3 под Linux на двадцати девяти эталонных деталях в обеих проекциях. Класс точности резьбы укажите сами. Ошибка в Windows с фланцем и смоделированной резьбой пока не исправлена.
+- Версия 3.1 проверена в FreeCAD 26.3 под Linux на двадцати девяти эталонных деталях в обеих проекциях. Класс точности резьбы укажите сами. Ошибка в Windows с фланцем и смоделированной резьбой пока не исправлена.
 - Исторические листы — современная интерпретация, а не патентные документы.
 
 ## Документация

@@ -1,7 +1,7 @@
 <!-- Ten plik tworzy SQ2KRR/standard/zbuduj.py. Zmieniaj dane w SQ2KRR/standard/projekty/RysunekTechniczny.json. -->
 <p align="center"><img src="grafiki/naglowek.webp" width="100%" alt="Rysunek Techniczny"></p>
 
-# Rysunek Techniczny (Technical Drawing) 3.0
+# Rysunek Techniczny (Technical Drawing) 3.1
 
 **Polski** · [English](README.en.md) · [Русский](README.ru.md)
 
@@ -11,9 +11,9 @@ Zaznaczasz bryłę, wybierasz styl, a dodatek proponuje rzuty, przekroje i wymia
 
 | Wersja | Stan | Wymagania | Licencja |
 |:---:|:---:|:---:|:---:|
-| 3.0 | do prób | FreeCAD 1.0+, TechDraw | [MIT](LICENSE) |
+| 3.1 | do prób | FreeCAD 1.0+, TechDraw | [MIT](LICENSE) |
 
-### [⬇ Pobierz wersję 3.0](https://github.com/SQ2KRR/RysunekTechniczny/raw/main/docs/downloads/RysunekTechniczny-3.0.zip)
+### [⬇ Pobierz wersję 3.1](https://github.com/SQ2KRR/RysunekTechniczny/raw/main/docs/downloads/RysunekTechniczny-3.1.zip)
 
 <table>
 <tr>
@@ -24,17 +24,6 @@ Zaznaczasz bryłę, wybierasz styl, a dodatek proponuje rzuty, przekroje i wymia
 </table>
 
 <p align="center"><img src="grafiki/statyw_arkusz_prezentacyjny.webp" width="100%" alt="Statyw do anteny — plansza prezentacyjna, studium konstrukcyjne z modelu 3D"><br><sub>Statyw do anteny — plansza prezentacyjna, studium konstrukcyjne z modelu 3D</sub></p>
-
-<table>
-<tr>
-<td width="50%" align="center"><a href="grafiki/mikrofon-sojuz-17-leonardo.webp"><img src="grafiki/mikrofon-sojuz-17-leonardo.webp" alt="Mikrofon Sojuz 17 — styl Leonardo"></a><br><sub>Mikrofon Sojuz 17 — styl Leonardo</sub></td>
-<td width="50%" align="center"><a href="grafiki/gornoplat-art-deco.webp"><img src="grafiki/gornoplat-art-deco.webp" alt="Górnopłat — plakat art déco"></a><br><sub>Górnopłat — plakat art déco</sub></td>
-</tr>
-<tr>
-<td width="50%" align="center"><a href="grafiki/gornoplat-cyjanotypia.webp"><img src="grafiki/gornoplat-cyjanotypia.webp" alt="Górnopłat — białe linie na granatowym tle"></a><br><sub>Górnopłat — białe linie na granatowym tle</sub></td>
-<td width="50%" align="center"><a href="grafiki/gornoplat-czerwone-kolo.webp"><img src="grafiki/gornoplat-czerwone-kolo.webp" alt="Górnopłat — plakat z czerwonym kołem"></a><br><sub>Górnopłat — plakat z czerwonym kołem</sub></td>
-</tr>
-</table>
 
 ## Możliwości
 
@@ -66,7 +55,7 @@ Zaznaczasz bryłę, wybierasz styl, a dodatek proponuje rzuty, przekroje i wymia
 ## Zanim użyjesz
 
 - Przed wykonaniem części sprawdź rzuty, wymiary i tolerancje.
-- Wersję 2.3 sprawdzono w FreeCAD 26.3 pod Linuksem, na dwudziestu dziewięciu częściach wzorcowych w obu rzutowaniach. Klasę tolerancji gwintu podajesz sam. Zgłoszony w Windows błąd z kołnierzem i modelowanym gwintem pozostaje otwarty.
+- Wersję 3.1 sprawdzono w FreeCAD 26.3 pod Linuksem, na dwudziestu dziewięciu częściach wzorcowych w obu rzutowaniach. Klasę tolerancji gwintu podajesz sam. Zgłoszony w Windows błąd z kołnierzem i modelowanym gwintem pozostaje otwarty.
 - Plansze historyczne to współczesne interpretacje, a nie dokumenty patentowe.
 
 ## Dokumentacja

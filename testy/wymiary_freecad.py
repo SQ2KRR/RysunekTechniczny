@@ -24,11 +24,12 @@ import rt_wzorce_warsztatowe_cad as W  # noqa: E402
 from rt_dobor_widokow import widoczne_dna  # noqa: E402
 from rt_duzy_model import kopia_uproszczona  # noqa: E402
 from rt_gwint_zewnetrzny import CzescUmowna  # noqa: E402
+from rt_jezyk import tr  # noqa: E402
 from rt_jednostki_cad import _puste_rubryki, nazwa_ukladu, ustaw_uklad  # noqa: E402
-from rt_porzadek_cad import _szwy_i_krawedzie  # noqa: E402
+from rt_porzadek_cad import _szwy_i_krawedzie, zawiera_obraz  # noqa: E402
 from rt_rowki import rowki, sam_walek  # noqa: E402
 from rt_rowki_pochyle_cad import rowki_frezowane  # noqa: E402
-from rt_rozpoznanie_cech import Rozpoznanie  # noqa: E402
+from rt_rozpoznanie_cech import Rozpoznanie, rozpoznaj  # noqa: E402
 from rt_glebokosci_cad import glebokosci  # noqa: E402
 from rt_faktury_cad import uprosc  # noqa: E402
 from rt_scena_cad import przetnij  # noqa: E402
@@ -262,6 +263,83 @@ def rozpoznaj_ksztalt(ksztalt):
     r = Rozpoznanie(ksztalt)
     r.analizuj()
     return r
+
+
+class TestGwintuKrotszegoOdOtworu(unittest.TestCase):
+    """Operacja Hole z osobną długością gwintu: rysunek ma podać gwint i wiercenie, a nie gwintować do dna."""
+
+    def setUp(self):
+        self.doc = App.newDocument('GwintKrotszy')
+
+    def tearDown(self):
+        App.closeDocument(self.doc.Name)
+
+    def opis(self, polozenie=V(0, 0, 20), **ustawienia):
+        cialo = self.doc.addObject('PartDesign::Body', 'Klocek')
+        kostka = self.doc.addObject('PartDesign::AdditiveBox', 'Kostka')
+        cialo.addObject(kostka)
+        kostka.Length, kostka.Width, kostka.Height = 30, 25, 20
+        szkic = self.doc.addObject('Sketcher::SketchObject', 'Szkic')
+        cialo.addObject(szkic)
+        szkic.Placement.Base = polozenie
+        szkic.addGeometry(Part.Circle(V(10, 15, 0), V(0, 0, 1), 3))
+        otwor = self.doc.addObject('PartDesign::Hole', 'Gwint')
+        cialo.addObject(otwor)
+        self.doc.recompute()
+        otwor.Profile = szkic
+        otwor.ThreadType = 'ISOMetricProfile'
+        otwor.ThreadSize = 'M6x1.0'
+        otwor.Threaded = True
+        otwor.ThreadClass = '6H'
+        dane = dict(DepthType='Dimension', Depth=15, DrillPoint='Flat', ThreadDepthType='Dimension', ThreadDepth=10)
+        for nazwa, wartosc in {**dane, **ustawienia}.items():
+            setattr(otwor, nazwa, wartosc)
+        self.doc.recompute()
+        self.assertTrue(otwor.isValid(), otwor.getStatusString())
+        self.cecha = next(c for c in rozpoznaj(cialo).cechy if c.rodzaj == 'gwint')
+        return self.cecha.opis.replace(tr(', gł. '), ', gł. ')   # próby działają w każdym języku programu
+
+    def test_gwint_i_wiercenie(self):
+        self.assertRegex(self.opis(), r'^gwint M6 – 6H, gł\. 10 / Ø[\d,]+, gł\. 15$')
+        od, do = self.cecha.dane['zakres_gwintu']
+        self.assertAlmostEqual(do - od, 10)
+
+    def test_wiercenie_ze_stozkiem_na_dnie(self):
+        self.assertIn('gł. 10 / ', self.opis(DrillPoint='Angled'))
+
+    def test_gwint_do_dna(self):
+        self.assertEqual(self.opis(ThreadDepthType='Hole Depth'), 'gwint M6 – 6H, gł. 15')
+
+    def test_otwor_przelotowy_z_krotszym_gwintem(self):
+        self.assertRegex(self.opis(DepthType='ThroughAll'), r'gł\. 10 / Ø[\d,]+$')
+
+    def test_glebokosc_liczona_od_powierzchni_a_nie_od_fazy(self):
+        self.assertRegex(self.opis(HoleCutType='Countersink', HoleCutDiameter=8, HoleCutCountersinkAngle=90), r'gł\. 10 / Ø[\d,]+, gł\. 15$')
+
+    def test_od_spodu(self):
+        self.assertRegex(self.opis(V(0, 0, 0), Reversed=True), r'gł\. 10 / Ø[\d,]+, gł\. 15$')
+
+    def test_wybieg_wedlug_din76(self):
+        opis = self.opis(ThreadDepthType='Tapped (DIN76)')
+        od, do = self.cecha.dane['zakres_gwintu']
+        self.assertLess(do - od, 15)
+        self.assertIn(' / Ø', opis)
+
+
+class TestPrzekrojuZamiastRzutu(unittest.TestCase):
+    PROSTOKAT = [[(0, 0), (30, 0)], [(30, 0), (30, 20)], [(30, 20), (0, 20)], [(0, 20), (0, 0)]]
+    FAZA = [[(25, 0), (25, 10), (25, 20)]]
+    OTWOR = [[(8, 0), (8, 15)], [(12, 0), (12, 15)]]
+
+    def test_rzut_bez_nowych_linii_jest_zbedny(self):
+        self.assertTrue(zawiera_obraz([self.PROSTOKAT + self.OTWOR, []], [self.PROSTOKAT, []]))
+
+    def test_krawedz_widoczna_tylko_w_rzucie_zostawia_rzut(self):
+        self.assertFalse(zawiera_obraz([self.PROSTOKAT + self.OTWOR, []], [self.PROSTOKAT + self.FAZA, []]))
+        self.assertFalse(zawiera_obraz([self.PROSTOKAT, []], [self.PROSTOKAT, self.FAZA]))
+
+    def test_pusty_rzut_nie_jest_dowodem(self):
+        self.assertFalse(zawiera_obraz([self.PROSTOKAT, []], [[], []]))
 
 
 class TestRozstawu(unittest.TestCase):

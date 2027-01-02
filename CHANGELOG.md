@@ -1,5 +1,16 @@
 # Historia zmian
 
+## 3.1 — 2.01.2027
+
+Dwie poprawki ze zgłoszeń na forum FreeCAD.
+
+- **Przekrój stoi w rzucie.** Poziomy trafia pod rzut główny, a w rzutowaniu amerykańskim nad niego, więc krawędzie leżą w jednej linii. Wcześniej stawał obok, jeśli rysunek mógł być dzięki temu większy. Teraz podziałka może być z tego powodu o stopień mniejsza, na przykład 2:1 zamiast 5:1.
+- **Przekrój zastępuje widok z góry**, gdy pokazuje wszystkie jego linie. Jeśli widok z góry ma choć jedną własną krawędź, otwór albo linie niewidoczne, zostaje.
+- **Gwint krótszy od otworu ma własną głębokość.** Opis podaje gwint i wiercenie, na przykład `M6 – 6H, gł. 10 / Ø5, gł. 15`, a w przekroju cienkie linie kończą się tam, gdzie gwint. Wcześniej rysunek kazał gwintować do dna otworu. Takie rysunki wygeneruj od nowa.
+- Przy gwincie krótszym od otworu głębokości liczą się od powierzchni części, także gdy wlot ma fazę stożkową.
+- **Rzut główny pokazuje wlot otworu wierconego**, czyli ze stożkiem na dnie. Wcześniej taki otwór mógł wypaść z tyłu i było go widać tylko w przekroju.
+- Sprawdzono w FreeCAD 26.3 pod Linuksem: 29 części wzorcowych w rzutowaniu europejskim i amerykańskim oraz klocki z forum. Nie sprawdzono w Windows, we Flatpaku ani w starszych wersjach FreeCAD. Niczego nie wydrukowano.
+
 ## 3.0 — 1.01.2027
 
 Numer 3.0, bo zmienia się obsługa panelu. Rysunki są takie same jak w 2.5.

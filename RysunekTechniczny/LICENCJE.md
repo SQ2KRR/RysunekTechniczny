@@ -1,4 +1,4 @@
-# Rysunek Techniczny 3.0 · Licencje / Licenses
+# Rysunek Techniczny 3.1 · Licencje / Licenses
 
 Autorskie moduły i szablony projektu Rysunek Techniczny są udostępniane na licencji MIT. Pełny tekst znajduje się w pliku LICENSE. Zawiadomienia dotyczące inspiracji i adaptacji znajdują się w LICENCJE_INSPIRACJI.md.
 

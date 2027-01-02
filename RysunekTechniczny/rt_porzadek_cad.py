@@ -100,12 +100,42 @@ def usun_rzut_walka(page, zrodlo):
     return ['Pominięto widok z góry: rowki pokazują rzut główny i przekroje.']
 
 
-def _usun_gorny(page, grupa):
+def zastap_przekrojem(page):
+    """Przekrój poziomy, który pokazuje wszystko, co widok z góry, staje na jego miejscu, w rzucie."""
+    from rt_bryla import ten_sam
+    from rt_proces_cad import gotowy
+    gotowy(page)
+    grupa, gorny = _wolny_gorny(page)
+    # Otwór widoczny z góry zostawia widok, bo tam stoją jego średnica i położenie. Linie niewidoczne
+    # automat włącza dla cech poza płaszczyzną cięcia, więc przekrój ich nie zastąpi.
+    if gorny is None or getattr(gorny, 'HardHidden', False) or Uklad(gorny).okregi():
+        return []
+    for s in page.Views:
+        if not s.isDerivedFrom('TechDraw::DrawViewSection') or not ten_sam(s.BaseView, grupa.Anchor):
+            continue
+        a, b = Uklad(gorny), Uklad(s)
+        if _dot(a.d, b.d) < 1 - 1e-6 or _dot(a.x, b.x) < 1 - 1e-6 or not zawiera_obraz(_obraz(s), _obraz(gorny)):
+            continue
+        x, y = float(grupa.X) + float(gorny.X), float(grupa.Y) + float(gorny.Y)
+        _usun_gorny(page, grupa, (s, x, y))
+        return ['Pominięto widok z góry: to samo pokazuje przekrój, który stoi teraz na jego miejscu.']
+    return []
+
+
+def zawiera_obraz(przekroj, rzut):
+    """Czy każda linia rzutu, także niewidoczna, leży na widocznej linii przekroju."""
+    widoczne, linie = przekroj[0], [*rzut[0], *rzut[1]]
+    return bool(linie) and len(widoczne) + len(linie) <= LIMIT_KRAWEDZI and all(_lezy_na(p, widoczne) for k in linie for p in k)
+
+
+def _usun_gorny(page, grupa, zastepca=None):
     from rt_proces_cad import gotowy
     doc = page.Document
     doc.openTransaction(tr('Pominięcie zbędnego rzutu'))
     try:
         grupa.removeProjection('Top')
+        if zastepca:
+            s, s.X, s.Y = zastepca
         doc.recompute()
         doc.commitTransaction()
     except Exception:

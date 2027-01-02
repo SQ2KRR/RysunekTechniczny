@@ -1,7 +1,7 @@
 <!-- Ten plik tworzy SQ2KRR/standard/zbuduj.py. Zmieniaj dane w SQ2KRR/standard/projekty/RysunekTechniczny.json. -->
 <p align="center"><img src="grafiki/naglowek.webp" width="100%" alt="Rysunek Techniczny"></p>
 
-# Rysunek Techniczny (Technical Drawing) 3.0
+# Rysunek Techniczny (Technical Drawing) 3.1
 
 [Polski](README.md) · **English** · [Русский](README.ru.md)
 
@@ -11,9 +11,9 @@ Select a solid and a style, and the add-on proposes views, sections and dimensio
 
 | Version | Status | Requires | Licence |
 |:---:|:---:|:---:|:---:|
-| 3.0 | for testing | FreeCAD 1.0+, TechDraw | [MIT](LICENSE) |
+| 3.1 | for testing | FreeCAD 1.0+, TechDraw | [MIT](LICENSE) |
 
-### [⬇ Download version 3.0](https://github.com/SQ2KRR/RysunekTechniczny/raw/main/docs/downloads/RysunekTechniczny-3.0.zip)
+### [⬇ Download version 3.1](https://github.com/SQ2KRR/RysunekTechniczny/raw/main/docs/downloads/RysunekTechniczny-3.1.zip)
 
 <table>
 <tr>
@@ -24,17 +24,6 @@ Select a solid and a style, and the add-on proposes views, sections and dimensio
 </table>
 
 <p align="center"><img src="grafiki/statyw_arkusz_prezentacyjny.webp" width="100%" alt="Antenna tripod — presentation drawing, design study from a 3D model"><br><sub>Antenna tripod — presentation drawing, design study from a 3D model</sub></p>
-
-<table>
-<tr>
-<td width="50%" align="center"><a href="grafiki/mikrofon-sojuz-17-leonardo.webp"><img src="grafiki/mikrofon-sojuz-17-leonardo.webp" alt="Sojuz 17 microphone — Leonardo style"></a><br><sub>Sojuz 17 microphone — Leonardo style</sub></td>
-<td width="50%" align="center"><a href="grafiki/gornoplat-art-deco.webp"><img src="grafiki/gornoplat-art-deco.webp" alt="High-wing aircraft — Art Deco poster"></a><br><sub>High-wing aircraft — Art Deco poster</sub></td>
-</tr>
-<tr>
-<td width="50%" align="center"><a href="grafiki/gornoplat-cyjanotypia.webp"><img src="grafiki/gornoplat-cyjanotypia.webp" alt="High-wing aircraft — blueprint"></a><br><sub>High-wing aircraft — blueprint</sub></td>
-<td width="50%" align="center"><a href="grafiki/gornoplat-czerwone-kolo.webp"><img src="grafiki/gornoplat-czerwone-kolo.webp" alt="High-wing aircraft — red circle poster"></a><br><sub>High-wing aircraft — red circle poster</sub></td>
-</tr>
-</table>
 
 ## Features
 
@@ -66,7 +55,7 @@ Select a solid and a style, and the add-on proposes views, sections and dimensio
 ## Before you use it
 
 - Check the views, dimensions and tolerances before making a part.
-- Version 2.3 was checked in FreeCAD 26.3 on Linux, on twenty-nine reference parts in both projections. You add the thread tolerance class yourself. A reported Windows issue with a flange and fully modelled thread remains open.
+- Version 3.1 was checked in FreeCAD 26.3 on Linux, on twenty-nine reference parts in both projections. You add the thread tolerance class yourself. A reported Windows issue with a flange and fully modelled thread remains open.
 - The historical plates are modern interpretations, not patent documents.
 
 ## Documentation

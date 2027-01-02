@@ -2937,6 +2937,8 @@
   "Gwint {}, długość {}. Odczytano ze zwojów modelu; klasę tolerancji podaj sam.": "Thread {}, length {}. Read from the turns of the model; add the tolerance class yourself.",
   "Dobór rzutów: {}": "Choice of views: {}",
   "Pominięcie zbędnego rzutu": "Omit a redundant view",
+  "Nie potwierdzono, gdzie kończy się gwint. Sprawdź jego głębokość.": "Could not confirm where the thread ends. Check its depth.",
+  "Pominięto widok z góry: to samo pokazuje przekrój, który stoi teraz na jego miejscu.": "Top view omitted: the section shows the same and now stands in its place.",
   "Pominięto widok z góry, bo jest taki sam jak rzut główny.": "The top view was omitted because it is the same as the main view.",
   "Pominięto {} wymiarów, które wynikały z pozostałych.": "Omitted {} dimensions that followed from the others.",
   "Porządek wymiarów": "Arrange dimensions",

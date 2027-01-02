@@ -13,6 +13,9 @@ SKOKI_ZWYKLE = {1.0: .25, 1.2: .25, 1.6: .35, 2.0: .4, 2.5: .45, 3.0: .5, 3.5: .
                 56.0: 5.5, 64.0: 6.0}
 
 
+TOL_KONCA = .05   # mm
+
+
 @dataclass(frozen=True)
 class GwintMetryczny:
     operacja: str
@@ -22,6 +25,7 @@ class GwintMetryczny:
     klasa: str
     lewy: bool
     oznaczenie: str = ''   # gwint calowy ma nazwę z tablic, na przykład 1/4-20 UNC; metryczny składamy z liczb
+    konce: tuple = ()      # dwa punkty na osi, gdy długość gwintu podano osobno od głębokości otworu
 
 
 def metryczny(o):
@@ -99,6 +103,33 @@ def glebokosc_zadana(o):
         else: return None
         return g if isfinite(g) and g>0 else None
     except (AttributeError,TypeError,ValueError,RuntimeError): return None
+
+
+def konce_gwintu(o, punkt, normalna):
+    """Początek i koniec gwintu na osi, gdy operacja Hole podaje jego długość osobno; inaczej pusta krotka.
+
+    Bez tego rysunek kazałby gwintować aż do dna otworu, czego gwintownik nie zrobi.
+    """
+    try:
+        # „Tapped (DIN76)” też wpisuje długość do ThreadDepth, po odjęciu wybiegu gwintownika.
+        if str(o.ThreadDepthType)=='Hole Depth' or str(getattr(o,'StartType','Profile plane'))!='Profile plane': return ()
+        g=float(o.ThreadDepth.Value)
+        if not (isfinite(g) and g>0): return ()
+        # Hole wierci przeciwnie do normalnej szkicu, chyba że odwrócono kierunek.
+        znak=1 if o.Reversed else -1
+        return tuple(punkt),tuple(p+znak*g*n for p,n in zip(punkt,normalna))
+    except (AttributeError,TypeError,ValueError,RuntimeError): return ()
+
+
+def zakres_czesciowy(otwor, gwint):
+    """Część otworu zajęta gwintem albo None, gdy gwint obejmuje cały otwór. Zakresy wzdłuż wspólnej osi.
+
+    ValueError, gdy gwint nie zaczyna się przy żadnym końcu otworu: tak wychodzi dla obróconej kopii z szyku.
+    """
+    od,do=max(otwor[0],min(gwint)),min(otwor[1],max(gwint))
+    konce=od-otwor[0]<=TOL_KONCA,otwor[1]-do<=TOL_KONCA
+    if do-od<=TOL_KONCA or not any(konce): raise ValueError('Nie potwierdzono, gdzie kończy się gwint. Sprawdź jego głębokość.')
+    return None if all(konce) else (od,do)
 
 
 def napis_operacji(g, glebokosc=None):

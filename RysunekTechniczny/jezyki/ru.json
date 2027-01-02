@@ -2937,6 +2937,8 @@
   "Gwint {}, długość {}. Odczytano ze zwojów modelu; klasę tolerancji podaj sam.": "Резьба {}, длина {}. Прочитано по виткам модели; класс точности укажите сами.",
   "Dobór rzutów: {}": "Выбор видов: {}",
   "Pominięcie zbędnego rzutu": "Удаление лишнего вида",
+  "Nie potwierdzono, gdzie kończy się gwint. Sprawdź jego głębokość.": "Не удалось подтвердить, где заканчивается резьба. Проверьте её глубину.",
+  "Pominięto widok z góry: to samo pokazuje przekrój, który stoi teraz na jego miejscu.": "Вид сверху пропущен: то же показывает разрез, который теперь стоит на его месте.",
   "Pominięto widok z góry, bo jest taki sam jak rzut główny.": "Вид сверху опущен, так как совпадает с главным.",
   "Pominięto {} wymiarów, które wynikały z pozostałych.": "Опущено размеров, следующих из остальных: {}.",
   "Porządek wymiarów": "Упорядочение размеров",

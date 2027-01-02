@@ -15,7 +15,7 @@ from math import cos, dist, isfinite, radians, sin, sqrt
 
 import FreeCAD as App
 
-from rt_rozpoznanie_cech import napis_gwintu, napis_moletu, liczba
+from rt_rozpoznanie_cech import opis_gwintu, napis_moletu, liczba
 
 GRUPA = 'Rysunek techniczny'
 PISMO_MM = 5.0          # wysokość pisma odnośnika (domyślne pismo wymiarów TechDraw)
@@ -404,15 +404,25 @@ def _krawedzie_otworu(u, v, nazwy, cecha):
 
 
 def zarys_gwintu_wzdluz(u, cecha, R):
-    """Dwie cienkie linie średnicy nominalnej wzdłuż osi (rzut lub przekrój)."""
+    """Dwie cienkie linie średnicy nominalnej wzdłuż osi (rzut lub przekrój), tylko na długości gwintu."""
     os = cecha.os
-    a = u.rzut(os.punkt_na(cecha.zakres[0]))
-    b = u.rzut(os.punkt_na(cecha.zakres[1]))
+    zakres = cecha.dane.get('zakres_gwintu') or cecha.zakres
+    a = u.rzut(os.punkt_na(zakres[0]))
+    b = u.rzut(os.punkt_na(zakres[1]))
     dl = sqrt((b[0] - a[0]) ** 2 + (b[1] - a[1]) ** 2)
     if dl <= 1e-6:
         return []
     nx, ny = -(b[1] - a[1]) / dl, (b[0] - a[0]) / dl
     return [((a[0] + k * R * nx, a[1] + k * R * ny), (b[0] + k * R * nx, b[1] + k * R * ny)) for k in (1, -1)]
+
+
+def koniec_gwintu(u, cecha, R):
+    """Gruba linia w poprzek otworu tam, gdzie kończy się pełny gwint (ISO 6410-1). Pusta, gdy gwint sięga dna."""
+    czesc = cecha.dane.get('zakres_gwintu')
+    if czesc is None:
+        return []
+    (a0, b0), (a1, b1) = zarys_gwintu_wzdluz(u, cecha, R)
+    return [(p, q) for nr, (p, q) in enumerate(((a0, a1), (b0, b1))) if abs(czesc[nr] - cecha.zakres[nr]) > .05]
 
 
 def os_w_plaszczyznie(v, cecha):
@@ -425,9 +435,7 @@ def os_w_plaszczyznie(v, cecha):
 
 
 def tekst_gwintu(cecha):
-    gw = cecha.dane['gwint']
-    blind = not cecha.dane.get('przelotowy')
-    tekst = napis_gwintu(gw, cecha.dlugosc if blind and cecha.dlugosc else None)
+    tekst = opis_gwintu(cecha)
     if cecha.dane.get('krotnosc', 1) > 1:
         tekst = f"{cecha.dane['krotnosc']}× " + tekst
     return tekst
@@ -486,7 +494,9 @@ def objasnij_gwint(page, cecha, gr, zajete, widoki, nowe=None):
     for c in cecha.dane.get('grupa') or [cecha]:
         for v in widoki:
             if os_w_plaszczyznie(v, c):
-                linie_kosmetyczne(v, zarys_gwintu_wzdluz(Uklad(v), c, R))
+                u = Uklad(v)
+                linie_kosmetyczne(v, zarys_gwintu_wzdluz(u, c, R))
+                linie_kosmetyczne(v, koniec_gwintu(u, c, R), .5)
     if cel is None:
         wlasne, automatyczne = wymiary, []
     for d, v in automatyczne:
@@ -730,7 +740,7 @@ def grupy_cech(cechy):
         if c.rodzaj == 'gwint':
             g = c.dane['gwint']
             klucz = ('gwint', g.srednica, g.skok, g.klasa, g.lewy, bool(c.dane.get('przelotowy')),
-                     round(c.dlugosc or 0, 2), tuple(round(abs(a), 4) for a in c.os.kierunek))
+                     round(c.dlugosc or 0, 2), c.opis, tuple(round(abs(a), 4) for a in c.os.kierunek))
         elif c.rodzaj == 'moletowanie':
             klucz = ('molet', id(c))
         elif c.rodzaj == 'faza' and c.dane.get('nogi'):
